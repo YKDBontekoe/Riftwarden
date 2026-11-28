@@ -24,8 +24,11 @@ score. Pipeline and licence rules: [ADR 0004](../decisions/0004-cc0-asset-pipeli
   green, cryo grey plate, foundry rusted). A low-frequency stain / wear field (`yardMacro`, darker toward the walls)
   multiplies the ground through the lightmap slot (`useLightmapAsShadowmap`), so the tiled scan never reads as a carpet.
 - High quality turns on parallax occlusion (`depth` per surface) from the height in the normal alpha.
-- The maps share the palette's ARM layout, so swapping never changes shader defines. The old procedural maps are
-  disposed. Headless (`NullEngine`) skips all of it.
+- The maps share the palette's ARM layout, so swapping never changes shader defines. A replaced procedural map is
+  disposed only when it is not in `P.wear` and no other material uses it: `P.wear` backs graphite, white trims,
+  enamel, enemy armour and every enemy rig material built later from it (role armours, elite plate, courier gold,
+  boss hulls). Disposing it with the graphite swap left those materials without a shader, so enemy hulls rendered
+  invisible and only glows and bare metal showed. Headless (`NullEngine`) skips all of it.
 - Scanned micro detail (`visuals/scanDetail.ts`) is layered on graphite, black steel and bare metal (paint scan) and on
   the HQ deck, walls and ceiling. Not on white trims or enamel: the paint streaks read as wood grain there.
 
@@ -179,7 +182,8 @@ alpha-blended, no depth write, z-offset under decals. Removes the clean CG line 
   `tests/floor-plan.test.ts`: every floor layer off solids and gameplay floor, joints on the slab grid, pools inside
   a dry rim, deterministic, ground sampler exact at lattice vertices. `tests/music.test.ts`: one track per
   state, calm HQ, monotone intensity, deterministic patterns, `dt`-correct easing, setting sanitize.
-- Browser: music state HQ -> prep -> combat checked through `__rift.music.state`; screenshot reviews of the three
+- Browser: e2e-polish A4 spawns every regular archetype after the surface swap and requires every rig texture to be
+  alive. Music state HQ -> prep -> combat checked through `__rift.music.state`; screenshot reviews of the three
   biomes and the HQ rooms (SwiftShader, not representative of GPU colour).
 
 ## Not done yet

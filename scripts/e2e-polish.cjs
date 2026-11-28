@@ -39,6 +39,25 @@ async function enterHq(p) {
       check('A1 walker parts carry a flash buffer', r.n > 10, `parts=${r.n}`);
       check('A2 damage raises flash', r.afterHit > 0.3, `w=${r.afterHit}`);
       check('A3 flash decays to 0', r.afterDecay === 0, `w=${r.afterDecay}`);
+      // Rig materials share the palette's procedural wear maps; disposing them (biome surface swap) leaves the hulls
+      // without a shader, so only glows and bare-metal parts render.
+      const tex = await ev(p, () => {
+        const R = window.__rift;
+        const kinds = ['rusher', 'bulwark', 'enforcer', 'artillery', 'engineer', 'courier', 'jammer', 'crawler', 'sapper', 'skimmer', 'marksman', 'burrower'];
+        for (const k of kinds) R.dev.spawn(k);
+        R.advance(0.1);
+        const dead = new Set();
+        let mats = 0;
+        for (const en of R.game.enemies.active) for (const m of en.root.getChildMeshes(false)) {
+          const mat = m.material ?? m.sourceMesh?.material;
+          if (!mat) continue;
+          mats++;
+          for (const t of mat.getActiveTextures()) if (!t.isReady()) dead.add(`${mat.name}:${t.name}`);
+        }
+        return { mats, dead: [...dead] };
+      });
+      check('A4 every enemy rig texture is alive', tex.mats > 100 && tex.dead.length === 0, `parts=${tex.mats} ${tex.dead.slice(0, 6).join(', ')}`);
+      await ev(p, () => window.__rift.killAll());
       await ev(p, () => { const R = window.__rift; const en = R.game.enemies.active[0]; R.approach(en.id ?? 0); R.advance(1 / 60); R.game.damageEnemy('player', en, 5, en.center(), false); });
       await shot(p, 'polish-flash', { frames: 2 });
     }

@@ -1,5 +1,6 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { PBRMaterial as PBRMaterialCtor, type PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import { type BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Scene } from '@babylonjs/core/scene';
 import type { BiomeId } from '@riftwarden/rules/world/biomes';
@@ -170,10 +171,21 @@ function load(scene: Scene, id: SurfaceSetId, scale: number) {
   return { albedo: tex(urls.albedo, true), normal: tex(urls.normal, false), arm: tex(urls.arm, false) };
 }
 
-function apply(m: PBRMaterial, scene: Scene, look: SurfaceLook, scale: number, high: boolean): void {
+/**
+ * Free a replaced procedural map unless something else still needs it. Palette sets are shared: `P.wear` backs
+ * graphite, trims, enemy armour and every enemy rig material built later from `P.wear`, so disposing it with the
+ * graphite swap left all enemy hulls without a shader (invisible). Only maps no other material uses and that are
+ * not part of a palette set are disposed.
+ */
+function release(old: BaseTexture | null, m: PBRMaterial, scene: Scene, keep: ReadonlySet<BaseTexture>): void {
+  if (!old || keep.has(old)) return;
+  if (scene.materials.some((other) => other !== m && other.hasTexture(old))) return;
+  old.dispose();
+}
+
+function apply(m: PBRMaterial, scene: Scene, look: SurfaceLook, scale: number, high: boolean, keep: ReadonlySet<BaseTexture>): void {
   const maps = load(scene, look.set, scale);
-  // The procedural maps are only replaced, never shared, so disposing them frees their canvases.
-  for (const old of [m.albedoTexture, m.bumpTexture, m.metallicTexture]) if (old && old !== maps.albedo) old.dispose();
+  for (const old of [m.albedoTexture, m.bumpTexture, m.metallicTexture]) release(old, m, scene, keep);
   m.albedoTexture = maps.albedo;
   m.bumpTexture = maps.normal;
   maps.normal.level = look.normal;
@@ -198,12 +210,13 @@ function apply(m: PBRMaterial, scene: Scene, look: SurfaceLook, scale: number, h
 export function applyBiomeSurfaces(scene: Scene, P: Palette, biome: BiomeId, span: number, high = true): void {
   if (scene.getEngine() instanceof NullEngine) return;
   const look = BIOME_SURFACES[biome];
-  apply(P.floor, scene, look.ground, span / look.ground.tile, high);
-  apply(P.concrete, scene, look.masonry, 1, high);
-  apply(P.panel, scene, look.cladding, 1, high);
-  apply(P.rust, scene, look.rust, 1, high);
+  const keep = new Set<BaseTexture>([P.wear.albedo, P.wear.normal, P.wear.orm]);
+  apply(P.floor, scene, look.ground, span / look.ground.tile, high, keep);
+  apply(P.concrete, scene, look.masonry, 1, high, keep);
+  apply(P.panel, scene, look.cladding, 1, high, keep);
+  apply(P.rust, scene, look.rust, 1, high, keep);
   // Machinery casings, braces, housings and trims (the dark "graphite" paint) get worn painted steel.
-  apply(P.graphite, scene, look.casing, 1, high);
+  apply(P.graphite, scene, look.casing, 1, high, keep);
   // Macro variation across the whole yard (stains, wet and worn patches, darker ground near the walls), so the
   // tiled scan never reads as one uniform carpet. Multiplies the lighting through the lightmap slot.
   const macro = yardMacro(scene, biome, span);
