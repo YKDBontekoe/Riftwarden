@@ -13,6 +13,50 @@
 - **Mockup QA pass** (every artboard compared side by side with the canvas at 1280x720): terminals are frameless (title in the crumb, sub + offline chip in the top bar); the main action of a terminal is docked bottom right (`.term-primary`, `data-key` chip, `data-enter` = Shell's Enter clicks it; `ConfirmButton` keeps its confirm row docked); HUD: prep countdown centred (`PrepClock`), survival objective (`HuntObjective`: machines hunting you, nearest, threat arrows), boss bar at the top centre (phase · name · encounter, phase ticks, attack + interrupt progress from `BossHud.interrupt`) with the objective moved below it; HQ roam station list; settings with key table + alternates, DEL resets a tab, invert-Y (`settings.invertY`); cargo = tile grids + compare (`.cargo-ds`); hub stations (anomaly/forge/vault) as cards; run map = sector header (badges, threat/clear time/liberation) + side drawer (R) + X extract; squad lobby full screen (`.lobby-screen`); construction top bar = crumb + resources + light/module counts; storage opens the drone bay on its Storage tab. **Deploy terminal, map runs** (`DeployMapPanel`, `dw-*`): planet (`GlobeView`: a lit procedural planet, 768x384 albedo + emissive canvases painted per war update: fbm rock, biome tint, territory wash + border by status, city lights / front fires, foundry lava, rift scar, polar caps; diamond pins + HTML labels projected per frame (`Globe labels`); texel directions follow Babylon's sphere UVs) + region tabs or sector map (M / `dw-view-sector`) on the left; region panel right: kicker, name, liberation, `LiveEvents` (distress / convoy / defense with timers + next corruption step; a row selects its sector), war order, mode, Rift Level picker + loot + pinnacle (`aside` from `DeployTerminal`), sector card, war report/records/codex in details; the classic deploy grid stays for non-map runs. QA tooling lives outside the repo (render mocks, capture, side-by-side pairs).
 - Restyled by tokens only (no new layout): seasons, lattice internals, touch overlay.
 
+## Screen motion
+
+Every screen change eases instead of cutting; the live UI underneath is already the next screen and takes input at
+once.
+
+- **Exit ghosts** (`ui/screenGhosts.ts`, plans in `ui/screenMotion.ts` [pure]): a `hudStore` listener sees the screen
+  change before React commits, clones the outgoing overlay roots (`#ui > .screen, .ds-scr`, never the HUD) into
+  `#ui-ghosts` above the UI (inert, aria-hidden, no pointer, test ids and ids stripped) and animates them out with
+  WAAPI on opacity / `translate` / `scale` only, so the compositor keeps them moving while a scene build blocks the
+  main thread. Running CSS animations continue in the copy (matched by element index + name), finished entrances are
+  not replayed, scroll positions, typed values and 2D canvases are copied. `App.tsx` writes the committed screen to
+  `#ui[data-screen]`; a screen that changed twice in one tick and never rendered is not ghosted. Kinds: `dive` (title
+  -> HQ, 640 ms), `reveal` (loading screen off the new scene, 720 ms arena / 480 ms HQ), `drop` (terminal put back),
+  `lift` (an upgrade picked), `fade` (everything else, 180-300 ms). Dive and reveal clear their foreground first (menu
+  rows / briefing slide to their edges in the first ~45%), then the artwork, so text never double-exposes over the
+  arriving HUD. Pages swapped inside one screen (main menu <-> settings <-> account, pause <-> settings, the next
+  upgrade offer) are caught by a `childList` observer on `#ui` (`swapPlan`: 220 ms crossfade, lift for upgrades).
+- **Entrances** (`ui/motion.css`): menu frame, menu sheet (keyed by section), dim overlays (top bar drops, blocks rise
+  in order, menu rows and upgrade cards deal in inside the 400 ms input guard, defeat lands slower), loading briefing
+  (content staggers in, slow push on the art, eased progress bar), terminal frame, settings / account / boot screens.
+  Selected menu rows sweep their ember wash in from the bar (on `::after`, so it never fights the row's entrance).
+  Tab content in terminals and settings slides in from the side it was picked from (`ui/tabMotion.ts`, a mutation
+  observer on the first `.tabs` bar).
+- **HUD hand-over**: the HUD fades out under dim / terminal overlays and back in on resume (it used to blink off).
+  The HUD intro (corners slide in) plays only in the intro window after the HUD mounts (`hud/useIntro.ts`,
+  `data-intro`): `late` (waits 0.28 s) under a reveal or the title dive, `soon` otherwise, e.g. back from the run map.
+- **Title -> HQ fly-in** (`home/cameraBlend.ts`): leaving the menu, the camera eases from the orbit pose into the
+  warden's view over 1.1 s (position lerp, rotation slerp, FOV); it only post-modifies the pose the player wrote, so
+  control is immediate and it always converges.
+- **Scene swaps**: `Flow.transition` waits for the loading overlay to be opaque (`TRANSIT_FADE_MS` = 220 ms =
+  `.screen.transit` fade) before the synchronous build freezes the page; the load sweep runs on `transform`. The
+  loading screen keeps its last briefing when `transit` is cleared a moment before the next screen is set (it used to
+  re-render once as the generic recovery screen).
+- **Switches**: everything sits behind `html[data-ui-motion='on']` / `Flow.uiMotion`, set at boot; automation
+  (`?test`) keeps a still UI and the old timings unless `&motion`. Reduced motion (setting or OS) keeps opacity fades,
+  drops travel and scaling (`--ds-travel: 0`), the fly-in and the selection wipe.
+- **Checking motion**: SwiftShader renders a few fps, so a screen recording cannot show a 200 ms exit. Trigger the
+  change under `?test&motion`, pause `document.getAnimations()`, scrub them to fixed times (fresh animations from their
+  start) and screenshot each; advance the simulation between frames for the fly-in.
+- Tests: `tests/screen-motion.test.ts` (exit and swap plans, reduced motion, intro timing).
+- Not done yet: the run map and station screens have no bespoke choreography (generic dim entrance only); WebGL
+  preview canvases inside a closing terminal go blank in its ghost; the loading progress bar animates `width`, which
+  pauses during a scene build.
+
 ## Settings and convenience features
 
 - **Settings fields** (`core/settings.ts`, optional + sanitized, no version bump): `sensitivityY` (vertical look speed

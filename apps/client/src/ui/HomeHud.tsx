@@ -17,6 +17,7 @@ import { useSave } from './useSave';
 import { Banner, Perf } from './Hud';
 import { useHud } from './useHud';
 import { Cur } from './ds';
+import { useIntro } from './hud/useIntro';
 import { NextUnlocksStrip, UnlockToast } from './UnlockTrack';
 
 /** Calm HQ overlay: location, reserve, selected Rift Level, interaction prompt. */
@@ -27,8 +28,9 @@ export function HomeHud({ flow }: { flow: Flow }) {
   const save = useSave(flow);
   const tier = getTier(save.threat.selected);
   const walking = screen === 'home';
+  const intro = useIntro();
   return (
-    <div className={`hud home-hud ${walking ? '' : 'muted'}`}>
+    <div className={`hud home-hud ${walking ? '' : 'muted'}`} data-intro={intro}>
       <TutorialCard />
       <NextUnlocksStrip save={save} />
       <UnlockToast />

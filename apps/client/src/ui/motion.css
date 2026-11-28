@@ -1,0 +1,117 @@
+/* UI motion (screen flow): entrances, the HUD handing over to overlays, and the ghost layer that closing screens leave
+   through (ui/screenGhosts.ts). Everything here sits behind html[data-ui-motion='on'] (set at boot; automation opts in
+   with ?test&motion) so suites and screenshot tools keep a still UI, and moves only opacity and the individual
+   `translate` / `scale` properties: the compositor runs them, and they stack on the `transform` that positions many
+   HUD parts. Reduced motion keeps the fades and drops the movement (bottom of the file).
+   Docs: docs/systems/ui-design-system.md "Screen motion". */
+:root { --ds-ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ds-ease-in: cubic-bezier(0.4, 0, 1, 1); --ds-travel: 1; }
+/* Reduced motion: entrances keep their fade and lose their travel and scaling. */
+html[data-motion='reduced'] { --ds-travel: 0; }
+@media (prefers-reduced-motion: reduce) { :root { --ds-travel: 0; } }
+
+#ui-ghosts { position: fixed; inset: 0; pointer-events: none; user-select: none; }
+#ui-ghosts, #ui-ghosts * { pointer-events: none !important; }
+
+@keyframes ds-in-up { from { opacity: 0; translate: 0 calc(14px * var(--ds-travel)); } }
+@keyframes ds-in-left { from { opacity: 0; translate: calc(-18px * var(--ds-travel)) 0; } }
+@keyframes ds-in-right { from { opacity: 0; translate: calc(22px * var(--ds-travel)) 0; } }
+@keyframes ds-in-down { from { opacity: 0; translate: 0 calc(-12px * var(--ds-travel)); } }
+@keyframes ds-in-fade { from { opacity: 0; } }
+@keyframes ds-in-push { from { scale: calc(1 + 0.06 * var(--ds-travel)); } }
+@keyframes ds-sel-wash { from { scale: 0 1; opacity: 0.4; } }
+@keyframes ds-sel-bar { from { scale: 1 0; } }
+
+/* ---- HUD: fades out under overlays and back in on resume, instead of blinking off (style.css hides it) ---- */
+html[data-ui-motion='on'] :is(.hud, .home-hud) { transition: opacity 0.18s ease-out, visibility 0s; }
+html[data-ui-motion='on'] .hud:is(:has(~ .screen.dim), :has(~ .terminal-screen)) { opacity: 0; transition: opacity 0.14s ease-in, visibility 0s 0.14s; }
+
+/* HUD intros wait for a reveal or a dive to clear ('late'), and start at once otherwise ('soon', hud/useIntro.ts). */
+:is(.combat-hud, .home-hud)[data-intro='late'] { --hud-wait: 0.28s; }
+:is(.combat-hud, .home-hud)[data-intro='soon'] { --hud-wait: 0s; }
+/* ---- combat HUD intro: corners come online as the sector briefing lifts (reveal ghost, 720 ms) ---- */
+html[data-ui-motion='on'] .combat-hud[data-intro] :is(.hud-objective, .hud-port) { animation: ds-in-left 0.5s var(--ds-ease-out) calc(var(--hud-wait) + 0.02s) both; }
+html[data-ui-motion='on'] .combat-hud[data-intro] :is(.hud-compass, .bottom-center) { animation: ds-in-down 0.5s var(--ds-ease-out) calc(var(--hud-wait) + 0.1s) both; }
+html[data-ui-motion='on'] .combat-hud[data-intro] :is(.hud-phase, .hud-starboard) { animation: ds-in-right 0.5s var(--ds-ease-out) calc(var(--hud-wait) + 0.06s) both; }
+html[data-ui-motion='on'] .combat-hud[data-intro] .bottom-left { animation: ds-in-up 0.5s var(--ds-ease-out) calc(var(--hud-wait) + 0.14s) both; }
+html[data-ui-motion='on'] .combat-hud[data-intro] .bottom-right { animation: ds-in-up 0.5s var(--ds-ease-out) calc(var(--hud-wait) + 0.2s) both; }
+
+/* ---- HQ HUD intro: after the title screen dives into the hangar (dive ghost, 640 ms). The intro window
+   (data-intro, hud/useIntro.ts) keeps the stagger to the HUD's first appearance; a panel that shows up later (the
+   station list after a terminal closes) only fades in. ---- */
+html[data-ui-motion='on'] .home-hud .hq-stations { animation: ds-in-fade 0.2s ease-out both; }
+html[data-ui-motion='on'] .home-hud[data-intro] :is(.hq-loc, .hq-next, .hq-stations) { animation: ds-in-left 0.5s var(--ds-ease-out) calc(var(--hud-wait) + 0.0s) both; }
+html[data-ui-motion='on'] .home-hud[data-intro] .hq-res { animation: ds-in-right 0.5s var(--ds-ease-out) calc(var(--hud-wait) + 0.04s) both; }
+html[data-ui-motion='on'] .home-hud[data-intro] .hq-keys { animation: ds-in-up 0.5s var(--ds-ease-out) calc(var(--hud-wait) + 0.12s) both; }
+
+/* ---- main menu: the frame assembles over the title art ---- */
+html[data-ui-motion='on'] .screen.menu:not(.account-screen) > .menu-identity { animation: ds-in-down 0.45s var(--ds-ease-out) both; }
+html[data-ui-motion='on'] .screen.menu .menu-nav > .ds-menu-item { animation: ds-in-left 0.36s var(--ds-ease-out) both; }
+html[data-ui-motion='on'] .screen.menu .menu-nav > .ds-menu-item:nth-child(1) { animation-delay: 0.04s; }
+html[data-ui-motion='on'] .screen.menu .menu-nav > .ds-menu-item:nth-child(2) { animation-delay: 0.065s; }
+html[data-ui-motion='on'] .screen.menu .menu-nav > .ds-menu-item:nth-child(3) { animation-delay: 0.09s; }
+html[data-ui-motion='on'] .screen.menu .menu-nav > .ds-menu-item:nth-child(4) { animation-delay: 0.115s; }
+html[data-ui-motion='on'] .screen.menu .menu-nav > .ds-menu-item:nth-child(5) { animation-delay: 0.14s; }
+html[data-ui-motion='on'] .screen.menu .menu-nav > .ds-menu-item:nth-child(n + 6) { animation-delay: 0.165s; }
+html[data-ui-motion='on'] .screen.menu :is(.menu-hero, .menu-sheet) { animation: ds-in-right 0.42s var(--ds-ease-out) 0.08s both; }
+html[data-ui-motion='on'] .screen.menu > :is(.menu-ledger, .ds-row.ds-abs) { animation: ds-in-up 0.4s var(--ds-ease-out) 0.12s both; }
+/* A sheet opened from the menu (keyed by section) slides in on its own, without the frame's delay. */
+html[data-ui-motion='on'] .screen.menu .menu-sheet { animation-delay: 0s; animation-duration: 0.32s; }
+
+/* ---- settings and account pages (swapped in place of the menu or pause, which crossfade out as ghosts) ---- */
+html[data-ui-motion='on'] :is(.settings-screen, .account-screen) > .ds-top { animation: ds-in-down 0.3s var(--ds-ease-out) both; }
+html[data-ui-motion='on'] .settings-screen > .set-page { animation: ds-in-up 0.34s var(--ds-ease-out) 0.04s both; }
+html[data-ui-motion='on'] .account-screen > .ds-abs.ds-col { animation: ds-in-left 0.4s var(--ds-ease-out) 0.04s both; }
+html[data-ui-motion='on'] .account-screen > .account-panel.ds-abs.ds-col { animation: ds-in-right 0.4s var(--ds-ease-out) 0.08s both; }
+html[data-ui-motion='on'] :is(.settings-screen, .account-screen) > .ds-bot { animation: ds-in-up 0.3s var(--ds-ease-out) 0.08s both; }
+/* ---- boot screen: the mark and name rise out of the splash ---- */
+html[data-ui-motion='on'] .screen.loading > .ds-abs.ds-col { animation: ds-in-up 0.7s var(--ds-ease-out) both; }
+html[data-ui-motion='on'] .screen.loading > .ds-bot { animation: ds-in-fade 0.5s ease-out 0.25s both; }
+
+/* ---- the selected row: the ember wash sweeps out from the bar instead of snapping. The wash moves to its own
+   layer (::after, scaled on the compositor) so it never fights the row's entrance animation. clip-path on .ds-sel
+   makes the row a stacking context, so z-index -1 sits above its (cleared) background and under its text. ---- */
+html[data-ui-motion='on'] .ds-menu-item.ds-sel { background: none; }
+html[data-ui-motion='on'] .ds-menu-item.ds-sel::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(255,138,61,0.36), rgba(255,138,61,0.08) 70%, rgba(255,138,61,0)); animation: ds-sel-wash 0.24s var(--ds-ease-out); }
+html[data-ui-motion='on'] .ds-menu-item.ds-sel::before { transform-origin: 50% 100%; animation: ds-sel-bar 0.18s var(--ds-ease-out); }
+
+/* ---- dim overlays (pause, checkpoint, summary, defeat, upgrade, run map, stations): the frame drops in, content
+   blocks rise in document order, menu rows and upgrade cards deal in one by one ---- */
+html[data-ui-motion='on'] .screen.dim.ds-scr > .ds-top { animation: ds-in-down 0.3s var(--ds-ease-out) both; }
+html[data-ui-motion='on'] .screen.dim.ds-scr > .ds-bot { animation: ds-in-up 0.3s var(--ds-ease-out) 0.08s both; }
+html[data-ui-motion='on'] .screen.dim.ds-scr > :is(.ds-abs, section, aside, nav):not(.ds-menu, .upgrade-cards, [style*='inset: 0']) { animation: ds-in-up 0.36s var(--ds-ease-out) 0.04s both; }
+html[data-ui-motion='on'] .screen.dim.ds-scr > :is(.ds-abs, section, aside, nav):nth-child(n + 4):not(.ds-menu, .upgrade-cards, [style*='inset: 0']) { animation-delay: 0.08s; }
+html[data-ui-motion='on'] .screen.dim.ds-scr > :is(.ds-abs, section, aside, nav):nth-child(n + 5):not(.ds-menu, .upgrade-cards, [style*='inset: 0']) { animation-delay: 0.12s; }
+html[data-ui-motion='on'] .screen.dim.ds-scr > :is(.ds-abs, section, aside, nav):nth-child(n + 6):not(.ds-menu, .upgrade-cards, [style*='inset: 0']) { animation-delay: 0.16s; }
+html[data-ui-motion='on'] .screen.dim.ds-scr > :is(aside, section).ds-glass { animation-name: ds-in-right; }
+html[data-ui-motion='on'] .screen.dim > .ds-menu > .ds-menu-item { animation: ds-in-left 0.28s var(--ds-ease-out) 0.04s both; }
+html[data-ui-motion='on'] .screen.dim > .ds-menu > .ds-menu-item:nth-child(2) { animation-delay: 0.07s; }
+html[data-ui-motion='on'] .screen.dim > .ds-menu > .ds-menu-item:nth-child(3) { animation-delay: 0.1s; }
+html[data-ui-motion='on'] .screen.dim > .ds-menu > .ds-menu-item:nth-child(n + 4) { animation-delay: 0.13s; }
+html[data-ui-motion='on'] .screen.dim .confirm { animation: ds-in-up 0.22s var(--ds-ease-out) both; }
+/* Upgrade cards: dealt left to right inside the 400 ms input guard (upgrade-pick), so nothing is picked mid-flight. */
+html[data-ui-motion='on'] .upgrade-cards > .ds-card { animation: ds-in-up 0.42s var(--ds-ease-out) both; }
+html[data-ui-motion='on'] .upgrade-cards > .ds-card:nth-child(1) { animation-delay: 0.08s; }
+html[data-ui-motion='on'] .upgrade-cards > .ds-card:nth-child(2) { animation-delay: 0.15s; }
+html[data-ui-motion='on'] .upgrade-cards > .ds-card:nth-child(n + 3) { animation-delay: 0.22s; }
+/* Defeat lands slower and heavier than the other verdicts. */
+html[data-ui-motion='on'] .screen.dim.defeat { animation-duration: 0.6s; }
+html[data-ui-motion='on'] .screen.dim.defeat .defeat-title { animation: ds-in-up 0.8s var(--ds-ease-out) 0.15s both; }
+
+/* ---- loading screen: the briefing builds up while the sector does; the art creeps in ---- */
+html[data-ui-motion='on'] .load-screen .ls-art { animation: ds-in-push 9s cubic-bezier(0.2, 0.6, 0.3, 1) both; }
+html[data-ui-motion='on'] .load-screen .ls-side > * { animation: ds-in-left 0.5s var(--ds-ease-out) both; }
+html[data-ui-motion='on'] .load-screen .ls-side > :nth-child(2) { animation-delay: 0.05s; }
+html[data-ui-motion='on'] .load-screen .ls-side > :nth-child(3) { animation-delay: 0.1s; }
+html[data-ui-motion='on'] .load-screen .ls-side > :nth-child(n + 4) { animation-delay: 0.16s; }
+html[data-ui-motion='on'] .load-screen .ls-map { animation: ds-in-right 0.55s var(--ds-ease-out) 0.08s both; }
+html[data-ui-motion='on'] .load-screen .ds-bar > i { transition: width 0.5s var(--ds-ease-out); }
+html[data-ui-motion='on'] .load-screen .ls-stages li { transition: color 0.3s ease-out; }
+html[data-ui-motion='on'] .load-screen .ls-stages li .ds-up { animation: ds-in-fade 0.3s ease-out both; }
+
+/* ---- terminals: the glass frame settles in under the blur ---- */
+html[data-ui-motion='on'] .terminal-screen > :is(.term-top, .ds-top) { animation: ds-in-down 0.32s var(--ds-ease-out) both; }
+html[data-ui-motion='on'] .terminal-screen > .term-bot { animation: ds-in-up 0.32s var(--ds-ease-out) 0.04s both; }
+
+/* ---- reduced motion: the travel above is scaled by --ds-travel (0); the selection wipe goes too ---- */
+html[data-ui-motion='on'][data-motion='reduced'] .ds-menu-item.ds-sel::after, html[data-ui-motion='on'][data-motion='reduced'] .ds-menu-item.ds-sel::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { html[data-ui-motion='on'] .ds-menu-item.ds-sel::after, html[data-ui-motion='on'] .ds-menu-item.ds-sel::before { animation: none; } }

@@ -157,6 +157,10 @@ packages/rules/src/progression/prefs.ts   SyncedPrefs, sanitizePrefs, setPrefs o
 apps/client/src/core/windowState.ts    tab title from the HUD (windowTitle), background audio fade + mute (watchWindow / applyWindowSettings)
 apps/client/src/ui/FpsReadout.tsx       Settings > Interface > Frame rate corner readout
 apps/client/src/ui/remembered.ts        useRemembered: session memory for a terminal's tab and similar views
+apps/client/src/ui/screenMotion.ts      SCREEN MOTION: exitPlan / swapPlan (how a closing screen leaves)                                 [pure]
+apps/client/src/ui/screenGhosts.ts      exit ghosts: clones the outgoing overlay above the UI and animates it out (screen changes + in-screen swaps)
+apps/client/src/ui/motion.css, ui/tabMotion.ts, ui/hud/useIntro.ts   entrances, HUD hand-over/intro, tab slides (behind html[data-ui-motion])
+packages/game/src/home/cameraBlend.ts   CameraBlend: title-screen orbit -> warden view fly-in
 packages/game/src/core/Game.ts           ONE survival run (arena world): scene/lights/pipeline, damage pipeline, checkpoints, HUD
 packages/game/src/home/HomeBase.ts       HQ world: scene, lights, Player reuse, station interaction, live station screens
 packages/game/src/home/HqBuilder.ts      HQ static shell from modular components (wall run, floor, ceiling, door frame, window...)

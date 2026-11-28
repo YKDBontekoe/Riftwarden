@@ -1,4 +1,5 @@
 // Screen router: which overlay shows for the current screen and location. Every screen lives in its own module.
+import { useLayoutEffect } from 'react';
 import { MainMenu, PauseMenu, WardenMark } from './FrontEnd';
 import { CheckpointPanel, DefeatScreen, SummaryScreen } from './RunScreens';
 import { LoadingScreen } from './LoadingScreen';
@@ -33,6 +34,11 @@ export function App({ getFlow }: Props) {
   const location = useHud((s) => s.location);
   const showFps = useHud((s) => s.combatUi.showFps === true);
   const captions = useHud((s) => s.combatUi.captions === true);
+  // The committed screen, for the exit ghosts (screenGhosts.ts): they clone the DOM only when it shows the old screen.
+  useLayoutEffect(() => {
+    const ui = document.getElementById('ui');
+    if (ui) ui.dataset.screen = screen;
+  }, [screen]);
   const flow = getFlow();
   const arena = flow?.arena ?? null;
   const home = flow?.home ?? null;

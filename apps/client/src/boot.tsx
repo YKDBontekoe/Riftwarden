@@ -15,9 +15,16 @@ import { simulatePwa } from './pwa';
 import { createAppRouter, Root } from './ui/router';
 import { loadSurfaceSources } from '@riftwarden/game/visuals/surfaceSources';
 import { nativeMouseCapture } from './desktop/mouseCapture';
+import { startScreenGhosts } from './ui/screenGhosts';
 
 // The game: Babylon, Havok, the simulation and the React app. Loaded by main.tsx right after the shell.
 export async function boot(): Promise<void> {
+  // Closing screens ease out as ghosts; suites count and query screens, so automation opts in with &motion. Set before
+  // the first render so the boot screen gets its entrance too. Entrances (ui/motion.css) and tab slides follow it.
+  const query = new URLSearchParams(location.search);
+  const motion = !query.has('test') || query.has('motion');
+  startScreenGhosts({ enabled: () => motion });
+  if (motion) document.documentElement.dataset.uiMotion = 'on';
   const root = createRoot(document.getElementById('ui')!);
   let flow: Flow | null = null;
   root.render(<Root router={createAppRouter(() => flow)} />);
@@ -48,6 +55,7 @@ export async function boot(): Promise<void> {
   // Settings ride along with the profile (automation opts in with &prefs: suites count journal entries).
   if (!params.has('test') || params.has('prefs')) flow.prefsPush = startPrefsSync(flow);
   if (!params.has('test') || params.has('account')) void refreshAccount();
+  flow.uiMotion = motion;
   if (params.has('classic')) flow.arenaMode = 'classic';
   if (params.has('endless')) flow.mapMode = false;
   if (params.has('test')) {

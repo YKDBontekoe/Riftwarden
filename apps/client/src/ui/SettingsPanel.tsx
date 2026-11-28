@@ -1,7 +1,8 @@
 // Settings (final design: "Settings", "Settings · graphics / controls / audio"). One row per option: label + one
 // line of help on the left, a segmented choice or slider on the right. Every control changes real behaviour and
 // persists (localStorage, versioned). SettingsScreen is the full page used from the main menu and the pause menu.
-import { Fragment, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useTabMotion } from './tabMotion';
 import { minimapStore, setMinimap } from './hud/minimap';
 import type { Flow } from '../core/Flow';
 import { InstallApp } from '../touch/MobileUi';
@@ -166,8 +167,10 @@ export function SettingsPanel({ flow, compact, page, onTab }: { flow: Flow; comp
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+  const root = useRef<HTMLDivElement>(null);
+  useTabMotion(root);
   return (
-    <div className={`settings ${page ? 'page' : ''}`} data-testid="settings">
+    <div ref={root} className={`settings ${page ? 'page' : ''}`} data-testid="settings">
       <div className="tabs set-tabs">
         {page && <span className="ds-sh">Q</span>}
         {tabs.map((t) => (

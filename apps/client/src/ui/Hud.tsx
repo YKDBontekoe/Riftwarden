@@ -1,4 +1,5 @@
 import { MasteryGainToast } from './Mastery';
+import { useIntro } from './hud/useIntro';
 import { TutorialCard } from './TutorialCard';
 import { TeamHud, TeamTags } from './TeamHud';
 import { RunBadges } from './Roguelite';
@@ -23,8 +24,9 @@ export function Hud({ game }: { game: Game }) {
   const build = useHud(s => s.buildMode);
   const radar = useSyncExternalStore(minimapStore.subscribe, minimapStore.get).on;
   useLowHullCue();
+  const intro = useIntro();
   return (
-    <div className={`hud combat-hud ${radar ? 'show-radar' : ''}${game.range ? ' in-range' : ''}`} data-phase={phase} data-build={build}>
+    <div className={`hud combat-hud ${radar ? 'show-radar' : ''}${game.range ? ' in-range' : ''}`} data-phase={phase} data-build={build} data-intro={intro}>
       <Overlays />
       <HealthBars game={game} />
       <DamageNumbers game={game} />
