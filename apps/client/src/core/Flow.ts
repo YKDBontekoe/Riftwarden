@@ -48,6 +48,9 @@ interface World {
   applySettings(s: Settings): void;
 }
 
+/** Fade-in of the loading overlay (`.screen.transit` in style.css): the scene swap waits for it to be opaque. */
+const TRANSIT_FADE_MS = 220;
+
 const nextPaint = () =>
   new Promise<void>((resolve) => {
     let done = false;
@@ -86,6 +89,8 @@ export class Flow {
   /** True while the old scene is being torn down and the next built (nothing to render). */
   private building = false;
   transitions = 0;
+  /** Screen motion (ghost exits, HQ fly-in): off under automation unless `?test&motion` (boot.tsx). */
+  uiMotion = true;
   /** Timing of the most recent scene swap (profiling aid, also shown in automation). */
   lastTransition: { disposeMs: number; buildMs: number; readyMs: number; timedOut: boolean } | null = null;
   loopStopped = false;
@@ -750,6 +755,7 @@ export class Flow {
       tutorial: this.tutorialHost(),
       hostBase: () => (this.visiting ? (this.net?.state.hostHq?.base as SaveData['base']) ?? null : null),
     });
+    this.home.flyIn = this.uiMotion;
     if (this.loopStopped) this.home.scene.useConstantAnimationDeltaTime = true;
   }
 
@@ -764,6 +770,10 @@ export class Flow {
     stage(0);
     try {
       await nextPaint();
+      // Let the overlay finish fading in (`.screen.transit`, TRANSIT_FADE_MS) before the synchronous build freezes the
+      // page: otherwise a half-faded frame over the old world is what stays on screen while it builds.
+      const fade = this.uiMotion ? TRANSIT_FADE_MS - (performance.now() - shown) : 0;
+      if (fade > 0) await new Promise((r) => setTimeout(r, fade));
       // Let the loading screen paint its "building" stage before the synchronous scene build blocks the thread.
       stage(1);
       await nextPaint();

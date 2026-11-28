@@ -78,6 +78,8 @@ Details and older numbers: [`history.md`](history.md).
 `state()`, `look(yaw, pitch)`, `advance(seconds)` (fixed 60 Hz simulation, no rendering), `stopLoop()`, `render(frames)`,
 `killAll()`, `leakStats()`, `hud` (the HUD store), `spawnLoot`, `teleport`, `makeItem`, `grant`, `previewLoading`, plus `flow`, `profile`,
 `game`, `home`, `dev`. Drive input with `game.input.simulateKey(code, down)` / `simulateMouse(button, down)`.
+`?test` keeps screen motion off (no exit ghosts, entrances, HQ fly-in or loading fade wait) so suites see a still UI;
+`&motion` turns it on (how to inspect it: [`ui-design-system.md`](../systems/ui-design-system.md) "Screen motion").
 
 `?test` defaults (keep legacy suites stable): classic arena (`&procedural` opts in), classic endless run (`&map`), local
 war (`&war`), everything unlocked (`&locks` or `&account` keeps the real track), no item thumbnails (`&thumbs`), no live

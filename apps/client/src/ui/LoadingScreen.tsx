@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FACTION_AFFINITY } from '@riftwarden/rules/combat/elements';
 import { arenaStats } from '@riftwarden/rules/world/arenaGen';
 import { biomeOf, type BiomeId } from '@riftwarden/rules/world/biomes';
@@ -21,7 +21,12 @@ const BIOME_ART: Record<BiomeId, string> = { cryo: 'ls-art-cryo', foundry: 'ls-a
 /** Scene-swap loading screen (final design): sector briefing on the left (name, faction, modifiers, weak / resisted
  * elements), the generated map in a glass frame on the right, load stages + tip along the bottom. */
 export function LoadingScreen() {
-  const t = useHud((s) => s.transit);
+  // Flow clears `transit` a moment before it sets the next screen: keep showing the last briefing until unmounted,
+  // so the screen (and its exit ghost) never falls back to the generic recovery look for that frame.
+  const live = useHud((s) => s.transit);
+  const last = useRef(live);
+  if (live) last.current = live;
+  const t = live ?? last.current;
   const bindings = useHud((s) => s.bindings);
   const kind = t?.kind ?? 'hq';
   const [tipN, setTipN] = useState(() => Math.floor(Math.random() * 1000));

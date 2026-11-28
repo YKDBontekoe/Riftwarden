@@ -1,4 +1,5 @@
 import { lockReason, STATION_FEATURE, stationForUnlock, unlockAllActive } from '@riftwarden/rules/progression/unlocks';
+import { CameraBlend } from './cameraBlend';
 import '../babylonSideEffects';
 import { stationInfo } from '@riftwarden/rules/home/stationInfo';
 import { blueprintHolo, consoleDesk, latticeHolo } from './stationProps';
@@ -143,6 +144,9 @@ export class HomeBase {
   private ambient!: AmbientDrones;
   private vista!: HqVista;
   private reduceMotion = false;
+  /** Title screen -> HQ: the camera flies from the orbit pose into the warden's view (off under automation). */
+  private readonly camBlend = new CameraBlend();
+  flyIn = true;
   private unsubEcon: () => void = () => {};
   private displays: {
     exchange?: ReturnType<typeof equipmentExchange>;
@@ -587,6 +591,7 @@ export class HomeBase {
   // ------------------------------------------------------------------ screens & control
 
   setScreen(s: Screen): void {
+    if (this.screen === 'menu' && s !== 'menu' && this.flyIn && !this.reduceMotion) this.camBlend.start(this.player.camera);
     this.screen = s;
     hudStore.set({ screen: s, location: 'home' });
     if (s !== 'terminal') hudStore.set({ terminal: null });
@@ -658,7 +663,10 @@ export class HomeBase {
     const input = this.input;
     const controls = this.screen === 'home' && input.captured;
     if (this.screen === 'menu') this.orbit();
-    else if (this.screen !== 'construct') this.player.update(dt, input, 1, controls);
+    else if (this.screen !== 'construct') {
+      this.player.update(dt, input, 1, controls);
+      this.camBlend.apply(this.player.camera, dt);
+    }
     if (this.screen === 'construct') {
       this.build.update(dt);
       if (input.pressed('Escape') || input.pressed('KeyB')) void this.exitConstruction();

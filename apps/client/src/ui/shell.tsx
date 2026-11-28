@@ -1,6 +1,7 @@
 import { keyLabel } from '@riftwarden/game/core/settings';
 import { useHud } from './useHud';
-import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { useTabMotion } from './tabMotion';
 import { RESOURCE_KEYS, type ResourceKey } from '@riftwarden/rules/economy/config';
 import { stationInfo } from '@riftwarden/rules/home/stationInfo';
 import { CURRENCIES, currencyTooltip } from '@riftwarden/rules/economy/currencies';
@@ -64,6 +65,8 @@ export function Shell({ code, title, sub, close, children, accent = 'cyan', wide
   // Q / R hint only where the terminal has a tab bar the shell drives.
   const [hasTabs, setHasTabs] = useState(false);
   useEffect(() => setHasTabs(!!tabBar()), [terminal]);
+  const body = useRef<HTMLDivElement>(null);
+  useTabMotion(body, terminal);
   return (
     <div className={`screen terminal-screen ds-scr acc-${accent}`}>
       <div className="ds-blur" />
@@ -84,7 +87,7 @@ export function Shell({ code, title, sub, close, children, accent = 'cyan', wide
             <div className="term-sub">{sub}</div>
           </div>
         </div>
-        <div className="term-body">{children}</div>
+        <div className="term-body" ref={body}>{children}</div>
       </div>
       <div className="ds-bot term-bot">
         {info && (

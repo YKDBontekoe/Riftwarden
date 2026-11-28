@@ -256,7 +256,7 @@ export function MainMenu({ flow }: { flow: Flow }) {
           {!('__TAURI_INTERNALS__' in window) && <a className="mini" href="https://github.com/YKDBontekoe/Riftwarden/releases/latest" target="_blank" rel="noreferrer">DOWNLOAD DESKTOP CLIENT</a>}
         </aside>
       ) : (
-        <Sheet title={MENU_SECTIONS[tab]} close={() => setTab(null)}>
+        <Sheet key={tab} title={MENU_SECTIONS[tab]} close={() => setTab(null)}>
           {tab === 'briefing' && <Briefing />}
           {tab === 'co-op' && <CoopPanel flow={flow} compact />}
           {tab === 'controls' && <Controls />}
