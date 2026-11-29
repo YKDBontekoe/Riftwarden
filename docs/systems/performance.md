@@ -123,8 +123,12 @@ decision: [ADR 0003](../decisions/0003-frame-pacing-adaptive-quality.md).
 - Shader variants first compiled mid-fight (`BENCH_EFFECTS`), before -> after the warm-up timing, light-limit and
   material-swap fixes (2026-11): early 2 -> 0 (heat LEDs), loot 2 -> 1 (telegraph fill, burn mark), late 10 -> 4,
   extreme 6 -> 2, and 1275 -> 0 console errors over the four scenarios (the 13-light SwiftShader compile failures).
-  Every remaining one is a loot template for an item base first dropped mid-fight (below), plus one unused default
-  material in `late`.
+  After `LootField.prebuild` (bench now waits for `game.shaderWarmup`, as a GPU finishes it inside the loading hold;
+  same bench on both, two runs each, drops are random per run): base early 2 / late 8-9 / extreme 0-6 / loot 0-1 (10-17
+  in total) -> early 0 / late 4 / extreme 0 / loot 0. The 4 in `late` are three effects whose meshes were already
+  disposed (expired drops) and one glass variant on a template. The remaining sim spikes (40-60 ms, ~6 new materials,
+  ~12 meshes) are rare+ weapons building their rolled model: their glow materials are shared per energy colour,
+  which is a continuous hue roll, so they cannot all be prebuilt.
 
 ## Not done yet
 
