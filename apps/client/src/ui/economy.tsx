@@ -1,6 +1,5 @@
 import { visibleCurrencies } from '@riftwarden/rules/progression/unlocks';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { sfx } from '@riftwarden/game/audio/Sfx';
 import type { Flow } from '../core/Flow';
 import { type Cost, RESOURCE_KEYS, RESOURCE_LABEL, type ResourceKey } from '@riftwarden/rules/economy/config';
 import { newUid } from '@riftwarden/rules/progression/items';
@@ -81,7 +80,6 @@ export function useTx(flow: Flow, station: string) {
         const res = flow.profile.op(op, args, txId) as { ok: boolean; reason?: string };
         if (!res.ok) {
           setMsg({ text: res.reason ?? 'failed', ok: false });
-          sfx.play('buildDeny');
           return null;
         }
         const after = flow.profile.save.resources;

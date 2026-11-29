@@ -8,7 +8,6 @@ import { JOURNEY, journeyDone, journeyTitle, seasonEnd, seasonOf, seasonRule } f
 import type { SaveData } from '@riftwarden/rules/progression/save';
 import { isUnlocked } from '@riftwarden/rules/progression/unlocks';
 import { apiBase } from '../account/api';
-import { sfx } from '@riftwarden/game/audio/Sfx';
 
 const daysLeft = (id: number, now: number) => Math.max(0, Math.ceil((seasonEnd(id) - now) / 86_400_000));
 
@@ -35,14 +34,12 @@ export function SeasonBar({ flow, save }: { flow: Flow; save: SaveData }) {
           <button className="m-0 w-auto primary px-[12px] py-[8px] text-[12px]" disabled={busy} data-testid="season-start" onClick={() => {
             const r = flow.profile.permanentOp('startSeason', [id]);
             if (r.ok) flow.profile.setSeasonMode(true);
-            sfx.play(r.ok ? 'chargeReady' : 'buildDeny');
             setMsg(r.ok ? `Season ${id} started: a fresh warden, a faster ladder, everything moves to your permanent profile when the month ends.` : (r as { reason?: string }).reason ?? 'Refused');
           }}>START SEASON {id}</button>
         )}
         {started && (
           <button className="m-0 w-auto px-[12px] py-[8px] text-[12px]" disabled={busy} data-testid="season-toggle" onClick={() => {
             const ok = flow.profile.setSeasonMode(!seasonal);
-            sfx.play(ok ? 'ui' : 'buildDeny');
             setMsg(ok ? null : 'Finish the running operation first');
           }}>{seasonal ? 'PLAY PERMANENT' : 'PLAY SEASONAL'}</button>
         )}

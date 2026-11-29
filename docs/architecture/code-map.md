@@ -128,7 +128,7 @@ packages/game/src/visuals/mood.ts        moodFor(): fog/exposure/sun tint/tensio
 packages/game/src/visuals/moodDirector.ts applies the mood to scene fog, sun colour and PostFx offsets
 packages/game/src/enemies/deathAnims.ts  DEATH_TIME per kind + deathPose(): collapse animation of destroyed regular enemies                              [pure]
 packages/game/src/home/ambientNav.ts     waypoint graph (rooms, doorways, stations) + Dijkstra for ambient drones                                       [pure]
-packages/game/src/home/AmbientDrones.ts  3 cosmetic service drones patrolling between stations (hum emitters follow them)
+packages/game/src/home/AmbientDrones.ts  3 cosmetic service drones patrolling between stations
 packages/game/src/home/hqVista.ts        3D middle ground outside the observation window (landing deck, dropship, lit towers, blinking beacons), merged, unlit glows only
 packages/game/src/home/StationFocus.ts   HQ station floor ring under the targeted station + camera push-in while a terminal is open
 packages/game/src/arena/PlayerCombat.ts  player weapon combat: shoot (hit resolution + damage), legacy damage entry (crit, situational upgrades, signatures, Arc Conductor), kill feel (hitstop/chain/dash refund), per-family shot fx (CombatHost)
@@ -274,9 +274,9 @@ packages/game/src/defense/Turrets.ts     Sentinel targeting/aiming/firing
 packages/rules/src/waves/waves.ts         wave definitions + endless generator       [pure]
 packages/game/src/waves/WaveManager.ts   prep/combat/cleared lifecycle, spawn cap   [pure, hooks-based]
 packages/game/src/fx/Effects.ts          pooled tracers, debris, enemy projectiles, particle bursts, flash light, styled explosions (+ Fragments, Smolder)
-packages/game/src/audio/Sfx.ts           procedural WebAudio bank (+ music bus)
-packages/game/src/audio/musicPlan.ts     adaptive score decisions: track weights, layer levels, intensity, step patterns [pure]
-packages/game/src/audio/Music.ts         adaptive score runtime: CC0 loop crossfades, procedural pulse/drums/riser, stingers
+packages/game/src/audio/Sfx.ts           audio output: AudioContext, master/mute/background, tactical lowpass, music bus (no sound effects)
+packages/game/src/audio/musicPlan.ts     score decisions: track weights, intensity [pure]
+packages/game/src/audio/Music.ts         score runtime: CC0 loop crossfades
 scripts/fetch-cc0.mjs                    CC0 asset fetch + licence check + conversion (manifest, docs/assets/credits.md)
 apps/client/src/ui/Market.tsx          M4 terminals: equipment exchange / module broker (buy, sell, exchange), reclamation, fabricator
 apps/client/src/ui/Engineering.tsx     M4 engineering workshop: MODULES (M3 ModuleBench) / AFFIXES / ENHANCE / COMPONENTS tabs

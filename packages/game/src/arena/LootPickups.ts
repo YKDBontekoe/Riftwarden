@@ -1,16 +1,14 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { music } from '../audio/Music';
 import { PhysicsRaycastResult } from '@babylonjs/core/Physics/physicsRaycastResult';
 import { type PhysicsEngine as PhysicsEngineV2 } from '@babylonjs/core/Physics/v2/physicsEngine';
 import { type Scene } from '@babylonjs/core/scene';
-import { sfx } from '../audio/Sfx';
-import type { Effects } from '../fx/Effects';
 import { pickInteractable } from '../home/interaction';
 import { LootField, type Pickup, PICKUP_RANGE } from '../loot/LootField';
 import { rarity } from '@riftwarden/rules/loot/rarity';
 import { uiEvents } from '../ui/store';
 import { ENV_QUERY } from '../world/physicsGroups';
 import { SWEEP_HOLD, sweepOrder } from '@riftwarden/rules/loot/sweep';
+import type { Effects } from '../fx/Effects';
 
 /** What loot placement and targeting need from the arena (no Game import). */
 export interface LootHost {
@@ -63,17 +61,13 @@ export class LootPickups {
     fx.ring(p.ground.add(new Vector3(0, 0.08, 0)), 1.2 + r.index * 0.5, 0.45 + r.index * 0.08, c.scale(0.8), true);
     if (r.index >= 2) {
       fx.flashLight(p.focus, 1.5 + r.index, 0.5 + r.index * 0.12, c.scale(0.4));
-      const a = this.h.panFor(p.ground);
-      sfx.play('lootDrop', { pitch: 0.8 + r.index * 0.12, volume: Math.max(0.5, a.volume), pan: a.pan });
     }
     uiEvents.emit('loot', { kind: 'drop', name: p.item.name, rarity: p.item.rarity, level: p.item.level, category: p.item.category, count: 1 });
-    if (r.index >= 4) music.sting('jackpot');
     if (r.index >= 4) uiEvents.emit('banner', { title: `${r.label.toUpperCase()} SIGNAL`, sub: p.item.name, tone: r.index >= 5 ? 'red' : 'orange' });
   }
 
   /** The hold refused a pickup. */
   refused(p: Pickup): void {
-    sfx.play('buildDeny');
     uiEvents.emit('loot', { kind: 'full', name: p.item.name, rarity: p.item.rarity, level: p.item.level, category: p.item.category, count: 1 });
   }
 
@@ -85,7 +79,6 @@ export class LootPickups {
     fx.burst('build', p.focus, 14 + r.index * 8);
     fx.ring(p.ground.add(new Vector3(0, 0.1, 0)), 2 + r.index * 0.6, 0.35, c, true);
     if (r.index >= 3) fx.flashLight(p.focus, 2 + r.index, 0.35, c.scale(0.5));
-    sfx.play('pickup', { pitch: 1 + r.index * 0.1, volume: 0.8 + r.index * 0.05 });
     this.h.loot.remove(p);
     uiEvents.emit('loot', { kind: 'pickup', name: p.item.name, rarity: p.item.rarity, level: p.item.level, category: p.item.category, count: 1 });
   }

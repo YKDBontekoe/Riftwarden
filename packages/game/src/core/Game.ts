@@ -23,7 +23,7 @@ import { type PhysicsEngine as PhysicsEngineV2 } from '@babylonjs/core/Physics/v
 import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin';
 import { Scene } from '@babylonjs/core/scene';
 import { treeModifiers, treeRules } from '@riftwarden/rules/progression/skilltree';
-import { type Emitter, sfx } from '../audio/Sfx';
+import { sfx } from '../audio/Sfx';
 import { mulberry32 } from '@riftwarden/rules/combat/damage';
 import { Director } from '../combat/Director';
 import { hashRunSeed, type OfferContext, type UpgradeDef, upgradeDef } from '@riftwarden/rules/roguelite/upgrades';
@@ -194,7 +194,6 @@ export class Game {
   protected reactorLight: PointLight;
   reactorHp: number = ECONOMY.reactorMaxHp;
   protected reactorHitT = 0;
-  protected reactorSfxT = 0;
   protected post: PostFx;
   protected mood: MoodDirector;
   protected atmosphere: Atmosphere;
@@ -336,7 +335,6 @@ export class Game {
   /** M7 onboarding. */
   protected tut: TutorialDirector | null = null;
   /** M7 positional ambience loops (disposed with the scene). */
-  protected emitters: Emitter[] = [];
   private tutTrack = { dist: 0, x: 0, z: 0, air: false, dash: false, tactical: false };
 
   constructor(
@@ -398,7 +396,6 @@ export class Game {
     this.sunBase = SUN * biomeOf(this.layout).sunMul * applyBiomeLight(scene, this.post, this.pal, this.layout.biome ?? 'outpost');
     this.moon.intensity = this.sunBase;
     this.mood = new MoodDirector(scene, this.moon, this.post);
-    music.reseed(this.layout.seed ?? 1);
 
     this.fx = new Effects(scene, this.kit, this.pal, this.layout, high);
     this.wfx = new WeaponFx(scene);
@@ -429,11 +426,9 @@ export class Game {
       },
       ventTick: (at, r) => this.ventTick(at, r),
       ventFx: (at, stage) => {
-        if (stage === 'warn') sfx.play('vent', { volume: this.panFor(at).volume * 0.8, pan: this.panFor(at).pan, pitch: 0.7 });
-        else {
+        if (stage !== 'warn') {
           this.fx.burst('fire', at.add(new Vector3(0, 0.6, 0)), 16, undefined, 1.6);
           this.fx.burst('smoke', at.add(new Vector3(0, 2, 0)), 4, undefined, 1.4);
-          sfx.play('explosion', { volume: this.panFor(at).volume * 0.45, pitch: 1.6, pan: this.panFor(at).pan });
         }
       },
       clearZone: (b) => {
@@ -532,16 +527,6 @@ export class Game {
     };
     this.applySettings(settings);
     this.refreshEquipment();
-    // M7 spatial ambience: reactor core hum and machinery at the rift gates.
-    const em = (k: Parameters<typeof sfx.emitter>[0], x: number, y: number, z: number, g: number, ref?: number) => {
-      const e = sfx.emitter(k, x, y, z, g, ref);
-      if (e) this.emitters.push(e);
-    };
-    em('reactor', this.layout.reactor.x, 3, this.layout.reactor.z, 1, 6);
-    for (const gate of ['north', 'east', 'west'] as const) {
-      const p = this.layout.routes[gate].points[0];
-      em('machine', p.x, 2, p.z, 0.8, 5);
-    }
     if (cfg.tutorial) this.tut = new TutorialDirector('arena', cfg.tutorial, { available: (id) => this.tutAvailable(id), complete: (id, t) => this.tutComplete(id, t) });
     this.dev = new DevTools({
       cfg: this.cfg,
@@ -675,8 +660,6 @@ export class Game {
     this.survival.start(w);
     // Armor is measured against the incoming wave's level.
     this.player.applyStats(this.stats, this.attackerScale);
-    sfx.play('waveStart');
-    music.sting('waveStart');
     if (!w.plan?.event && !w.plan?.boss) uiEvents.emit('banner', { title: `WAVE ${w.number}`, sub: `${w.spawns.length} hostiles inbound${w.plan && w.number > 3 ? ` · ${this.survival.hud().theme.toLowerCase()}` : ''}`, tone: 'orange' });
   }
 
@@ -688,8 +671,6 @@ export class Game {
     this.wallet.earn(w.clearReward);
     uiEvents.emit('coresGained', w.clearReward);
     this.reactorHp = Math.min(ECONOMY.reactorMaxHp, this.reactorHp + ECONOMY.reactorMaxHp * ECONOMY.reactorRepairPerWave);
-    sfx.play('waveClear');
-    music.sting('waveClear');
     const salvage = Math.round((ECONOMY.salvageWaveBase + w.number * ECONOMY.salvagePerWave) * this.cfg.tier.salvageMult);
     const credits = Math.round(RUN_INCOME.waveCredits(w.number) * this.cfg.tier.salvageMult);
     this.cfg.run.collect({ salvage, credits });
@@ -723,8 +704,6 @@ export class Game {
       this.inventoryVersion++;
       const n = banked.items.length;
       if (this.lastBankSaved) {
-        sfx.play('bank');
-        music.sting('checkpoint');
         uiEvents.emit('banner', { title: 'CHECKPOINT SECURED', sub: `Wave ${w.number} cleared · ${banked.salvage} salvage · ${banked.credits} cr · ${banked.components} comp${banked.shards ? ` · ${banked.shards} shards` : ''}${n ? ` · ${n} item${n === 1 ? '' : 's'}` : ''} banked to HQ`, tone: 'cyan' });
       } else if (this.cfg.run.survival.dev) uiEvents.emit('banner', { title: 'CHECKPOINT · DEVELOPMENT SESSION', sub: 'Development tools were used this run: nothing is banked to HQ', tone: 'white' });
       else uiEvents.emit('banner', { title: 'CHECKPOINT · SAVE FAILED', sub: 'Rewards are held by the run but could not be written to storage yet', tone: 'red' });
@@ -825,7 +804,6 @@ export class Game {
     this.setEffectLoad(this.effectLoad);
     this.post.setOptions({ bloom: s.bloom, reduceMotion: s.reduceMotion });
     sfx.setVolume(s.volume);
-    sfx.setMix(s.sfxVolume, s.uiVolume, s.ambienceVolume, s.combatCueVolume);
     sfx.setMusicVolume(s.musicVolume);
     saveSettings(s);
   }
@@ -892,33 +870,27 @@ export class Game {
   equip(uid: string, slot?: SlotId): boolean {
     const r = this.inventory.equip(uid, this.equipAllowed, slot);
     if (r !== 'ok') {
-      sfx.play('buildDeny');
       return false;
     }
     this.refreshEquipment();
-    sfx.play('equip');
     return true;
   }
 
   unequip(slot: SlotId): boolean {
     const r = this.inventory.unequip(slot, this.equipAllowed);
     if (r !== 'ok') {
-      sfx.play('buildDeny');
       return false;
     }
     this.refreshEquipment();
-    sfx.play('ui');
     return true;
   }
 
   /** Discard an unsecured item (preparation only). */
   discard(uid: string): boolean {
     if (!this.inventory.discard(uid, this.equipAllowed)) {
-      sfx.play('buildDeny');
       return false;
     }
     this.inventoryVersion++;
-    sfx.play('recycle');
     return true;
   }
 
@@ -1035,7 +1007,6 @@ export class Game {
 
   async closeInventory(): Promise<void> {
     if (this.screen !== 'inventory') return;
-    sfx.play('ui');
     this.setScreen(this.screenBeforeInventory === 'playing' ? 'paused' : this.screenBeforeInventory);
     await this.resume();
   }
@@ -1068,7 +1039,6 @@ export class Game {
     this.setScreen('upgrade');
     this.publishHud(true);
     this.input.releaseLock();
-    sfx.play('bank', { pitch: 1.4, volume: 0.6 });
   }
 
   /** Pick one of the offered upgrades: applied immediately (stats + effects), then play resumes. */
@@ -1077,7 +1047,6 @@ export class Game {
     const def = upgradeDef(id)!;
     if (!this.director.takeUpgrade(id)) return false;
     this.offer = null;
-    sfx.play('equip', { pitch: 1.3 });
     uiEvents.emit('banner', { title: def.name.toUpperCase(), sub: `${def.rarity} upgrade · ${def.text(this.director.build.count(id))}`, tone: def.rarity === 'legendary' ? 'orange' : def.rarity === 'epic' ? 'white' : 'cyan' });
     void this.afterUpgrade();
     return true;
@@ -1129,7 +1098,6 @@ export class Game {
 
   async closePanel(): Promise<void> {
     if (this.screen !== 'build' && this.screen !== 'towers' && this.screen !== 'dev') return;
-    sfx.play('ui');
     this.setScreen('paused');
     await this.resume();
   }
@@ -1276,7 +1244,6 @@ export class Game {
   async continueRun(): Promise<void> {
     if (this.screen !== 'checkpoint' && this.screen !== 'runmap' && this.screen !== 'station') return;
     const was = this.screen;
-    sfx.play('ui');
     if (this.node) this.node.panelStation = null;
     await this.resume();
     if (this.screen === was) this.setScreen('paused');
@@ -1290,15 +1257,12 @@ export class Game {
   dispose(): void {
     if (this.disposed) return;
     this.tut?.dispose();
-    for (const e of this.emitters) e.dispose();
-    this.emitters = [];
     this.disposed = true;
     this.input.onLockChange = () => {};
     this.range?.dispose();
     this.director.bus.reset();
     this.node?.dispose();
     sfx.setTactical(false);
-    sfx.beamLoop(false);
     this.scene.dispose();
   }
 
@@ -1358,8 +1322,6 @@ export class Game {
     const t0 = performance.now();
     if (this.screen === 'playing' || this.screen === 'defeat') this.update(dt);
     else this.idleAnimate(dt);
-    const cam = this.player.camera.position;
-    sfx.listen(cam.x, cam.y, cam.z, this.player.yaw);
     if (this.tut) {
       const p = this.player.position;
       this.tutTrack.dist += Math.min(2, Math.hypot(p.x - this.tutTrack.x, p.z - this.tutTrack.z));
@@ -1422,7 +1384,6 @@ export class Game {
     this.tactical.update(dt);
     if (!this.tactical.active && this.wasTactical) {
       this.wasTactical = false;
-      sfx.play('tacticalOff');
       sfx.setTactical(false);
     }
     if (this.hitstopT > 0) this.hitstopT = Math.max(0, this.hitstopT - dt);
@@ -1549,7 +1510,6 @@ export class Game {
   /** Storm: sky lightning brightens the moonlight and rolls thunder. */
   protected updateSky(dt: number): number {
     const flash = this.atmosphere.update(dt, this.player.camera.position);
-    if (flash > 0.9 && this.lastFlash < 0.5) sfx.thunder(0.4 + Math.random() * 1.2);
     this.lastFlash = flash;
     this.moon.intensity = this.sunBase + flash * 0.4;
     return flash;
@@ -1569,28 +1529,24 @@ export class Game {
     if (this.tactical.toggle()) {
       if (this.tactical.active) {
         this.wasTactical = true;
-        sfx.play('tacticalOn');
         sfx.setTactical(true);
         this.setBuildMode(true);
       }
-    } else sfx.play('buildDeny');
+    }
   }
 
   protected setBuildMode(on: boolean): void {
     if (on === this.construction.active) return;
     if (on && this.hunt) {
       uiEvents.emit('alert', { text: 'SURVIVAL · NO TOWERS', tone: 'orange' });
-      sfx.play('buildDeny');
       return;
     }
     if (on && this.node?.noTowers) {
       uiEvents.emit('alert', { text: 'NULL FIELD · NO TOWER CONSTRUCTION ON THIS NODE', tone: 'orange' });
-      sfx.play('buildDeny');
       return;
     }
     this.construction.setActive(on);
     this.weapon.setHolstered(on);
-    sfx.play('ui');
   }
 
   /** The same input precedence applies to solo and co-op wardens. */
@@ -2019,7 +1975,6 @@ export class Game {
     }
     const big = i.kind === 'bomb' ? 1.6 : i.kind === 'shell' ? 1.1 : 0.6;
     this.fx.explode(p, { scale: big, debris: i.kind === 'missile' ? 2 : 6, color: i.kind === 'bomb' ? new Color3(1.6, 0.6, 3.2) : undefined, style: i.kind === 'bomb' ? 'plasma' : undefined });
-    sfx.play('explosion', { volume: this.panFor(p).volume * 0.8, pitch: i.kind === 'missile' ? 1.4 : 0.9, pan: this.panFor(p).pan });
     this.hostileBlast(p, i.radius, { player: i.damage, reactor: i.reactorDamage, disable: i.disable });
   }
 
@@ -2145,7 +2100,6 @@ export class Game {
     for (const e of this.enemies.active) {
       if (e.def.role !== 'boss' || !e.alive || e.id === this.bossSeen) continue;
       this.bossSeen = e.id;
-      sfx.play('bossRoar', { volume: 1 });
       this.fx.onShake?.(this.player.position, 0.5);
       uiEvents.emit('alert', { text: `${e.def.name.toUpperCase()} HAS ENTERED THE FACILITY`, tone: 'red' });
     }
@@ -2174,11 +2128,6 @@ export class Game {
     this.cfg.run.survival.reactorDamage += Math.min(this.reactorHp, amount);
     this.reactorHp = Math.max(0, this.reactorHp - amount);
     this.reactorHitT = 1;
-    if (this.reactorSfxT <= 0) {
-      this.reactorSfxT = 0.25;
-      const a = this.panFor(at);
-      sfx.play('reactorHit', { volume: Math.max(0.5, a.volume), pan: a.pan });
-    }
     if (this.reactorHp <= 0) this.onDefeat();
   }
 
@@ -2192,7 +2141,6 @@ export class Game {
     this.fx.explode(c, { scale: 4, color: new Color3(0.6, 1.6, 2.2), debris: 30 });
     this.fx.burst('explosion', c, 160, undefined, 3);
     this.fx.flashLight(c, 14, 1.8, new Color3(0.4, 0.9, 1));
-    sfx.play('explosion', { volume: 1, pitch: 0.5 });
     hudStore.set({ stats: { kills: this.kills, time: this.runTime, wave: this.waves.number, coresEarned: this.wallet.earned, turretsBuilt: this.turretsBuilt } });
     this.cfg.hooks.defeat();
   }
@@ -2244,7 +2192,6 @@ export class Game {
 
   protected updateReactor(dt: number, live: boolean): void {
     this.reactorHitT = Math.max(0, this.reactorHitT - dt * 2.5);
-    this.reactorSfxT -= dt;
     const f = live ? this.reactorHp / ECONOMY.reactorMaxHp : 1;
     // Integrity colour: cyan -> amber -> red, flashing white-orange when struck.
     const danger = 1 - f;

@@ -1,8 +1,5 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { music } from '../audio/Music';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { sfx } from '../audio/Sfx';
-import type { Game } from '../core/Game';
 import type { Turret } from '../defense/Turrets';
 import type { Enemy } from '../enemies/EnemyManager';
 import type { EnemyKind } from '@riftwarden/rules/data/defs';
@@ -15,6 +12,7 @@ import { BOSSES } from '@riftwarden/rules/survival/bosses';
 import { EVENTS, EVENT_TUNING, type EventId } from '@riftwarden/rules/survival/events';
 import { EVOLUTIONS, type EvolutionId, THEME_LABEL, type WavePlan } from '@riftwarden/rules/survival/plan';
 import { milestoneLabel, newMilestones, ROMAN } from '@riftwarden/rules/survival/records';
+import type { Game } from '../core/Game';
 
 const TMP = new Vector3();
 
@@ -68,13 +66,10 @@ export class SurvivalRuntime {
       const b = BOSSES[p.boss.id];
       uiEvents.emit('banner', { title: `WARNING · ${b.name}${p.boss.encounter > 1 ? ` ${ROMAN[Math.min(9, p.boss.encounter - 1)]}` : ''}`, sub: `${b.warning}. Prepare defenses: it arrives when the wave starts.`, tone });
       uiEvents.emit('alert', { text: `BOSS INBOUND · ${b.name}`, tone: 'red' });
-      sfx.play('alarm', { volume: 0.8 });
-      music.sting('bossIn');
     } else if (p.event) {
       const ev = EVENTS[p.event];
       uiEvents.emit('alert', { text: ev.warning, tone: 'orange' });
       if (p.event === 'hvt' && p.signal) uiEvents.emit('alert', { text: `COURIER SIGNAL · ${p.signal.toUpperCase()} CACHE`, tone: 'white' });
-      sfx.play('alarm', { volume: 0.5 });
     }
   }
 
@@ -143,8 +138,6 @@ export class SurvivalRuntime {
     if (!instant) {
       uiEvents.emit('banner', { title: d.warning, sub: d.blurb, tone: 'orange' });
       uiEvents.emit('alert', { text: d.warning, tone: 'orange' });
-      sfx.play('alarm', { volume: 0.7 });
-      sfx.play('grind', { volume: 0.8 });
     }
   }
 
@@ -191,7 +184,6 @@ export class SurvivalRuntime {
       pos.x = Math.max(-lim, Math.min(lim, pos.x));
       pos.z = Math.max(-lim, Math.min(lim, pos.z));
       this.strikes.push({ pos, t: T.strikeWindup, marker: this.g.tele.marker(pos, T.strikeRadius, T.strikeWindup, 'blue') });
-      sfx.play('charge', { pitch: 2.4, volume: 0.4, pan: this.g.panFor(pos).pan });
     }
     for (let i = this.strikes.length - 1; i >= 0; i--) {
       const s = this.strikes[i];
@@ -211,8 +203,6 @@ export class SurvivalRuntime {
     g.fx.burst('zap', TMP.copyFrom(pos).addInPlaceFromFloats(0, 0.5, 0), 30, undefined, 1.6);
     g.fx.ring(new Vector3(pos.x, pos.y + 0.1, pos.z), T.strikeRadius * 1.15, 0.35, new Color3(0.6, 1.4, 3.6), true);
     g.fx.flashLight(TMP.copyFrom(pos).addInPlaceFromFloats(0, 2, 0), 8, 0.25, new Color3(0.5, 0.8, 1.6));
-    sfx.play('arc', { volume: 1, pitch: 0.6, pan: g.panFor(pos).pan });
-    sfx.thunder(0.05);
     g.hostileBlast(pos, T.strikeRadius, { player: T.strikeDamage * w.damageMult, disable: 0, enemies: T.strikeDamage * 2.2 * w.hpMult, color: 'blue', shock: true });
     for (const t of g.turrets.turrets) {
       if ((t.pos.x - pos.x) ** 2 + (t.pos.z - pos.z) ** 2 < T.strikeRadius ** 2 && Math.random() < T.towerShortChance * 2) t.disable(3);

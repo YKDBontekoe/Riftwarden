@@ -6,7 +6,6 @@ import { TeamLedger } from '@riftwarden/rules/net/teamLedger';
 import { SCATTER_PELLETS } from '../combat/Weapon';
 import { type AbstractEngine as Engine } from '@babylonjs/core/Engines/abstractEngine';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { sfx } from '../audio/Sfx';
 import { mulberry32 } from '@riftwarden/rules/combat/damage';
 import { DAMAGE_PACE } from '@riftwarden/rules/combat/heat';
 import { BASE_STATS, type CombatStats, computeStats, STAT_DEFS, type StatModifier } from '@riftwarden/rules/combat/stats';
@@ -757,7 +756,6 @@ export class ServerGame extends Game {
         this.bumpStats();
         this.rec.push(['T-', t.id]);
         this.rec.push(['u', 'coresGained', refund], a.id);
-        sfx.play('recycle');
         return null;
       }
       case 'repair': {
@@ -780,9 +778,8 @@ export class ServerGame extends Game {
         const was = this.tactical.active;
         if (!this.tactical.toggle()) return 'Tactical energy too low';
         if (this.tactical.active && !was) {
-          sfx.play('tacticalOn');
           this.rec.push(['u', 'alert', { text: `TACTICAL TIME · ${a.name.toUpperCase()}`, tone: 'blue' }]);
-        } else sfx.play('tacticalOff');
+        }
         return null;
       }
       case 'startWave':
@@ -958,7 +955,6 @@ export class ServerGame extends Game {
     this.offerChooser = chooser?.id ?? null;
     this.offerDeadline = this.clock + 30;
     this.rec.push(['offer', offer.map((u) => u.id), this.offerChooser, chooser?.name ?? '', 30]);
-    sfx.play('bank', { pitch: 1.4, volume: 0.6 });
   }
 
   private applyTeamUpgrade(id: string, by: string): void {
@@ -1023,7 +1019,7 @@ export class ServerGame extends Game {
       if (!a.active) continue;
       // Deaths happen anywhere (enemy updates, acts): compare with the state seen on the previous tick.
       const was = a.wasAlive;
-      pl.tickVitals(dt, false);
+      pl.tickVitals(dt);
       if (was && !pl.alive) {
         a.deaths++;
         this.team.survival.deaths++;
@@ -1033,7 +1029,7 @@ export class ServerGame extends Game {
         this.rec.push(['u', 'alert', { text: this.hunt ? `${a.name.toUpperCase()} IS DOWN · OUT FOR THIS NODE` : `${a.name.toUpperCase()} DOWN · RESPAWNING`, tone: 'red' }]);
         if (this.hunt && !this.avatars.some((x) => x.active && x.player.alive)) this.serverDefeat();
       }
-      this.as(a, () => a.abilities.update(dt, false));
+      this.as(a, () => a.abilities.update(dt));
       if (!was && pl.alive) {
         a.lastPos.copyFrom(pl.position);
         this.rec.push(['mv', arr(pl.position)], a.id);

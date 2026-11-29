@@ -4,7 +4,6 @@ import { PhysicsRaycastResult } from '@babylonjs/core/Physics/physicsRaycastResu
 import { CharacterSupportedState, type CharacterSurfaceInfo, PhysicsCharacterController } from '@babylonjs/core/Physics/v2/characterController';
 import { type PhysicsEngine as PhysicsEngineV2 } from '@babylonjs/core/Physics/v2/physicsEngine';
 import { type Scene } from '@babylonjs/core/scene';
-import { sfx } from '../audio/Sfx';
 import { ECONOMY } from '@riftwarden/rules/data/defs';
 import { BASE_STATS, type CombatStats, maxHull, mitigation } from '@riftwarden/rules/combat/stats';
 import type { Input } from '../core/Input';
@@ -292,13 +291,11 @@ export class Player implements KitBody {
     this.lastHit = { raw, mitigated: raw - raw * (1 - this.mitigation), toShield, toHull: amount };
     this.onHurt?.(raw, from, amount > 0);
     if (amount <= 0) {
-      sfx.play('playerShieldHit');
       return;
     }
     this.hp -= amount;
     this.sinceHurt = 0;
     this.hurtFlash = Math.min(1, this.hurtFlash + 0.35 + amount / 40);
-    sfx.play('playerHurt', { volume: Math.min(1, 0.5 + amount / 30) });
     if (this.hp <= 0) {
       this.hp = 0;
       this.alive = false;
@@ -315,7 +312,7 @@ export class Player implements KitBody {
    * co-op replicas set `vitalsLocal = false` (the server owns vitals) and the server ticks remote bodies.
    */
   vitalsLocal = true;
-  tickVitals(dt: number, localAudio = true): void {
+  tickVitals(dt: number): void {
     this.sinceHurt += dt;
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 1.6);
     if (!this.alive) {
@@ -330,7 +327,6 @@ export class Player implements KitBody {
     this.sinceShieldHit += dt;
     if (this.alive && this.shield < this.maxShield && this.sinceShieldHit >= this.shieldDelay) {
       this.shield = Math.min(this.maxShield, this.shield + this.shieldRegen * dt);
-      if (localAudio && this.shield === this.maxShield) sfx.play('shieldReady');
     }
   }
   /** Number of respawns (co-op: replicas reset their drone when this changes). */
@@ -341,7 +337,6 @@ export class Player implements KitBody {
 
   /** M7 replicas: adopt server vitals. */
   setVitals(hp: number, maxHp: number, shield: number, maxShield: number, alive: boolean, respawnT: number): void {
-    if (!this.vitalsLocal && alive && this.alive && maxShield === this.maxShield && this.shield < maxShield && shield >= maxShield) sfx.play('shieldReady');
     this.hp = hp;
     this.maxHp = maxHp;
     this.shield = shield;
@@ -359,12 +354,10 @@ export class Player implements KitBody {
   feelHit(amount: number, toHull: boolean, from: Vector3 | null): void {
     this.onHurt?.(amount, from, toHull);
     if (!toHull) {
-      sfx.play('playerShieldHit');
       return;
     }
     this.sinceHurt = 0;
     this.hurtFlash = Math.min(1, this.hurtFlash + 0.35 + amount / 40);
-    sfx.play('playerHurt', { volume: Math.min(1, 0.5 + amount / 30) });
   }
 
   /** Lens punch for a shot: narrows the FOV and rolls a little, both decaying in ~0.1 s. */
@@ -457,7 +450,6 @@ export class Player implements KitBody {
       this.airBoost = true;
       if (!wasGrounded && this.vy < -6) {
         this.landDip = Math.min(0.22, -this.vy * 0.012);
-        if (active && this.kit.state !== 'pound') sfx.play('land', { volume: Math.min(0.8, 0.22 - this.vy * 0.022) });
       }
     } else this.coyoteT -= dt;
     const kit = move.advanced ? this.kit : null;
@@ -489,7 +481,6 @@ export class Player implements KitBody {
         this.coyoteT = 0;
         this.grounded = false;
         this.jumpBufferT = 0;
-        sfx.play('jump');
       } else if (this.airBoost) {
         this.vy = move.boostVel;
         this.airBoost = false;
@@ -501,7 +492,6 @@ export class Player implements KitBody {
           this.dashT = 0;
           redirected = true;
         }
-        sfx.play('jump', { pitch: 1.4 });
       } else if (jumpPressed) {
         this.jumpBufferT = move.jumpBuffer;
       }
@@ -515,7 +505,6 @@ export class Player implements KitBody {
       if (wl > 0) this.dashDir.set(wx, 0, wz);
       else this.dashDir.set(sin, 0, cos);
       this.fovKick = move.dashFov;
-      sfx.play('dash');
     }
     this.sprinting = active && (shiftHeld || this.autoSprint || input.stickSprint === true) && fz > 0 && this.dashT <= 0;
     const dashDt = Math.min(dt, this.dashT);

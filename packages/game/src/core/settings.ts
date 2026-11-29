@@ -21,13 +21,7 @@ export interface Settings {
   quality: Quality;
   /** Master volume. */
   volume: number;
-  /** M7: per-category mix (0..1, multiplied by master). */
-  sfxVolume: number;
-  ambienceVolume: number;
-  uiVolume: number;
-  /** Hit confirmations and combat warnings, relative to Effects. */
-  combatCueVolume: number;
-  /** Adaptive score (CC0 loops + procedural layers), relative to master. */
+  /** Music (the CC0 loops), relative to master. */
   musicVolume: number;
   /** Mute everything without losing the mix. */
   muted: boolean;
@@ -44,8 +38,6 @@ export interface Settings {
   /** Reticle colour (visibility on bright or busy scenes) and opacity (0.4..1). */
   reticleColor: ReticleColor;
   reticleOpacity: number;
-  /** Short on-screen captions for important sounds (accessibility; shown even when muted). */
-  captions: boolean;
   /** Photosensitivity: warnings hold steady instead of blinking, and full-screen hit and kill flashes are hidden. */
   reduceFlashing: boolean;
   /** Dark glass behind the HUD corners for readability over bright scenes. */
@@ -129,10 +121,6 @@ export const DEFAULT_SETTINGS: Settings = {
   fov: 90,
   quality: 'high',
   volume: 0.7,
-  sfxVolume: 1,
-  ambienceVolume: 0.8,
-  uiVolume: 0.8,
-  combatCueVolume: 1,
   musicVolume: 0.6,
   muted: false,
   muteInBackground: true,
@@ -144,7 +132,6 @@ export const DEFAULT_SETTINGS: Settings = {
   reticleColor: 'white',
   reticleOpacity: 0.95,
   reduceFlashing: false,
-  captions: false,
   hudBacking: false,
   aimFeedback: true,
   damageNumbers: 'all',
@@ -214,10 +201,6 @@ export function sanitizeSettings(raw: unknown, version = VERSION): Settings {
     fov: clampNum(r.fov, 70, 110, DEFAULT_SETTINGS.fov),
     quality,
     volume: clampNum(r.volume, 0, 1, DEFAULT_SETTINGS.volume),
-    sfxVolume: clampNum(r.sfxVolume, 0, 1, 1),
-    ambienceVolume: clampNum(r.ambienceVolume, 0, 1, 0.8),
-    uiVolume: clampNum(r.uiVolume, 0, 1, 0.8),
-    combatCueVolume: clampNum(r.combatCueVolume, 0, 1, DEFAULT_SETTINGS.combatCueVolume),
     musicVolume: clampNum(r.musicVolume, 0, 1, DEFAULT_SETTINGS.musicVolume),
     muted: r.muted === true,
     muteInBackground: r.muteInBackground !== false,
@@ -229,7 +212,6 @@ export function sanitizeSettings(raw: unknown, version = VERSION): Settings {
     reticleColor: pick(r.reticleColor, RETICLE_COLORS, DEFAULT_SETTINGS.reticleColor),
     reticleOpacity: clampNum(r.reticleOpacity, 0.4, 1, DEFAULT_SETTINGS.reticleOpacity),
     reduceFlashing: r.reduceFlashing === true,
-    captions: r.captions === true,
     hudBacking: r.hudBacking === true,
     aimFeedback: r.aimFeedback !== false,
     damageNumbers: pick(r.damageNumbers, ['all', 'personal', 'off'] as const, DEFAULT_SETTINGS.damageNumbers),

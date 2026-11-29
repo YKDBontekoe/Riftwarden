@@ -7,7 +7,6 @@ import { type Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { type Scene } from '@babylonjs/core/scene';
-import { sfx } from '../audio/Sfx';
 import type { WeaponDef, WeaponFamily } from '@riftwarden/rules/data/defs';
 import { chargeFactor } from '@riftwarden/rules/loot/equipment';
 import type { ItemInstance } from '@riftwarden/rules/loot/types';
@@ -115,7 +114,6 @@ export class Weapon {
   private beamDist = 0;
   private beamContact = false;
   private beamFx: WeaponFxHooks | null = null;
-  private chargeSfx = false;
   private holster = 0;
   private switchT = 0;
   private visible = true;
@@ -232,7 +230,6 @@ export class Weapon {
     if (!initial) {
       // A quick swap (between the two carried weapons) is ready to fire after ~70 ms instead of ~200 ms.
       this.switchT = quick ? 0.6 : 1;
-      sfx.play('weaponSwitch', quick ? { pitch: 1.25 } : undefined);
     }
     this.rig.root.setEnabled(this.visible);
   }
@@ -276,7 +273,6 @@ export class Weapon {
   /** Interrupt an attack when leaving play, holstering or changing weapons. */
   cancelFire(): void {
     this.charge = 0;
-    this.chargeSfx = false;
     this.triggerWas = false;
     this.fireBuffer = 0;
     this.burstLeft = 0;
@@ -293,7 +289,6 @@ export class Weapon {
       this.beamFx = null;
       this.flashMeshes[2].setEnabled(false);
       this.light.intensity = 0;
-      sfx.beamLoop(false);
     }
   }
 
@@ -364,7 +359,6 @@ export class Weapon {
     if (this.heat >= 100) {
       this.heat = 100;
       this.overheated = true;
-      sfx.play('overheat');
     }
     this.spread = Math.min(d.spreadMax, this.spread + d.spreadPerShot);
     // Camera: pitch kick from the def, a patterned sideways kick, a lens punch and (heavy weapons) shake.
@@ -383,14 +377,6 @@ export class Weapon {
     this.flashMeshes[2].rotation.z = Math.random() * Math.PI;
     this.light.position.copyFrom(from);
     this.light.intensity = feel.light;
-    if (d.family === 'launcher') sfx.play('rocketLaunch', { pitch: (d.mechanism === 'cluster' ? 0.88 : 1) * (0.95 + Math.random() * 0.1), volume: 0.85 });
-    else if (swarm) sfx.play('swarmLaunch', { pitch: (d.mechanism === 'salvo' ? 0.85 : 1) * (0.95 + Math.random() * 0.1), volume: Math.min(1.2, 0.55 + 0.08 * proj) });
-    else if (d.mechanism === 'pulse') sfx.play('railFire', { pitch: 1.5, volume: 0.7 });
-    else if (scatter) {
-      sfx.play('shoot', { pitch: 0.62, volume: 1 });
-      sfx.play('explosion', { pitch: 2.4, volume: 0.25 });
-    } else if (d.family === 'rail') sfx.play('railFire', { pitch: 0.9 + 0.2 * (1 - power), volume: 0.6 + 0.4 * power });
-    else sfx.play('shoot', { pitch: (d.mechanism === 'burst' ? 1.12 : 1) * (1 + this.heat / 400) * (proj > 1 ? 0.9 : 1) });
   }
 
   /** Returns true if a shot (or beam tick) was fired this frame. */
@@ -450,13 +436,7 @@ export class Weapon {
       case 'charge': {
         const salvo = d.mechanism === 'salvo';
         if (trigger && ready && this.cooldown <= 0) {
-          if (!this.chargeSfx) {
-            this.chargeSfx = true;
-            sfx.play('railCharge', { pitch: Math.min(2, stats.chargeRateMult / Math.max(0.2, d.chargeTime / 0.8)) });
-          }
-          const before = this.charge;
           this.charge = Math.min(1, this.charge + (dt * stats.chargeRateMult) / Math.max(0.05, d.chargeTime));
-          if (before < 1 && this.charge >= 1) sfx.play('chargeReady');
         } else if (!trigger && this.triggerWas && this.charge >= 0.12 && ready) {
           // Salvo: power carries the lock fraction (drone count); heat follows the drones released.
           const power = salvo ? this.charge : chargeFactor(this.charge);
@@ -464,10 +444,8 @@ export class Weapon {
           fired = true;
           this.cooldown = 1 / rate;
           this.charge = 0;
-          this.chargeSfx = false;
         } else if (!trigger || !ready) {
           this.charge = Math.max(0, this.charge - dt * 3);
-          if (this.charge === 0) this.chargeSfx = false;
         }
         break;
       }
@@ -486,7 +464,6 @@ export class Weapon {
             const origin = this.player.camera.position.clone();
             const out = normalize(shoot({ origin, dir: this.aimDir(stats), range: this.range(stats), damage: d.damage * DAMAGE_PACE * stats.weaponDamageMult * thermal, family: d.family, pierce: 0, width: 0, cone: d.spray, targets: Math.max(1, d.targets) }));
             fx.shot(d.family, this.muzzleWorld(this.tmpPos).clone(), out, 1, 0);
-            if (this.shotsFired % 2 === 0) sfx.play('flame', { pitch: d.mechanism === 'jet' ? 1.35 : 1 });
             this.heat += (d.heatPerShot * HEAT_PACE.gain) / stats.heatEfficiency;
             this.shotsFired++;
             this.sinceShot = 0;
@@ -494,7 +471,6 @@ export class Weapon {
             if (this.heat >= 100) {
               this.heat = 100;
               this.overheated = true;
-              sfx.play('overheat');
               break;
             }
           }
@@ -530,7 +506,6 @@ export class Weapon {
             if (this.heat >= 100) {
               this.heat = 100;
               this.overheated = true;
-              sfx.play('overheat');
               break;
             }
           }
@@ -543,7 +518,6 @@ export class Weapon {
           this.ramp = 1;
         }
         this.beamFx = this.beaming ? fx : null;
-        sfx.beamLoop(this.beaming);
         // Visual endpoint follows the current aim at the last resolved distance.
         // Reused vectors: this runs every frame for beam weapons (allocation-free).
         const from = this.muzzleWorld(this.tmpPos);
@@ -551,7 +525,6 @@ export class Weapon {
         cam.getDirectionToRef(FORWARD, this.tmpTo);
         const to = this.tmpTo.scaleInPlace(Math.max(1, this.beamDist || this.range(stats))).addInPlace(cam.position);
         fx.beam(this.beaming, from, to, this.ramp, this.beamContact);
-        if (this.beaming) sfx.beamLevel(this.ramp, this.heat / 100);
         break;
       }
     }
@@ -565,7 +538,6 @@ export class Weapon {
         this.heat = Math.max(0, this.heat - r * dt);
         if (this.overheated && this.heat <= d.overheatRecover) {
           this.overheated = false;
-          sfx.play('weaponReady');
           this.anim.impulse(-1.2, 0);
         }
       }

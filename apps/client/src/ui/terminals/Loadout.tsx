@@ -5,7 +5,6 @@ import { lockedSlots, slotLockReason } from '@riftwarden/rules/progression/unloc
 import { bestLoadoutSteps } from '@riftwarden/rules/loot/autoEquip';
 import { ConfirmButton } from '../economy';
 import { useEffect, useMemo, useState } from 'react';
-import { sfx } from '@riftwarden/game/audio/Sfx';
 import { fmtNum } from '@riftwarden/rules/combat/stats';
 import type { Flow } from '../../core/Flow';
 import { StoragePanel } from './Storage';
@@ -67,7 +66,6 @@ export function LoadoutTerminal({ flow, close, initial = 'loadout' }: { flow: Fl
   const mutate = (op: string, args: unknown[], ok: string, fail: string) => {
     const done = flow.profile.op(op, args).ok;
     setMsg(done ? ok : fail);
-    sfx.play(done ? 'equip' : 'buildDeny');
   };
   const tier = getTier(save.threat.selected);
   const power = savePower(save);
@@ -90,7 +88,6 @@ export function LoadoutTerminal({ flow, close, initial = 'loadout' }: { flow: Fl
       done++;
     }
     setMsg(done ? `Equipped ${done} item${done === 1 ? '' : 's'} for your build` : 'Nothing to change');
-    sfx.play(done ? 'equip' : 'buildDeny');
   };
   const tabs: [Tab, string][] = [['loadout', 'Loadout'], ['storage', `Storage ${save.storage.uids.length} / ${save.storage.capacity}`], ['stats', 'Stats'], ['presets', 'Presets']];
   useEffect(() => {

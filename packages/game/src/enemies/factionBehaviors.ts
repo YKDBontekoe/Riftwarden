@@ -2,7 +2,6 @@
 // Same Behavior interface as every other enemy; state in `e.ai` (primitive fields replicate to co-op replicas).
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { sfx } from '../audio/Sfx';
 import { isFrozen, isShocked, speedFactor } from '@riftwarden/rules/combat/status';
 import type { Turret } from '../defense/Turrets';
 import { enemyMats } from '../visuals/enemyModels';
@@ -85,8 +84,6 @@ export const sapperBehavior: Behavior = {
         if (best) {
           ai.tower = best;
           ai.mode = 'hunt';
-          const { pan, volume } = ctx.panFor(c);
-          sfx.play('worldBeep', { pitch: 1.4, pan, volume: volume * 0.5 });
         }
       }
       return;
@@ -119,7 +116,6 @@ export const sapperBehavior: Behavior = {
         ai.rig.fuseLamp.setEnabled(true);
         ai.mark = ctx.tele.marker(new Vector3(t.pos.x, t.pos.y, t.pos.z), SAPPER.blast, SAPPER.fuse, 'orange');
         ctx.alert('SAPPER PLANTING A CHARGE', 'orange');
-        sfx.play('charge', { pitch: 1.2, volume: 0.7, pan: ctx.panFor(t.pos).pan });
       }
       e.state = 'move';
     } else {
@@ -284,7 +280,6 @@ export const marksmanBehavior: Behavior = {
             ai.t = MARKSMAN.aim / e.rateMult;
             ai.blind = 0;
             ai.line = ctx.tele.line(muzzle, p.eye, ai.t + 0.2, 'red', 0.02);
-            sfx.play('railCharge', { volume: 0.5 * ctx.panFor(muzzle).volume, pan: ctx.panFor(muzzle).pan });
           }
         }
       }
@@ -313,7 +308,6 @@ export const marksmanBehavior: Behavior = {
       ctx.effects.tracer(muzzle, target, 2, 0.2, 0.18);
       ctx.effects.burst('flash', muzzle, 1, undefined, 0.35);
       if (sees) ctx.hurtPlayer(e.dmg(e.def.playerDamage), muzzle.clone());
-      sfx.play('railFire', { volume: ctx.panFor(muzzle).volume, pan: ctx.panFor(muzzle).pan, pitch: 0.8 });
       e.motion?.fire();
       cancel(MARKSMAN.cooldown);
       return;
@@ -389,7 +383,6 @@ export const burrowerBehavior: Behavior = {
         if (ai.t <= 0) {
           ai.mode = 'rising';
           ai.t = BURROWER.rise;
-          sfx.play('grind', { volume: 0.6 * ctx.panFor(e.pos).volume, pan: ctx.panFor(e.pos).pan, pitch: 1.2 });
         }
         ai.wake -= hdt;
         if (ai.wake <= 0) {

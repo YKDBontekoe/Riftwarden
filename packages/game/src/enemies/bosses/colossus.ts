@@ -1,13 +1,11 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { music } from '../../audio/Music';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { sfx } from '../../audio/Sfx';
-import { speedFactor } from '@riftwarden/rules/combat/status';
 import { BOSSES, bossPhase, bossScaling } from '@riftwarden/rules/survival/bosses';
 import { buildColossus, COLOSSUS_HULL_Y, COLOSSUS_SCALE, type ColossusRig } from '../../visuals/bossModels';
 import type { Behavior, Enemy, EnemyContext } from '../EnemyManager';
 import { turnTowards } from '../EnemyManager';
 import { poseColossusLeg } from './colossusFeet';
+import { speedFactor } from '@riftwarden/rules/combat/status';
 
 type AttackKind = 'volley' | 'stomp' | 'mortar' | 'missiles' | 'summon' | 'beam';
 
@@ -99,7 +97,6 @@ export const colossusBehavior: Behavior = {
       a.summons = 0;
       cancel(a, ctx);
       ctx.alert(`SIEGE COLOSSUS · PHASE ${a.phase} · ${PHASE_NAMES[a.phase]}`, 'red');
-      sfx.play('bossRoar', { volume: 1, pitch: a.phase === 3 ? 0.8 : 1 });
       if (a.phase === 2) {
         for (const p of rig.plates) {
           p.computeWorldMatrix(true);
@@ -191,8 +188,6 @@ export const colossusBehavior: Behavior = {
     const a = ai(e);
     cancel(a, ctx);
     ctx.alert('SIEGE COLOSSUS · STRUCTURAL FAILURE', 'white');
-    sfx.play('bossRoar', { volume: 1, pitch: 0.6 });
-    music.sting('bossDown');
     return 3.4;
   },
   dying(e, dt, t, ctx) {
@@ -206,7 +201,6 @@ export const colossusBehavior: Behavior = {
     if (Math.floor(t / 0.3) !== Math.floor((t - dt) / 0.3) && t < 3) {
       const p = e.center(new Vector3()).addInPlaceFromFloats((Math.random() - 0.5) * 5, (Math.random() - 0.3) * 2, (Math.random() - 0.5) * 6);
       ctx.effects.explode(p, { scale: 1 + Math.random() * 0.6, debris: 6, style: Math.random() < 0.35 ? 'electric' : 'fire' });
-      sfx.play('explosion', { volume: ctx.panFor(p).volume * 0.8, pitch: 0.8 + Math.random() * 0.3, pan: ctx.panFor(p).pan });
     }
     if (t >= 3.2 && t - dt < 3.2) {
       const c = e.center(new Vector3());
@@ -215,7 +209,6 @@ export const colossusBehavior: Behavior = {
       ctx.effects.explode(c, { scale: 4.2, debris: 20, color: new Color3(3.2, 1.2, 0.3), style: 'heavy' });
       ctx.effects.ring(new Vector3(c.x, 0.2, c.z), 16, 0.7, new Color3(3, 1.2, 0.3), true);
       ctx.effects.flashLight(c, 16, 1.2, new Color3(1, 0.6, 0.3));
-      sfx.play('explosion', { volume: 1, pitch: 0.45 });
     }
   },
   release(e) {
@@ -282,7 +275,6 @@ function choose(e: Enemy, a: ColossusAI, ctx: EnemyContext, sc: ReturnType<typeo
     a.rig.lanceTip.computeWorldMatrix(true);
     k.lines.push(ctx.tele.line(a.rig.lanceTip.getAbsolutePosition(), k.target, k.dur, 'red', 0.12));
     ctx.alert('SIEGE BEAM CHARGING · REACTOR TARGETED · HIT THE EXPOSED CORE TO INTERRUPT', 'red');
-    sfx.play('charge', { pitch: 0.4, volume: 1 });
     a.cd.beam = 16 * cad;
     return;
   }
@@ -291,7 +283,6 @@ function choose(e: Enemy, a: ColossusAI, ctx: EnemyContext, sc: ReturnType<typeo
     k.target.set(e.pos.x, 0, e.pos.z);
     k.marker = ctx.tele.marker(k.target, COLOSSUS.stompRadius, k.dur, 'orange', () => (e.alive ? new Vector3(e.pos.x, 0, e.pos.z) : null));
     ctx.alert('SEISMIC STOMP · JUMP OR CLEAR THE RING', 'orange');
-    sfx.play('charge', { pitch: 0.35, volume: 0.9 });
     a.cd.stomp = 9 * cad;
     a.gcd = 0.6;
     return;
@@ -300,7 +291,6 @@ function choose(e: Enemy, a: ColossusAI, ctx: EnemyContext, sc: ReturnType<typeo
     start(a, 'missiles', 1.1);
     ctx.alert('MISSILE SALVO · BREAK LINE OF SIGHT', 'orange');
     for (const p of a.rig.pods) for (const g of p.glow) g.setEnabled(true);
-    sfx.play('alarm', { volume: 0.5 });
     a.cd.missiles = 12 * cad;
     return;
   }
@@ -324,7 +314,6 @@ function choose(e: Enemy, a: ColossusAI, ctx: EnemyContext, sc: ReturnType<typeo
       cn.muzzle.computeWorldMatrix(true);
       k.lines.push(ctx.tele.line(cn.muzzle.getAbsolutePosition(), pl.eye, k.dur, 'orange', 0.05));
     }
-    sfx.play('charge', { pitch: 1.2, volume: 0.6 });
     a.cd.volley = 6 * cad;
   }
 }
@@ -358,7 +347,6 @@ function run(e: Enemy, a: ColossusAI, adt: number, ctx: EnemyContext, sc: Return
           ctx.effects.burst('smoke', from, 4, undefined, 1.2);
         }
         a.recoil = 1;
-        sfx.play('mortar', { volume: 1, pitch: 0.7 });
         a.atk = null;
         a.gcd = a.phase === 3 ? 0.2 : 1.2;
         if (a.phase === 3) a.cd.stomp = Math.min(a.cd.stomp, 0.4);
@@ -382,7 +370,6 @@ function run(e: Enemy, a: ColossusAI, adt: number, ctx: EnemyContext, sc: Return
         ctx.effects.burst('puff', c, 40, undefined, 2.6);
         ctx.effects.debrisBurst(c.add(new Vector3(0, 0.5, 0)), 10, 6, 1);
         ctx.effects.onShake?.(c, 0.9);
-        sfx.play('slam', { volume: 1, pitch: 0.6 });
         a.lift = 0;
         a.atk = null;
         a.gcd = 1.4;
@@ -394,7 +381,6 @@ function run(e: Enemy, a: ColossusAI, adt: number, ctx: EnemyContext, sc: Return
       if (f >= 1) {
         const from = e.center(new Vector3()).addInPlaceFromFloats(0, 2.2, 0);
         ctx.ordnance.lob(from, k.target, 2.3, { radius: 4.2, damage: e.dmg(25), reactorDamage: 0, disable: 8, owner: e.id }, 'red', 'bomb');
-        sfx.play('mortar', { volume: 0.9, pitch: 0.55 });
         a.atk = null;
         a.gcd = 0.8;
       }
@@ -415,7 +401,6 @@ function run(e: Enemy, a: ColossusAI, adt: number, ctx: EnemyContext, sc: Return
       }
       if (f >= 1) {
         for (const p of rig.pods) for (const g of p.glow) g.setEnabled(false);
-        sfx.play('railFire', { volume: 0.6, pitch: 0.5 });
         a.atk = null;
         a.gcd = 1;
         a.doorT = COLOSSUS.doorOpen;
@@ -448,7 +433,6 @@ function run(e: Enemy, a: ColossusAI, adt: number, ctx: EnemyContext, sc: Return
         a.interrupts++;
         ctx.alert('SIEGE BEAM INTERRUPTED', 'blue');
         ctx.effects.burst('sparks', e.center(new Vector3()), 40, undefined, 2);
-        sfx.play('shieldHit', { pitch: 0.4, volume: 1 });
         return;
       }
       if (f >= 1) {
@@ -459,7 +443,6 @@ function run(e: Enemy, a: ColossusAI, adt: number, ctx: EnemyContext, sc: Return
         ctx.damageReactor(e.dmg(COLOSSUS.beamReactor), k.target);
         ctx.effects.explode(k.target, { scale: 2, debris: 8, color: new Color3(3.2, 0.6, 0.2) });
         ctx.effects.onShake?.(k.target, 0.7);
-        sfx.play('railFire', { volume: 1, pitch: 0.3 });
         cancel(a, ctx);
         a.gcd = 1.5;
       }

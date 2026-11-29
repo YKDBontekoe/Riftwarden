@@ -1,9 +1,6 @@
 import '../babylonSideEffects';
-import { music } from '../audio/Music';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { type Scene } from '@babylonjs/core/scene';
-import { sfx } from '../audio/Sfx';
-import { mulberry32 } from '@riftwarden/rules/combat/damage';
 import type { StatModifier } from '@riftwarden/rules/combat/stats';
 import { DROP_SOURCES, type DropSource } from '@riftwarden/rules/loot/drops';
 import type { RarityId } from '@riftwarden/rules/loot/rarity';
@@ -24,6 +21,7 @@ import type { SpawnEntry, WaveDef } from '@riftwarden/rules/waves/waves';
 import type { WaveManager } from '../waves/WaveManager';
 import type { ArenaLayout } from '@riftwarden/rules/world/layout';
 import { pickInteractable } from '../home/interaction';
+import { mulberry32 } from '@riftwarden/rules/combat/damage';
 
 /** Node state mirrored to co-op replicas. */
 export interface NodeNet {
@@ -216,7 +214,6 @@ export class RunNode {
       this.h.rebuildStats();
       this.h.actCleared(this.node.act);
       uiEvents.emit('banner', { title: `ACT ${this.node.act} CLEARED`, sub: 'Act chest dropped at the reactor · curses lifted · the next act is harder', tone: 'orange' });
-      sfx.play('bank', { pitch: 0.8 });
     } else uiEvents.emit('alert', { text: 'NODE SECURED · OPEN THE MAP (H) WHEN READY', tone: 'blue' });
     this.showExit();
   }
@@ -317,13 +314,11 @@ export class RunNode {
     if (kind === 'exit') {
       if (this.guard) return void uiEvents.emit('alert', { text: 'DEFEAT THE GUARDIANS FIRST', tone: 'orange' });
       if (!this.complete) return void uiEvents.emit('alert', { text: 'SECURE THE NODE FIRST', tone: 'orange' });
-      sfx.play('ui');
       this.h.openMap();
       return;
     }
     this.panelStation = kind;
     this.note = '';
-    sfx.play('ui');
     this.h.openPanel();
   }
 
@@ -535,7 +530,6 @@ export class RunNode {
       default:
         return 'Nothing to use';
     }
-    if (!why) sfx.play('equip', { pitch: 1.2 });
     return why;
   }
 
@@ -577,8 +571,6 @@ export class RunNode {
     this.guard = { spawns: base.spawns.slice(0, 40), wave, elapsed: 0, cursor: 0, reward, items };
     this.complete = false;
     uiEvents.emit('banner', { title: reward === 'vault' ? 'VAULT GUARDIANS' : 'AMBUSH', sub: `${this.guard.spawns.length} hostiles · defend the reactor`, tone: 'red' });
-    sfx.play('waveStart');
-    music.sting('waveStart');
   }
 
   private updateGuard(hdt: number): void {
@@ -594,8 +586,6 @@ export class RunNode {
     const credits = GUARDIAN.credits(this.from);
     this.h.run.collect({ shards: g.reward === 'vault' ? GUARDIAN.cacheShards : 1, credits });
     uiEvents.emit('banner', { title: g.reward === 'vault' ? 'VAULT CRACKED' : 'AMBUSH REPELLED', sub: `Cache dropped · +${credits} cr · shards secured when you leave`, tone: 'cyan' });
-    sfx.play('waveClear');
-    music.sting('waveClear');
   }
 
   get guardiansActive(): boolean {

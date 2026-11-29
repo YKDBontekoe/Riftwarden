@@ -11,7 +11,6 @@
  */
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { sfx } from '../audio/Sfx';
 import { isBurning, isFrozen, isShocked } from '@riftwarden/rules/combat/status';
 import { ELITE } from '@riftwarden/rules/survival/elites';
 import type { Enemy, EnemyContext, EnemyManager } from './EnemyManager';
@@ -125,7 +124,6 @@ function blink(e: Enemy, ctx: EnemyContext, m: EnemyManager): void {
   ctx.effects.burst('zap', from, 8, undefined, 1);
   ctx.effects.burst('zap', to, 8, undefined, 1);
   ctx.tele.line(from, to, 0.18, 'violet', 0.06);
-  sfx.play('dash', { pitch: 1.6, volume: 0.5, pan: ctx.panFor(to).pan });
   void m;
 }
 

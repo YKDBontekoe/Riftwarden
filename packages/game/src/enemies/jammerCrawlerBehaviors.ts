@@ -1,6 +1,5 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { sfx } from '../audio/Sfx';
 import { isFrozen, isShocked, speedFactor } from '@riftwarden/rules/combat/status';
 import type { Turret } from '../defense/Turrets';
 import { buildCrawler, buildJammer, type CrawlerRig, type JammerRig } from '../visuals/enemyModels';
@@ -105,7 +104,6 @@ export const jammerBehavior: Behavior = {
           ai.taken = 0;
           rig(e).muzzle.computeWorldMatrix(true);
           ai.line = ctx.tele.line(rig(e).muzzle.getAbsolutePosition(), t.head, ai.t + JAMMER.channel, 'violet', 0.05);
-          sfx.play('charge', { pitch: 1.6, volume: 0.6, pan: ctx.panFor(e.pos).pan });
         }
         break;
       }
@@ -120,7 +118,6 @@ export const jammerBehavior: Behavior = {
           ai.mode = 'jam';
           ai.t = JAMMER.channel;
           ctx.alert('TOWER JAMMED · DESTROY THE JAMMER DRONE', 'orange');
-          sfx.play('arc', { pitch: 0.6, volume: 0.7, pan: ctx.panFor(t.pos).pan });
         }
         if (ai.mode === 'jam') {
           t.disable(0.35);
@@ -203,7 +200,6 @@ export const crawlerBehavior: Behavior = {
         ctx.damageReactor(e.dmg(e.def.reactorDamage), at);
         ctx.effects.burst('sparks', at, 14, undefined, 1.1);
         ctx.effects.burst('enemySpark', at, 8);
-        sfx.play('grind', { volume: ctx.panFor(at).volume, pan: ctx.panFor(at).pan });
       }
     }
     // Half health: the carrier pods open and release rush drones.
@@ -244,7 +240,6 @@ export const crawlerBehavior: Behavior = {
     const c = e.center(new Vector3());
     ctx.effects.shatter(e.root, c, 9, 14, 1);
     ctx.effects.explode(c, { scale: 1.9, debris: 10, color: new Color3(2.8, 1.1, 0.2), style: 'heavy' });
-    sfx.play('explosion', { volume: ctx.panFor(c).volume, pitch: 0.6, pan: ctx.panFor(c).pan });
     return true;
   },
 };

@@ -1,7 +1,6 @@
 // Presentation capture for the headless server: effects, sounds and HUD events produced by the
 // authoritative simulation are recorded and streamed to the replicas (see ClientGame.applyEvent).
 import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { sfx } from '../audio/Sfx';
 import type { Effects } from '../fx/Effects';
 import type { Ordnance, Telegraphs } from '../fx/Hostile';
 import type { WeaponFx } from '../fx/WeaponFx';
@@ -9,7 +8,7 @@ import type { EnemyManager } from '../enemies/EnemyManager';
 import type { SurvivalRuntime } from '../survival/SurvivalRuntime';
 import { uiEvents } from '../ui/store';
 import { FX_CALLS, ORDNANCE_CALLS, TELE_CREATE_CALLS, TELE_EDIT_CALLS } from './replicated';
-import { arr, enc } from './wire';
+import { enc } from './wire';
 
 /** Replicated event (tuple, see ClientGame for the decoder). `to` restricts delivery to one player. */
 export interface NetEvent {
@@ -81,16 +80,6 @@ let patched = false;
 export function patchGlobals(): void {
   if (patched) return;
   patched = true;
-  const play = sfx.play.bind(sfx);
-  sfx.play = ((name: string, o: Record<string, unknown> = {}) => {
-    const r = current;
-    if (r && r.paused === 0) {
-      const pos = r.panPos;
-      r.panPos = null;
-      r.push(['s', name, enc({ ...o, pan: undefined }), pos ? arr(pos) : null], r.owner);
-    }
-    void play;
-  }) as typeof sfx.play;
   const emit = uiEvents.emit.bind(uiEvents);
   uiEvents.emit = ((k: string, v: unknown) => {
     const r = current;

@@ -93,7 +93,7 @@ describe('settings persistence', () => {
   });
   it('M7: v1 settings derive performance options from their preset; v2 values are clamped', () => {
     const v1 = sanitizeSettings({ quality: 'low', volume: 0.5 }, 1);
-    expect(v1).toMatchObject({ quality: 'low', shadows: 'off', particles: 'low', bloom: false, renderScale: 0.75, sfxVolume: 1 });
+    expect(v1).toMatchObject({ quality: 'low', shadows: 'off', particles: 'low', bloom: false, renderScale: 0.75 });
     const v2 = sanitizeSettings({ quality: 'medium', shadows: 'high', uiScale: 9, shake: -2, renderScale: 0.1, colorblind: 'x', reduceMotion: true }, 2);
     expect(v2).toMatchObject({ quality: 'medium', shadows: 'high', uiScale: 1.3, shake: 0, renderScale: 0.5, colorblind: 'off', reduceMotion: true });
   });
@@ -107,8 +107,8 @@ describe('settings persistence', () => {
     expect(m.get('Space')).toBe('__unbound');
   });
   it('adds combat settings and new shortcuts to legacy profiles without taking a custom key', () => {
-    const settings = sanitizeSettings({ keys: { swap: 'Digit3', forward: 'KeyS' }, reticle: 'invalid', reticleSize: 99, combatCueVolume: -1, damageNumbers: 'personal' }, 2);
-    expect(settings).toMatchObject({ reticle: 'dynamic', reticleSize: 1.5, combatCueVolume: 0, aimFeedback: true, damageNumbers: 'personal', wheelSwap: true });
+    const settings = sanitizeSettings({ keys: { swap: 'Digit3', forward: 'KeyS' }, reticle: 'invalid', reticleSize: 99, damageNumbers: 'personal' }, 2);
+    expect(settings).toMatchObject({ reticle: 'dynamic', reticleSize: 1.5, aimFeedback: true, damageNumbers: 'personal', wheelSwap: true });
     expect(settings.keys).toMatchObject({ forward: 'KeyS', swap: 'Digit3' });
     expect(settings.keys.secondary).not.toBe('Digit3');
     expect(new Set(Object.values(settings.keys)).size).toBe(Object.keys(settings.keys).length);

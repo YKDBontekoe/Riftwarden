@@ -30,7 +30,7 @@ import { PhysicsRaycastResult } from '@babylonjs/core/Physics/physicsRaycastResu
 import { type PhysicsEngine as PhysicsEngineV2 } from '@babylonjs/core/Physics/v2/physicsEngine';
 import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin';
 import { Scene } from '@babylonjs/core/scene';
-import { type Emitter, sfx } from '../audio/Sfx';
+import { sfx } from '../audio/Sfx';
 import type { Input } from '../core/Input';
 import { keyLabel, type Settings } from '../core/settings';
 import { HQ_MOVE, Player } from '../player/Player';
@@ -131,7 +131,6 @@ export class HomeBase {
   /** Visiting someone else's HQ: no construction, no persistent services. */
   readOnly = false;
   private tut: TutorialDirector | null = null;
-  private emitters: Emitter[] = [];
   private pal!: Palette;
   private tutDist = 0;
   private tutPos: [number, number] = [0, 0];
@@ -377,7 +376,7 @@ export class HomeBase {
       this.syncConstruction();
     });
     this.build = new BuildMode(scene, canvas, input, () => this.profile.save, (name, args) => this.profile.op(name, args), () => this.layer.realLights);
-    this.unsubEcon = uiEvents.on('econ', (e) => this.stationFx(e.station, e.kind));
+    this.unsubEcon = uiEvents.on('econ', (e) => this.stationFx(e.station));
     this.applySettings(settings);
     if (hooks.tutorial)
       this.tut = new TutorialDirector('hq', hooks.tutorial, {
@@ -607,14 +606,12 @@ export class HomeBase {
     this.player.shakeScale = s.shake;
     this.post?.setOptions({ bloom: s.bloom, reduceMotion: s.reduceMotion });
     sfx.setVolume(s.volume);
-    sfx.setMix(s.sfxVolume, s.uiVolume, s.ambienceVolume, s.combatCueVolume);
     sfx.setMusicVolume(s.musicVolume);
   }
 
   /** Give the player control (pointer lock); falls back to the pause overlay. */
-  async takeControl(sound = true): Promise<void> {
+  async takeControl(): Promise<void> {
     sfx.init();
-    if (sound) sfx.play('ui');
     this.input.clear();
     this.setScreen('home');
     await this.input.requestLock();
@@ -631,10 +628,8 @@ export class HomeBase {
   openTerminal(id: TerminalId): void {
     if (this.screen !== 'home') return;
     if (this.stationLock(id)) {
-      sfx.play('buildDeny');
       return;
     }
-    sfx.play('ui');
     this.screen = 'terminal';
     const rig = this.rigs.find((r) => r.station.id === id);
     if (rig) this.focus.openStation(rig.station);
@@ -681,11 +676,6 @@ export class HomeBase {
     this.ambient.update(dt);
     this.layer.update(dt);
     this.animateOthers(dt);
-    if (!this.emitters.length && sfx.ready) this.startAmbience();
-    {
-      const c = this.scene.activeCamera?.globalPosition ?? this.player.camera.position;
-      sfx.listen(c.x, c.y, c.z, this.screen === 'construct' ? -this.build.camera.alpha - Math.PI / 2 : this.player.yaw);
-    }
     if (this.tut) {
       const p = this.player.position;
       this.tutDist += Math.min(2, Math.hypot(p.x - this.tutPos[0], p.z - this.tutPos[1]));
@@ -743,7 +733,6 @@ export class HomeBase {
     if (next !== this.target) {
       this.target?.screen?.mat.emissiveColor.setAll(this.target.screen.base);
       next?.screen?.mat.emissiveColor.setAll(next.screen.base * 1.6);
-      if (next) sfx.play('ui', { volume: 0.25, pitch: 1.6 });
       this.target = next;
       this.focus.setTarget(next?.station ?? this.pinged?.station ?? null);
     } else if (!next && this.pinged) this.focus.setTarget(this.pinged.station);
@@ -753,7 +742,6 @@ export class HomeBase {
   /** Staged unlocks: pause on the NEW SYSTEM ONLINE card (the warden stops, the pointer is freed for its button). */
   showUnlocks(): void {
     if (this.screen !== 'home') return;
-    sfx.play('chargeReady');
     this.setScreen('unlock');
     hudStore.set({ prompt: null });
     this.input.releaseLock();
@@ -779,12 +767,10 @@ export class HomeBase {
     return true;
   }
 
-  /** Station feedback for a committed transaction (animation + sound). */
-  stationFx(station: string, kind: string): void {
+  /** Station feedback for a committed transaction (animation). */
+  stationFx(station: string): void {
     if (this.disposed) return;
     this.pulses.set(station, 1);
-    const sound = ({ buy: 'purchase', sell: 'sell', dismantle: 'press', craft: 'fabricate', enhance: 'enhance', reroll: 'reroll', component: 'install', exchange: 'purchase' } as const)[kind as 'buy'];
-    if (sound) sfx.play(sound);
   }
 
   togglePerf(on = !this.perfOn): void {
@@ -805,27 +791,9 @@ export class HomeBase {
     });
   }
 
-  /** M7 spatial ambience: launch ring, machinery, ventilation (started once audio is unlocked). */
-  private startAmbience(): void {
-    for (const [k, x, y, z, g, r] of [
-      ['hum', 0, 4, 19.6, 1, 6],
-      ['air', 0, 6.5, -2, 0.7, 8],
-      ['machine', 21.5, 1.2, -5.2, 0.7, 3],
-      ['machine', -27, 1.2, -3.6, 0.8, 3],
-      ['hum', 30, 3, 0, 0.6, 5],
-      ['air', -16, 4.5, 0, 0.5, 5],
-    ] as const) {
-      const e = sfx.emitter(k, x, y, z, g, r);
-      if (e) this.emitters.push(e);
-    }
-    this.ambient.startSound();
-    this.layer.startSound();
-  }
-
   /** M7: enter construction mode (from the architect console). Owner only. */
   enterConstruction(): void {
     if (this.readOnly) return;
-    sfx.play('ui');
     hudStore.set({ terminal: null, prompt: null });
     this.screen = 'construct';
     hudStore.set({ screen: 'construct', location: 'home' });
@@ -917,8 +885,6 @@ export class HomeBase {
     this.ambient?.dispose();
     this.layer?.dispose();
     this.tut?.dispose();
-    for (const e of this.emitters) e.dispose();
-    this.emitters = [];
     this.disposed = true;
     this.unsubProfile();
     this.unsubEcon();
