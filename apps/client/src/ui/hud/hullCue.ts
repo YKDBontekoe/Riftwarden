@@ -1,7 +1,6 @@
 // Low-hull audio cue: one warning tone when the hull drops into the critical band (the HUD banner's 25%), re-armed
 // only once the hull recovers past 40%, so hovering at the threshold does not repeat it.
 import { useEffect } from 'react';
-import { sfx } from '@riftwarden/game/audio/Sfx';
 import { hudStore } from '@riftwarden/game/ui/store';
 
 export const HULL_CUE_AT = 0.25;
@@ -23,7 +22,6 @@ export function useLowHullCue(): void {
       if (s.respawnIn > 0 || s.playerMax <= 0) return;
       const next = hullCue(armed, s.playerHp / s.playerMax);
       armed = next.armed;
-      if (next.play) sfx.play('alarm', { volume: 0.55 });
     });
   }, []);
 }

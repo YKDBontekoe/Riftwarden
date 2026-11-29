@@ -1,6 +1,5 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { type Scene } from '@babylonjs/core/scene';
-import { type Emitter, sfx } from '../audio/Sfx';
 import { damp } from '../visuals/anim';
 import { buildWardenDrone, type DroneRig } from '../visuals/droneModel';
 import type { Kit } from '../visuals/kit';
@@ -28,7 +27,6 @@ interface Drone {
   step: number;
   idle: number;
   t: number;
-  hum: Emitter | null;
 }
 
 const HOVER = 2.5;
@@ -53,7 +51,7 @@ export class AmbientDrones {
       const start = graph.nodes[rooms[Math.floor(rand() * rooms.length)]];
       const pos = new Vector3(start.x + (rand() - 0.5) * 3, HOVER, start.z + (rand() - 0.5) * 3);
       rig.root.position.copyFrom(pos);
-      this.drones.push({ rig, pos, vx: 0, vz: 0, yaw: rand() * Math.PI * 2, roll: 0, path: [], step: 0, idle: rand() * 2, t: rand() * 10, hum: null });
+      this.drones.push({ rig, pos, vx: 0, vz: 0, yaw: rand() * Math.PI * 2, roll: 0, path: [], step: 0, idle: rand() * 2, t: rand() * 10 });
     }
   }
 
@@ -64,11 +62,6 @@ export class AmbientDrones {
   /** Positions (tests / diagnostics). */
   positions(): readonly Vector3[] {
     return this.drones.map((d) => d.pos);
-  }
-
-  /** Quiet hum that follows each drone (started once audio is unlocked). */
-  startSound(): void {
-    for (const d of this.drones) if (!d.hum) d.hum = sfx.emitter('hum', d.pos.x, d.pos.y, d.pos.z, 0.18, 2.5);
   }
 
   private pickRoute(d: Drone): void {
@@ -129,13 +122,11 @@ export class AmbientDrones {
       r.root.rotation.set(Math.min(0.2, speed * 0.05), d.yaw, d.roll);
       r.body.position.y = Math.sin(d.t * 2.4) * 0.04;
       r.ring.rotation.y += dt * (3 + speed * 2);
-      d.hum?.move(d.pos.x, d.pos.y, d.pos.z);
     }
   }
 
   dispose(): void {
     for (const d of this.drones) {
-      d.hum?.dispose();
       d.rig.root.dispose(false, false);
       d.rig.accent.dispose();
     }

@@ -22,7 +22,6 @@ import { componentDef } from '@riftwarden/rules/weapons/components';
 import { isUnlocked, requirementText, unlockDef } from '@riftwarden/rules/progression/unlocks';
 import type { SaveData } from '@riftwarden/rules/progression/save';
 import { uiEvents } from '@riftwarden/game/ui/store';
-import { sfx } from '@riftwarden/game/audio/Sfx';
 
 /** Warden level a family opens at (0 = from the start): the list follows the unlock track. */
 const familyGateLevel = (f: WeaponFamily): number => {
@@ -70,7 +69,6 @@ export function MasteryBench({ flow, save }: { flow: Flow; save: SaveData }) {
   const locked = FAMILY_UNLOCK[fam] && !isUnlocked(save, FAMILY_UNLOCK[fam]!);
   const op = (name: string, args: unknown[], ok: string) => {
     const r = flow.profile.op(name, args);
-    sfx.play(r.ok ? 'install' : 'buildDeny');
     setMsg(r.ok ? ok : (r as { reason?: string }).reason ?? 'Refused');
   };
   return (

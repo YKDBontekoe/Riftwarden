@@ -20,7 +20,6 @@ import { TouchControls } from '../touch/TouchControls';
 import { RotateHint, UpdateToast } from '../touch/MobileUi';
 import { DesktopUpdate } from '../desktop/DesktopUpdate';
 import { FpsReadout } from './FpsReadout';
-import { Captions } from './hud/Captions';
 
 interface Props {
   getFlow: () => Flow | null;
@@ -33,7 +32,6 @@ export function App({ getFlow }: Props) {
   const screen = useHud((s) => s.screen);
   const location = useHud((s) => s.location);
   const showFps = useHud((s) => s.combatUi.showFps === true);
-  const captions = useHud((s) => s.combatUi.captions === true);
   // The committed screen, for the exit ghosts (screenGhosts.ts): they clone the DOM only when it shows the old screen.
   useLayoutEffect(() => {
     const ui = document.getElementById('ui');
@@ -65,7 +63,6 @@ export function App({ getFlow }: Props) {
       {screen === 'transit' && <LoadingScreen />}
       {flow && <TouchControls flow={flow} />}
       {flow && showFps && screen !== 'loading' && <FpsReadout flow={flow} />}
-      {captions && <Captions />}
       <RotateHint />
       <UpdateToast flow={flow} />
       <DesktopUpdate flow={flow} />

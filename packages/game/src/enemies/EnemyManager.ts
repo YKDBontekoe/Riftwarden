@@ -4,7 +4,6 @@ import { type Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { type TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { type Scene } from '@babylonjs/core/scene';
-import { sfx } from '../audio/Sfx';
 import { applyDamage, type DamageResult, type DamageType, type Health } from '@riftwarden/rules/combat/damage';
 import { ENEMIES, type EnemyDef, type EnemyKind } from '@riftwarden/rules/data/defs';
 import type { Turret } from '../defense/Turrets';
@@ -546,7 +545,6 @@ export class EnemyManager {
     }
     if (res.shieldBroken) {
       fx.shieldBreak(e.center(TMP), Math.max(0.8, e.def.radius));
-      sfx.play('shieldHit', { pitch: 0.6 });
       if (e.walker?.shield) e.walker.shield.setEnabled(false);
     }
     return res;
@@ -558,7 +556,6 @@ export class EnemyManager {
     const c = e.center(TMP);
     fx.debrisBurst(c, 8, 6, 1.1);
     fx.burst('sparks', c, 24, undefined, 1.2);
-    sfx.play('shieldHit', { pitch: 0.45, volume: 0.9 });
   }
 
   /**
@@ -601,14 +598,12 @@ export class EnemyManager {
       return;
     }
     const burst = () => {
-      const [big, debris, pitch] = BLAST[e.kind] ?? [1, 12, 1];
+      const [big, debris] = BLAST[e.kind] ?? [1, 12, 1];
       const style = deathStyle(e.kind, e.mods, detonated);
       e.center(c); // the wreck may have been knocked back since the kill
       // The rig itself comes apart (its plates, limbs and housings fly), then the blast; generic debris is thinned.
       const pieces = fx.shatter(e.root, c, 5 + big * 2.5, Math.min(14, Math.round(5 + big * 4)), style === 'cryo' ? 0.2 : 1);
       fx.explode(c, { scale: detonated ? big * 1.25 : big, debris: pieces > 0 ? Math.ceil(debris * 0.45) : debris, style });
-      const a = ctx.panFor(c);
-      sfx.play('explosion', { volume: a.volume * (detonated ? 1 : 0.8), pan: a.pan, pitch });
     };
     const dur = DEATH_TIME[e.kind];
     if (!handled && dur && e.def.role !== 'boss') {
@@ -648,7 +643,6 @@ export class EnemyManager {
     const ground = new Vector3(c.x, Math.max(0, e.pos.y), c.z);
     const marker = ctx.tele.marker(ground, ELITE.volatileRadius, ELITE.volatileDelay, 'red');
     this.blasts.push({ pos: c, t: ELITE.volatileDelay, radius: ELITE.volatileRadius, damage: e.dmg(ELITE.volatileDamage), marker, mesh });
-    sfx.play('worldBeep', { pitch: 1.2, ...ctx.panFor(c) });
   }
 
   /** The enemy leaves the arena alive (no kill rewards). */
@@ -972,7 +966,6 @@ export class EnemyManager {
           if (near) {
             e.dischargeWind = ELITE.dischargeWindup;
             e.dischargeMark = ctx.tele.marker(new Vector3(e.pos.x, 0, e.pos.z), ELITE.dischargeRange, ELITE.dischargeWindup, 'blue', () => (e.alive ? TMP2.set(e.pos.x, 0, e.pos.z) : null));
-            sfx.play('charge', { pitch: 2, volume: 0.6, pan: ctx.panFor(c).pan });
           }
         }
       }
@@ -990,7 +983,6 @@ export class EnemyManager {
     const fx = ctx.effects;
     fx.burst('zap', c, 24, undefined, 1.4);
     fx.ring(new Vector3(c.x, 0.15, c.z), r, 0.3, new Color3(0.5, 1.4, 3.6), true);
-    sfx.play('arc', { volume: 1, pitch: 0.8, pan: ctx.panFor(c).pan });
     const pe = ctx.player.eye;
     if (ctx.player.alive && Vector3.DistanceSquared(c, ctx.player.position) < r * r && ctx.los(c, pe)) {
       ctx.tele.line(c, pe, 0.12, 'blue', 0.08);
@@ -1023,7 +1015,6 @@ export class EnemyManager {
       b.mesh.dispose();
       this.blasts.splice(i, 1);
       ctx.effects.explode(b.pos, { scale: 1.5, color: new Color3(3.2, 0.6, 0.15), debris: 6, style: 'heavy' });
-      sfx.play('explosion', { volume: 1, pitch: 0.7, pan: ctx.panFor(b.pos).pan });
       ctx.hostileBlast(b.pos, b.radius, { player: b.damage, reactor: b.damage * 0.6, disable: 3, enemies: 0.5 * b.damage, color: 'red' });
     }
   }

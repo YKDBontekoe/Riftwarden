@@ -1,5 +1,4 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { sfx } from '../audio/Sfx';
 import {
   canPound,
   canSlide,
@@ -119,7 +118,6 @@ export class MoveKit {
       this.landed = { at: p.clone(), fall, blast: poundBlast(fall, this.powerMult) };
       this.state = '';
       this.poundCd = KIT.poundCooldown;
-      sfx.play('slam', { volume: Math.min(1, 0.6 + fall * 0.03) });
     }
     if (this.state === 'wall' && grounded) this.endWall();
   }
@@ -140,7 +138,6 @@ export class MoveKit {
     if (!hit || Vector3.Distance(eye, hit.point) < KIT.grappleRelease + 1.5) {
       this.grappleCd = this.grappleCdMax = KIT.grappleMissCooldown;
       this.grappleEvent = 'miss';
-      sfx.play('buildDeny', { volume: 0.5 });
       return 'miss';
     }
     if (this.state === 'wall') this.leaveWall();
@@ -152,7 +149,6 @@ export class MoveKit {
     b.airBoost = true;
     if (b.vy < 4) b.vy = 4;
     this.grappleEvent = 'hook';
-    sfx.play('dash', { pitch: 0.7, volume: 0.8 });
     return 'hook';
   }
 
@@ -172,13 +168,11 @@ export class MoveKit {
       b.vy = vy;
       b.airBoost = true;
       this.endWall();
-      sfx.play('jump', { pitch: 1.2 });
       return true;
     }
     if (jumpPressed && this.state === 'grapple') {
       b.vy = Math.max(b.vy, KIT.grappleHop);
       this.endGrapple();
-      sfx.play('jump', { pitch: 1.3 });
       return true;
     }
     if (ctrlPressed) {
@@ -191,7 +185,6 @@ export class MoveKit {
         b.dashT = 0;
         this.state = 'slide';
         this.t = 0;
-        sfx.play('dash', { pitch: 0.6, volume: 0.7 });
       } else if ((this.state === '' || this.state === 'slide') && canPound(grounded, this.airTime, this.poundCd)) {
         this.state = 'pound';
         this.t = 0;
@@ -199,7 +192,6 @@ export class MoveKit {
         b.hv.scaleInPlace(KIT.poundCarry);
         b.dashT = 0;
         b.vy = -KIT.poundSpeed;
-        sfx.play('dash', { pitch: 0.5 });
       }
     }
     if (this.state === 'slide' && slideOver(Math.hypot(b.hv.x, b.hv.z), this.t, ctrlHeld, grounded)) {
@@ -306,7 +298,6 @@ export class MoveKit {
     b.airBoost = true;
     const [vx, vz] = wallRunVelocity(b.hv.x, b.hv.z, nx, nz, mult);
     b.hv.set(vx, 0, vz);
-    sfx.play('dash', { pitch: 1.6, volume: 0.45 });
   }
 
   private keepWall(wx: number, wz: number): void {

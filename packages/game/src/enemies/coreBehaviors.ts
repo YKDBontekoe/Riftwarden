@@ -1,7 +1,6 @@
 // Core ground archetypes: Walker / Bulwark (bipedal rig, shoots the player, fires at the reactor) and Rush Drone
 // (flies the lane and detonates on the player or the reactor). Same Behavior interface as every other enemy.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { sfx } from '../audio/Sfx';
 import { speedFactor } from '@riftwarden/rules/combat/status';
 import type { Effects } from '../fx/Effects';
 import { buildRusher, buildWalker } from '../visuals/models';
@@ -58,8 +57,6 @@ export function updateCore(e: Enemy, hdt: number, ctx: EnemyContext, m: EnemyMan
       ctx.effects.tracer(muzzle, target.set(ctx.layout.reactor.x, 3 + Math.random(), ctx.layout.reactor.z), 2, 0.12, 0.12);
       ctx.effects.burst('enemySpark', target, 8);
       ctx.damageReactor(e.dmg(def.reactorDamage) * (hasLost(e.limbsLost, 'cannon') ? LIMB_EFFECT.disarmedReactor : 1), target);
-      const a = ctx.panFor(muzzle);
-      sfx.play('enemyShot', { volume: a.volume * 0.6, pan: a.pan });
     }
   }
 
@@ -76,8 +73,6 @@ export function updateCore(e: Enemy, hdt: number, ctx: EnemyContext, m: EnemyMan
         ctx.effects.spawnProjectile(muzzle, aim, e.dmg(def.playerDamage));
         e.motion?.fire();
         ctx.effects.burst('flash', muzzle, 1, undefined, e.kind === 'bulwark' ? 0.3 : 0.23);
-        const a = ctx.panFor(muzzle);
-        sfx.play('enemyShot', { volume: a.volume, pan: a.pan });
       }
     } else {
       e.shotT -= adt;
@@ -112,7 +107,6 @@ export function animateCore(e: Enemy, hdt: number, ppos: Vector3, fx: Effects): 
     const d2 = dx * dx + dz * dz;
     if (planted && d2 < 18 * 18) fx.burst('puff', planted, e.kind === 'bulwark' ? 3 : 1, undefined, 0.6);
     // M7: heavy mechanical footfalls (nearby only; the sound bank rate-limits and caps voices).
-    if (planted && d2 < 26 * 26) sfx.play('step', { volume: (1 - Math.sqrt(d2) / 26) * (e.kind === 'bulwark' ? 0.9 : 0.5), pitch: e.kind === 'bulwark' ? 0.75 : 1 });
     if (w.shield) {
       const s = e.shieldFlash;
       // Scale only: the shield is an instance (instances ignore `visibility`; setting it logged a warning per frame).

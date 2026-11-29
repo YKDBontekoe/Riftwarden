@@ -9,7 +9,6 @@ import { type LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import { type Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { type Scene } from '@babylonjs/core/scene';
-import { sfx } from '../../audio/Sfx';
 import type { Input } from '../../core/Input';
 import type { OpResult } from '@riftwarden/rules/progression/ops';
 import type { SaveData } from '@riftwarden/rules/progression/save';
@@ -195,7 +194,6 @@ export class BuildMode {
     session.tool = t;
     this.moving = false;
     if (t.kind !== 'select') this.selection = null;
-    sfx.play('ui', { pitch: 1.3, volume: 0.5 });
     this.publish(true);
   }
 
@@ -265,7 +263,6 @@ export class BuildMode {
     if (r.ok) {
       session.redo.push(s);
       this.note(true, `Undone: ${s.label}`);
-      sfx.play('recycle', { volume: 0.5 });
     } else {
       session.undo.push(s);
       this.note(false, `Cannot undo: ${(r as { reason: string }).reason}`);
@@ -279,7 +276,6 @@ export class BuildMode {
     if (r.ok) {
       session.undo.push(s);
       this.note(true, `Redone: ${s.label}`);
-      sfx.play('build', { volume: 0.5 });
     } else {
       session.redo.push(s);
       this.note(false, `Cannot redo: ${(r as { reason: string }).reason}`);
@@ -291,7 +287,6 @@ export class BuildMode {
     const r = this.op(redo[0], redo[1]);
     if (!r.ok) {
       this.note(false, (r as { reason: string }).reason);
-      sfx.play('buildDeny');
       return false;
     }
     session.undo.push({ label, redo, undo });
@@ -389,13 +384,13 @@ export class BuildMode {
       if (click === 0 && r.ok) {
         if (sel.type === 'prop') {
           const p = s.base.placeables.find((q) => q.uid === sel.uid)!;
-          if (this.run('Move object', ['hqMove', [p.uid, x, z, session.yaw, session.scale]], ['hqMove', [p.uid, p.position[0], p.position[2], p.rotationY, p.scale]])) sfx.play('equip');
+          this.run('Move object', ['hqMove', [p.uid, x, z, session.yaw, session.scale]], ['hqMove', [p.uid, p.position[0], p.position[2], p.rotationY, p.scale]]);
         } else {
           const before = s.base.stations[sel.id];
-          if (this.run('Relocate station', ['hqStation', [sel.id, x, z, session.yaw]], before ? ['hqStation', [sel.id, before.x, before.z, before.yaw]] : ['hqStationReset', [sel.id]])) sfx.play('equip');
+          this.run('Relocate station', ['hqStation', [sel.id, x, z, session.yaw]], before ? ['hqStation', [sel.id, before.x, before.z, before.yaw]] : ['hqStationReset', [sel.id]]);
         }
         this.moving = false;
-      } else if (click === 0) sfx.play('buildDeny');
+      }
       return;
     }
     if (tool.kind === 'select' || tool.kind === 'remove') {
@@ -407,7 +402,6 @@ export class BuildMode {
       if (click === 0) {
         if (tool.kind === 'select') {
           this.selection = hit ? (hit.uid ? { type: 'prop', uid: hit.uid, piece: hit.piece!, props: hit.props! } : { type: 'station', id: hit.station!, title: hit.label }) : null;
-          if (hit) sfx.play('ui', { pitch: 1.4 });
           this.publish(true);
         } else if (hit?.uid) {
           this.selection = { type: 'prop', uid: hit.uid, piece: hit.piece!, props: hit.props! };
@@ -426,10 +420,10 @@ export class BuildMode {
         this.showFree(x, z, (def.radius ?? 1) * session.scale, r.ok, session.yaw);
         this.status(r.ok, r.ok ? `${def.name} · ${costText(def)} · click to place` : r.reason);
         if (click === 0) {
-          if (!r.ok) return void sfx.play('buildDeny');
+          if (!r.ok) return;
           const uid = newUid('pl');
           const props = def.light || def.id === 'lightStrip' ? { color: 'white', intensity: 1, on: true } : { accent: 'cyan' };
-          if (this.run(`Place ${def.name}`, ['hqPlace', [uid, def.id, x, z, session.yaw, session.scale, props]], ['hqRemove', [uid]])) sfx.play('build');
+          this.run(`Place ${def.name}`, ['hqPlace', [uid, def.id, x, z, session.yaw, session.scale, props]], ['hqRemove', [uid]]);
         }
         return;
       }
@@ -440,9 +434,9 @@ export class BuildMode {
       this.showStructural(target, r.ok);
       this.status(r.ok, r.ok ? `${def.name} · ${costText(def)} · click to build` : r.reason);
       if (click === 0) {
-        if (!r.ok) return void sfx.play('buildDeny');
+        if (!r.ok) return;
         const [redo, undo] = this.structuralOps(def, target);
-        if (this.run(`Build ${def.name}`, redo, undo)) sfx.play('build');
+        this.run(`Build ${def.name}`, redo, undo);
       }
     }
   }
@@ -510,7 +504,6 @@ export class BuildMode {
     else if (t.kind === 'vertex') this.run('Remove pillar', ['hqUnpillar', [t.i, t.j]], ['hqPillar', [t.i, t.j]]);
     else if ('ceiling' in t && t.ceiling) this.run(`Remove ${t.label}`, ['hqUnceiling', [t.i, t.j]], ['hqCeiling', [t.i, t.j, t.id]]);
     else this.run(`Remove ${t.label}`, ['hqUnfloor', [t.i, t.j]], ['hqFloor', [t.i, t.j, t.id]]);
-    sfx.play('recycle');
   }
 
   /** Object (prop or station) under the cursor. */

@@ -1,4 +1,3 @@
-import { sfx } from '../audio/Sfx';
 import { nextStep, TUTORIAL, type TutorialStep } from '@riftwarden/rules/progression/tutorial';
 import { hudStore } from '../ui/store';
 
@@ -51,7 +50,6 @@ export class TutorialDirector {
       if (this.t > 0.6 && this.probe.complete(this.cur.id, this.t)) {
         this.local.add(this.cur.id);
         this.host.mark(this.cur.id);
-        sfx.play('beep', { pitch: 1.6, volume: 0.4 });
         this.clear();
       }
       return;

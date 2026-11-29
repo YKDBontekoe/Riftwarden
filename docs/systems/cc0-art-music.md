@@ -158,16 +158,18 @@ alpha-blended, no depth write, z-offset under decals. Removes the clean CG line 
 
 ## Music (`audio/musicPlan.ts` [pure], `audio/Music.ts`)
 
+The music is the game's only audio: there are no sound effects, no ambience beds and no synthesised layers or stingers.
+
 - Four CC0 loops: HQ (Airy, SRG774), prep (Pulse, SRG774), combat (Fight or Flee, Tsorthan Grove), boss
-  (Hunter-class Lifeform, vitalezzz). `musicTarget` gives one track weight per state (boss wins in combat) and
-  layer levels: pulse (sawtooth bass, minor pentatonic, root per run seed), drums (always on in combat, harder with
-  intensity), riser (low reactor). Intensity grows with enemies alive / cap, events, boss, reactor damage, kill chain.
-- Runtime on the shared `Sfx` context: `musicBus` -> tactical lowpass -> master. Loops crossfade (~2.5 s) and
-  overlap 2 s at the wrap; muted tracks stop. Layers are scheduled on the audio clock (25 ms timer, 0.12 s
-  lookahead, 118 BPM). Stingers (synthesised): wave start / clear, checkpoint, boss in (ducks), boss down,
-  legendary+ drop (`jackpot`), defeat. `music.update` runs in `Game`, `ClientGame` (replicated phase) and `HomeBase`.
-- Setting `musicVolume` (default 0.6, optional field, no settings version bump); Settings > Audio > Music.
-- `window.__rift.music.state` exposes track weights, layers and intensity.
+  (Hunter-class Lifeform, vitalezzz). `musicTarget` gives one track weight per state (boss wins in combat) and an
+  `intensity` (enemies alive / cap, events, boss, reactor damage, kill chain; debug API and tests only).
+- Runtime on the shared `Sfx` context (`audio/Sfx.ts`, now only the output: master volume, mute, background fade,
+  tactical lowpass, compressor): `musicBus` -> tactical lowpass -> master. Loops crossfade (~2.5 s) and overlap 2 s at the
+  wrap; muted tracks stop. `music.update` runs in `Game`, `ClientGame` (replicated phase) and `HomeBase`.
+- Setting `musicVolume` (default 0.6, optional field, no settings version bump); Settings > Audio > Music. The old
+  per-category mix and sound-caption settings were removed; saved values are dropped by `sanitizeSettings`.
+- The wire event tag `s` (sound) is still accepted by `ClientGame.applyEvent` but ignored and no longer emitted.
+- `window.__rift.music.state` exposes track weights and intensity.
 
 ## Budget
 

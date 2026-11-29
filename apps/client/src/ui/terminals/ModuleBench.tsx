@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { sfx } from '@riftwarden/game/audio/Sfx';
 import { fmtNum, formatModifier, STAT_DEFS } from '@riftwarden/rules/combat/stats';
 import type { Flow } from '../../core/Flow';
 import { weaponStatRows, withSocket } from '@riftwarden/rules/loot/equipment';
@@ -32,10 +31,9 @@ export function ModuleBench({ flow, selW, setSelW }: { flow: Flow; selW: string 
   const after = useMemo(() => (shown && shown !== weapon ? weaponStatRows(shown) : null), [shown, weapon]);
   const removal = installed ? removalCost(installed) : 0;
 
-  const run = (op: string, args: unknown[], okText: string, sound: 'install' | 'uninstall') => {
+  const run = (op: string, args: unknown[], okText: string) => {
     const r = flow.profile.op(op, args) as EngineeringResult;
     setMsg(r.ok ? { text: `${okText}${r.cost ? ` · −${r.cost.toLocaleString()} salvage` : ''}`, ok: true } : { text: r.reason, ok: false });
-    sfx.play(r.ok ? sound : 'buildDeny');
     if (r.ok) uiEvents.emit('econ', { station: 'workshop', kind: 'module', delta: r.cost ? { salvage: -r.cost } : {} });
     setHover(null);
   };
@@ -132,7 +130,7 @@ export function ModuleBench({ flow, selW, setSelW }: { flow: Flow; selW: string 
               <button
                 className="mini wide"
                 disabled={save.resources.salvage < removal || save.storage.uids.length >= save.storage.capacity}
-                onClick={() => run('uninstallModule', [weapon.uid, socket], `${installed.name} returned to storage`, 'uninstall')}
+                onClick={() => run('uninstallModule', [weapon.uid, socket], `${installed.name} returned to storage`)}
               >
                 REMOVE TO STORAGE · {removal} SALVAGE
               </button>
@@ -140,7 +138,7 @@ export function ModuleBench({ flow, selW, setSelW }: { flow: Flow; selW: string 
               <div className="col-label">TRANSFER · {removal} SALVAGE</div>
               {targets.length === 0 && <div className="text-faint text-[13px]">No other weapon has a free compatible socket.</div>}
               {targets.map((t) => (
-                <button key={`${t.w.uid}.${t.i}`} className="mini wide" disabled={save.resources.salvage < removal} onClick={() => run('transferModule', [weapon.uid, socket, t.w.uid, t.i], `Transferred to ${t.w.name}`, 'install')}>
+                <button key={`${t.w.uid}.${t.i}`} className="mini wide" disabled={save.resources.salvage < removal} onClick={() => run('transferModule', [weapon.uid, socket, t.w.uid, t.i], `Transferred to ${t.w.name}`)}>
                   → {t.w.name} · {SOCKET_LABEL[t.w.build!.sockets[t.i]]} {t.i + 1}
                 </button>
               ))}
@@ -177,7 +175,7 @@ export function ModuleBench({ flow, selW, setSelW }: { flow: Flow; selW: string 
                         <small>{[...e.item.base, ...e.item.affixes].map((x) => `${formatModifier(x.stat, x.op, x.value)} ${STAT_DEFS[x.stat].label.toLowerCase()}`).join(' · ')}</small>
                         {!chk.ok && <em>{chk.reason}</em>}
                       </div>
-                      <button className="mini" disabled={!chk.ok} onFocus={() => setHover(e.item.uid)} onClick={() => run('installModule', [weapon.uid, socket, e.item.uid], `${e.item.name} installed`, 'install')}>
+                      <button className="mini" disabled={!chk.ok} onFocus={() => setHover(e.item.uid)} onClick={() => run('installModule', [weapon.uid, socket, e.item.uid], `${e.item.name} installed`)}>
                         INSTALL
                       </button>
                     </div>

@@ -5,7 +5,6 @@ import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { type Scene } from '@babylonjs/core/scene';
 import { assemblyPose } from '../towers/assembly';
 import { woundSeverity } from '../fx/wounds';
-import { sfx } from '../audio/Sfx';
 import type { CombatStats } from '@riftwarden/rules/combat/stats';
 import type { Enemy } from '../enemies/EnemyManager';
 import type { Effects } from '../fx/Effects';
@@ -431,7 +430,6 @@ export class TurretManager {
     t.yaw = yaw;
     rig.yaw.rotation.y = yaw;
     this.turrets.push(t);
-    sfx.play('build');
     return t;
   }
 

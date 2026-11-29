@@ -1,6 +1,5 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { sfx } from '../audio/Sfx';
 import { isFrozen, isShocked, speedFactor } from '@riftwarden/rules/combat/status';
 import { EVENT_TUNING } from '@riftwarden/rules/survival/events';
 import { buildArtillery, buildCourier, buildEnforcer, buildEngineer, type ArtilleryRig, type CourierRig, type EnforcerRig, type EngineerRig } from '../visuals/enemyModels';
@@ -94,7 +93,6 @@ export const enforcerBehavior: Behavior = {
           ai.mode = 'wind';
           ai.t = ENFORCER.windup / e.rateMult;
           ai.marker = ctx.tele.marker(ai.aim, ENFORCER.radius, ai.t, 'orange');
-          sfx.play('charge', { pitch: 0.6, volume: 0.7, pan: ctx.panFor(e.pos).pan });
         }
       }
     } else if (ai.mode === 'wind') {
@@ -108,7 +106,6 @@ export const enforcerBehavior: Behavior = {
         ctx.effects.burst('sparks', at, 16, undefined, 1);
         ctx.effects.ring(new Vector3(at.x, 0.12, at.z), ENFORCER.radius * 1.2, 0.45, new Color3(2.6, 1, 0.2), true);
         ctx.effects.debrisBurst(at, 5, 5, 0.7);
-        sfx.play('slam', { volume: ctx.panFor(at).volume, pan: ctx.panFor(at).pan });
         ai.mode = 'recover';
         ai.t = ENFORCER.recover;
       }
@@ -248,7 +245,6 @@ export const artilleryBehavior: Behavior = {
         ai.marker = ctx.tele.marker(ai.target, ARTILLERY.radius, ai.t, 'red');
         rig.muzzle.computeWorldMatrix(true);
         ai.line = ctx.tele.line(rig.muzzle.getAbsolutePosition(), ai.target, ai.t, 'red', 0.045);
-        sfx.play('charge', { pitch: 0.9, volume: 0.8 * ctx.panFor(e.pos).volume, pan: ctx.panFor(e.pos).pan });
       }
     } else if (ai.mode === 'charge') {
       if (disrupted(e) || ai.taken >= ARTILLERY.interrupt * e.maxHp) {
@@ -260,7 +256,6 @@ export const artilleryBehavior: Behavior = {
         ai.interrupts++;
         ctx.effects.burst('sparks', e.center(TMP), 18, undefined, 1);
         ctx.effects.burst('smoke', e.center(TMP), 4);
-        sfx.play('shieldHit', { pitch: 0.5, pan: ctx.panFor(e.pos).pan });
       } else {
         ai.t -= adt;
         rig.muzzle.computeWorldMatrix(true);
@@ -273,7 +268,6 @@ export const artilleryBehavior: Behavior = {
           ctx.ordnance.lob(from, ai.target, ARTILLERY.flight, { radius: ARTILLERY.radius, damage: e.dmg(e.def.playerDamage), reactorDamage: ai.toReactor ? e.dmg(e.def.reactorDamage) : 0, disable: ARTILLERY.disable, owner: e.id });
           ctx.effects.burst('flash', from, 1, undefined, 0.5);
           ctx.effects.burst('smoke', from, 3);
-          sfx.play('mortar', { volume: ctx.panFor(from).volume, pan: ctx.panFor(from).pan });
           ai.recoil = 1;
           ai.shots++;
           ai.mode = 'idle';
@@ -405,7 +399,6 @@ export const engineerBehavior: Behavior = {
         ai.buffs++;
         ctx.tele.line(c, best.center(TMP2), 0.4, 'green', 0.16);
         ctx.effects.ring(best.center(TMP2), 2.6, 0.4, new Color3(0.3, 2.6, 1.2), false);
-        sfx.play('heal', { pitch: 0.7, volume: ctx.panFor(c).volume, pan: ctx.panFor(c).pan });
       }
     }
     // Animation
@@ -510,7 +503,6 @@ export const courierBehavior: Behavior = {
       ai.phaseWarn -= adt;
       if (ai.phaseWarn <= 0) {
         ai.phaseT = COURIER.phaseTime;
-        sfx.play('tacticalOn', { pitch: 1.6, volume: 0.6, pan: ctx.panFor(e.pos).pan });
       }
     } else {
       ai.phaseCd -= adt;
@@ -522,7 +514,6 @@ export const courierBehavior: Behavior = {
       ai.charge -= adt;
       if (ai.charge <= 0 && ctx.player.alive) {
         ctx.ordnance.orb(c, ctx.player.eye, COURIER.orbSpeed, e.dmg(e.def.playerDamage), e.id);
-        sfx.play('enemyShot', { pitch: 0.6, volume: ctx.panFor(c).volume, pan: ctx.panFor(c).pan });
       }
     } else if (ai.mode !== 'escape') {
       ai.shotCd -= adt;

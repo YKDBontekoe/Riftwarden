@@ -4,7 +4,6 @@
  */
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { sfx } from '../audio/Sfx';
 import type { Turret } from '../defense/Turrets';
 import type { NavAgent } from '@riftwarden/rules/enemies/navigation';
 import type { Effects } from '../fx/Effects';
@@ -35,7 +34,6 @@ export class TowerWear {
     if (!t.damage(damage)) return;
     this.wrecks++;
     this.h.fx.explode(new Vector3(t.pos.x, t.pos.y + 1, t.pos.z), { scale: 0.9, debris: 8, style: 'electric' });
-    sfx.play('explosion', { pitch: 1.2 });
     this.h.alert(`${t.name} WRECKED${by ? ' · LANE BREACHED' : ''}`, 'red');
     this.h.changed();
   }
@@ -52,7 +50,6 @@ export class TowerWear {
     this.repairs++;
     this.h.fx.burst('build', t.head, 30);
     this.h.fx.ring(new Vector3(t.pos.x, t.pos.y + 0.1, t.pos.z), 3, 0.45, new Color3(0.4, 2, 1.2), true);
-    sfx.play('build');
     if (was) this.h.changed();
     return null;
   }
