@@ -9,12 +9,17 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { type AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { type Scene } from '@babylonjs/core/scene';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import type { Kit } from '../visuals/kit';
 import { type Palette, unlit } from '../visuals/materials';
 import { flareSprite } from '../visuals/textures';
 import { buildItemModel, type ItemModel, lookKey, lookOf, rimHull, rimMaterial } from './itemModels';
 import { RARITIES, type RarityId, rarity } from '@riftwarden/rules/loot/rarity';
 import type { ItemInstance } from '@riftwarden/rules/loot/types';
+import { BASES } from '@riftwarden/rules/loot/bases';
+import { FINISHES, type Finish } from '@riftwarden/rules/weapons/build';
+import { weaponMaterials } from '../weapons/materials';
+import { warmMaterialSwaps } from '../visuals/warmPools';
 
 /**
  * Physical loot in the arena. Lifetime and saturation rules live in lifetime.ts (pure).
@@ -27,6 +32,10 @@ export { convertsToSalvage, expiresAfterWave, HARD_LIMIT, HOLO_HEIGHT, isExpired
 import { HOLO_HEIGHT, isExpired } from '@riftwarden/rules/loot/lifetime';
 
 const FLIGHT = 0.6;
+/** Rarities whose rim hull is prebuilt per template (the common drops; rarer rims build on their first drop). */
+const PREBUILT_RIMS: readonly RarityId[] = ['common', 'uncommon', 'rare'];
+/** Every finish a rolled weapon can have (`rollBuild`: random base finishes, epic+ get their own). */
+const ROLLED_FINISHES: readonly Finish[] = [...FINISHES, 'gilded', 'iridescent', 'ascended'];
 /** Rarity rim thickness (metres). */
 const RIM_WIDTH = 0.005;
 /** HDR teal of the set-gear marker (matches the SET tags in the UI). */
@@ -205,9 +214,42 @@ export class LootField {
     return category === 'weapon' ? 1.34 : category === 'armor' || category === 'ultimate' ? 1.08 : 0.94;
   }
 
-  /** Shared instanced template per (base, rarity); its meshes stay hidden below the arena. */
+  /**
+   * Build the shared template of every droppable base (and its common / uncommon rims) ahead of its first drop, in
+   * slices of ~8 ms so the loading screen keeps painting, and compile their materials (instanced). A first drop of a new
+   * base used to build its template mid-fight (3-30 ms of CPU plus shader compiles: the remaining mid-fight compiles of
+   * `scripts/bench-perf.cjs`). Call once the lighting is final; rare+ weapons still build their own rolled model.
+   */
+  async prebuild(): Promise<void> {
+    // Headless (co-op server): nothing is ever drawn.
+    if (this.scene.getEngine() instanceof NullEngine) return;
+    const jobs: Promise<unknown>[] = [];
+    let slice = performance.now();
+    for (const b of BASES) {
+      if (b.exclusive || this.scene.isDisposed) continue;
+      const t = this.template({ defId: b.id, category: b.category, rarity: 'common' });
+      for (const m of t.model.meshes) if (m.material) jobs.push(m.material.forceCompilationAsync(m, { useInstances: true }).catch(() => {}));
+      for (const id of PREBUILT_RIMS) this.rimOf(t, id);
+      if (performance.now() - slice > 8) {
+        await new Promise((r) => setTimeout(r, 0));
+        slice = performance.now();
+      }
+    }
+    // Rare+ weapons build their own rolled model with the shell and trim of their finish (created on first use): create
+    // and compile every finish's on a weapon template mesh (same vertex layout; non-instanced, like the rolled model).
+    const M = weaponMaterials(this.scene);
+    const probe = this.template({ defId: 'plasma_repeater', category: 'weapon', rarity: 'common' }).model.meshes[0];
+    if (probe) jobs.push(warmMaterialSwaps(probe, ROLLED_FINISHES.flatMap((f) => [M.shell(f, true), M.trim(f)])));
+    await Promise.all(jobs);
+  }
+
+  /**
+   * Shared instanced template per base (weapons: the stock look); its meshes stay hidden below the arena. Rarity only
+   * picks the rim hull (`rimOf`), so non-weapons share one template across rarities instead of building the same model
+   * again for each (`lookKey` keeps the rarity for thumbnails).
+   */
   private template(look: Parameters<typeof lookKey>[0]) {
-    const key = lookKey(look);
+    const key = lookKey(look.category === 'weapon' ? look : { ...look, rarity: 'common' });
     let t = this.templates.get(key);
     if (!t) {
       const model = buildItemModel(this.scene, look, { size: LootField.sizeFor(look.category), pickup: true, name: `lootTpl${this.templates.size}` });

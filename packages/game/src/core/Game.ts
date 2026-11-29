@@ -1908,7 +1908,7 @@ export class Game {
       for (const mesh of this.weapon.rig.meshes) {
         if (mesh.material) jobs.push(mesh.material.forceCompilationAsync(mesh).catch(() => {}));
       }
-      jobs.push(...warmPooledMeshes(this.scene), this.enemies.warmMarks(), this.weapon.warmLedSwaps());
+      jobs.push(...warmPooledMeshes(this.scene), this.enemies.warmMarks(), this.weapon.warmLedSwaps(), this.loot.prebuild());
       return Promise.all(jobs);
     });
   }

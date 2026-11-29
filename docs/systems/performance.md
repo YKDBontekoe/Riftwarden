@@ -135,4 +135,4 @@ decision: [ADR 0003](../decisions/0003-frame-pacing-adaptive-quality.md).
   (send far machines less often) need a protocol change (`PROTOCOL_VERSION`, owner approval); the gateway has no
   WebSocket compression.
 - Real-GPU frame times, GPU cost of the high preset and adaptive quality's feel are unmeasured (SwiftShader only).
-- Loot templates for a new base still build on first drop (one per frame at most).
+- Loot: epic+ rims and the rolled model of a rare+ weapon still build on that drop (one per frame at most); every base template, the common-rare rims and every finish's materials are prebuilt (`LootField.prebuild`).
