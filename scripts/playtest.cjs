@@ -1,6 +1,9 @@
 // Bot playtest: plays a real run (aims, fires, strafes, dashes, jumps, picks upgrades, skips prep)
 // and reports pacing metrics per wave plus screenshots. Needs vite on :5173.
 //   node scripts/playtest.cjs [waves=6] [shots=1]
+// PROBE=1 also reports smoothness: per-frame second differences (jerk) of the eye offset, camera height, roll, FOV
+// and viewmodel pose (mean / p99 / p99.9 / max with the player state at the max), plus enemy roots that moved more
+// than 3x their speed in one frame (teleports). Numbers: docs/systems/fast-pace.md "Camera smoothness".
 const H = require('./lib/harness.cjs');
 const { ev, launch } = H;
 
@@ -101,6 +104,32 @@ const BOT = () => {
     if (st.jumpT <= 0) { tap('Space'); st.jumpT = 2 + Math.random() * 2; }
     if (st.frame % 6 === 0) st.speeds.push(p.speed);
     R.advance(dt);
+    if (window.__probeOn) probe(g);
+  }
+  function probe(g) {
+    const p = g.player, cam = p.camera, vm = g.weapon.vm;
+    const s = { eye: cam.position.y - p.position.y, camY: cam.position.y, roll: cam.rotation.z, fov: cam.fov, vmX: vm.position.x, vmY: vm.position.y, vmZ: vm.position.z, vmPitch: vm.rotation.x, vmYaw: vm.rotation.y, vmRoll: vm.rotation.z };
+    const pr = window.__probe || (window.__probe = { prev: null, d1: null, out: {}, en: new Map(), jumps: [] });
+    if (pr.prev) {
+      const d = {};
+      for (const k in s) d[k] = s[k] - pr.prev[k];
+      if (pr.d1) for (const k in s) {
+        const j = Math.abs(d[k] - pr.d1[k]);
+        const o = pr.out[k] || (pr.out[k] = { max: 0, at: null, list: [] });
+        if (j > o.max) { o.max = j; o.at = { t: +st.t.toFixed(2), kit: p.kit?.state || '', dash: p.dashing, grounded: p.grounded, vy: +p.verticalSpeed.toFixed(1) }; }
+        o.list.push(j);
+      }
+      pr.d1 = d;
+    }
+    pr.prev = s;
+    for (const e of g.enemies.active) {
+      const r = e.root.position, last = pr.en.get(e);
+      if (last && last.gen === e.gen) {
+        const step = Math.hypot(r.x - last.x, r.y - last.y, r.z - last.z);
+        if (step > Math.max(1, ((e.def?.speed ?? 10) * 3) / 60)) pr.jumps.push({ kind: e.kind, step: +step.toFixed(2), t: +st.t.toFixed(2) });
+      }
+      pr.en.set(e, { x: r.x, y: r.y, z: r.z, gen: e.gen });
+    }
   }
   window.__bot = { st, step, run(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) step(); } };
 };
@@ -119,6 +148,7 @@ const BOT = () => {
     }, { proc: process.env.ARENA === 'procedural', seed: Number(process.env.ARENA_SEED || 0) });
     await p.waitForFunction(() => window.__rift.state().location === 'arena' && !window.__rift.state().busy, null, { timeout: 180000 });
     await ev(p, BOT);
+    if (process.env.PROBE === '1') await ev(p, () => { window.__probeOn = true; });
     if (process.env.BOT_TOWERS !== '0') await ev(p, async () => {
       const { validatePlacement } = await import('/@id/@riftwarden/rules/defense/placement');
       const ARENA = window.__rift.game.layout;
@@ -159,6 +189,15 @@ const BOT = () => {
       };
     });
     console.log(JSON.stringify(r, null, 1));
+    if (process.env.PROBE === '1') {
+      const pr = await ev(p, () => {
+        const pr = window.__probe, out = {};
+        const q = (l, f) => l[Math.min(l.length - 1, Math.floor(l.length * f))];
+        for (const k in pr.out) { const o = pr.out[k], l = o.list.slice().sort((a, b) => a - b); out[k] = { mean: +(l.reduce((a, b) => a + b, 0) / l.length).toExponential(2), p99: +q(l, 0.99).toExponential(2), p999: +q(l, 0.999).toExponential(2), max: +o.max.toExponential(2), at: o.at }; }
+        return { jerk: out, enemyJumps: pr.jumps.length, sampleJumps: pr.jumps.slice(0, 5) };
+      });
+      console.log('smoothness', JSON.stringify(pr, null, 1));
+    }
     console.log('wall', ((Date.now() - t0) / 1000).toFixed(0), 's; errors:', errs.slice(0, 5));
   } finally {
     await b.close();

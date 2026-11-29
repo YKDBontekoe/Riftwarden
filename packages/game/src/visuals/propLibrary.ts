@@ -1,6 +1,6 @@
 import { type AssetContainer } from '@babylonjs/core/assetContainer';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
-import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
+import { loadContainerKeepingLights } from './lightLimits';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Ray } from '@babylonjs/core/Culling/ray';
@@ -98,7 +98,7 @@ function load(scene: Scene, lib: Library, species: PropSpecies) {
   const look = lib.look;
   // The glTF loader (~200 KB) is only needed for scanned assets: loaded on first use, not with the app.
   source = Promise.all([import('@babylonjs/loaders/glTF/2.0/glTFLoader'), import('@babylonjs/loaders/glTF/2.0/Extensions/EXT_texture_webp')])
-    .then(() => LoadAssetContainerAsync(URLS[species], scene, { pluginExtension: '.glb' }))
+    .then(() => loadContainerKeepingLights(URLS[species], scene, { pluginExtension: '.glb' }))
     .then((container) => {
       for (const m of container.materials) if (m instanceof PBRMaterial) {
         m.usePhysicalLightFalloff = false;

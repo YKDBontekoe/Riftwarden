@@ -249,6 +249,7 @@ packages/game/src/visuals/atmosphere.ts  storm sky shader + rift tear + lightnin
                            distant skyline, dust/ash/gate embers, one-shot reflection-probe environment capture
 packages/game/src/visuals/postfx.ts      SSAO2 + SSR (high), HDR bloom, ACES, colour grade, grain, chromatic aberration kicks
 packages/game/src/player/Player.ts       hover drone movement on PhysicsCharacterController, camera, health/respawn
+packages/game/src/player/eyeMotion.ts    EyeMotion: landing cushion (velocity-kicked spring) + slide dip spring for the eye height [pure]
 packages/rules/src/player/movement.ts     KIT: slide / wall-run / grapple / ground pound rules (entry, friction, slope pull, wall tests, rope pull, pound blast) [pure]
 packages/game/src/player/MoveKit.ts      movement-kit state machine on a KitBody (Player implements it; collision probes injected), owns velocity while active
 packages/game/src/arena/Deployables.ts   Shield Wall (temporary ENV collider), Holo Decoy (stand-in Player body enemies focus), Mini-Sentry (temporary tower); co-op hooks onPlaced/onSentry
@@ -262,6 +263,7 @@ packages/game/src/weapons/geometry.ts    chamfered lathe / profile-prism / box v
 packages/game/src/weapons/materials.ts   weapon material library per scene (graphite, satin, dark, polymer, glass, finishes)
 packages/game/src/weapons/model.ts       buildWeaponModel(build, installed): chassis per family + mounts, merged meshes, anim hooks
 packages/game/src/weapons/animator.ts    WeaponAnimator: springs for recoil/sway/sprint/dash/jump/land, heat/charge visuals
+packages/game/src/weapons/leds.ts        heat-bar LEDs: off / on / hot meshes per segment toggled by visibility (no material swap) [pure]
 packages/game/src/fx/WeaponFx.ts         plasma bolts, rail trails, continuous beam, arc lightning (camera-facing ribbons)
 apps/client/src/home/WeaponPreview.ts  HQ 3D inspection: small dedicated engine on its own canvas (studio env, ArcRotate)
 apps/client/src/ui/WeaponViewer.tsx    React wrapper for WeaponPreview (created/disposed with the terminal)
@@ -287,7 +289,8 @@ apps/client/src/ui/economy.tsx         ResourceBar, CostLine, ConfirmButton, use
 tests/                     Vitest suites for the [pure] modules
 packages/game/src/world/triangleBvh.ts, world/fastPick.ts   PERF: static triangle BVH for ray picks on merged level shells (Babylon-identical results) [BVH pure]
 packages/game/src/world/pickCandidates.ts   PERF: metadataPicker (Babylon picking over metadata-tagged meshes only), skipPointerPicking
-packages/game/src/visuals/freshMaterial.ts, visuals/warmPools.ts   PERF: material creation without scene-wide dirty scans; shader warm-up of pooled meshes
+packages/game/src/visuals/freshMaterial.ts, visuals/warmPools.ts   PERF: material creation without scene-wide dirty scans; shader warm-up of pooled meshes, swapped materials (draw path), final-lighting wait
+packages/game/src/visuals/lightLimits.ts PERF: glb loads that keep existing materials' light limits; one raise to the portable 12-light maximum
 packages/game/src/enemies/separation.ts   PERF: crowd separation (grid pass identical to the pairwise loop) [pure]
 packages/game/src/core/adaptiveQuality.ts, core/frameStats.ts   PERF: adaptive quality controller, F3 1% / 0.1% lows [pure]
 scripts/bench-perf.cjs, scripts/bench-coop.mjs   PERF: browser benchmark scenarios (+ CPU profile, shader variants), headless co-op server benchmark

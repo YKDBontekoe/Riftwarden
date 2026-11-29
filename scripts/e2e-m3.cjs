@@ -287,7 +287,7 @@ const M = (p, fn, arg) => p.evaluate(fn, arg);
     out.overheated = g.weapon.overheated;
     out.heatGlow = rig.heat.emissiveColor.r;
     if (rig.fins.length) out.fin = Math.abs(rig.fins[0].node.rotation.x);
-    for (let i = 0; i < 20; i++) { window.__rift.advance(1 / 60); out.ledsHot = Math.max(out.ledsHot, rig.leds.filter((l) => l.material === rig.ledHot).length); if (rig.fins.length) out.fin = Math.max(out.fin, Math.abs(rig.fins[0].node.rotation.x)); }
+    for (let i = 0; i < 20; i++) { window.__rift.advance(1 / 60); out.ledsHot = Math.max(out.ledsHot, rig.leds.filter((l) => l.lit === 'hot').length); if (rig.fins.length) out.fin = Math.max(out.fin, Math.abs(rig.fins[0].node.rotation.x)); }
     out.blocked = g.weapon.shotsFired;
     out.shots = g.weapon.shotsFired - s0;
     window.__rift.flow.input.simulateMouse(0, false);

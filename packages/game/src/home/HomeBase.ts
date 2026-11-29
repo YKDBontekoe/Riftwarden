@@ -1,3 +1,4 @@
+import { raiseLightLimits } from '../visuals/lightLimits';
 import { lockReason, STATION_FEATURE, stationForUnlock, unlockAllActive } from '@riftwarden/rules/progression/unlocks';
 import { CameraBlend } from './cameraBlend';
 import '../babylonSideEffects';
@@ -378,6 +379,8 @@ export class HomeBase {
     this.build = new BuildMode(scene, canvas, input, () => this.profile.save, (name, args) => this.profile.op(name, args), () => this.layer.realLights);
     this.unsubEcon = uiEvents.on('econ', (e) => this.stationFx(e.station));
     this.applySettings(settings);
+    // Lit materials take every HQ light up to the portable maximum, once (prop loads no longer raise it: lightLimits.ts).
+    raiseLightLimits(scene);
     if (hooks.tutorial)
       this.tut = new TutorialDirector('hq', hooks.tutorial, {
         available: (id) => this.screen === 'home' && (id === 'hq_level' ? !this.stationLock('lattice') && freePoints(levelForXp(this.profile.save.progress.xp), this.profile.save.progress.tree.allocated) > 0 : id !== 'hq_return' || this.profile.save.history.length > 0),

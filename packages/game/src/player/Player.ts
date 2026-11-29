@@ -9,6 +9,7 @@ import { BASE_STATS, type CombatStats, maxHull, mitigation } from '@riftwarden/r
 import type { Input } from '../core/Input';
 import { ENV_QUERY, PHYS_PLAYER } from '../world/physicsGroups';
 import { type KitBody, MoveKit, type ProbeHit } from './MoveKit';
+import { EyeMotion } from './eyeMotion';
 import { KIT } from '@riftwarden/rules/player/movement';
 
 const DOWN = new Vector3(0, -1, 0);
@@ -120,8 +121,10 @@ export class Player implements KitBody {
   dashedThisFrame = false;
   private dashDir = new Vector3();
   sprinting = false;
-  private landDip = 0;
-  private slide = 0;
+  /** Landing cushion and slide dip (springs: no eye snap on landings or slide starts). */
+  private readonly eyeSpring = new EyeMotion();
+  /** Seconds a landing cushion was already applied for (suppresses the next frame's late landing detection). */
+  private cushionT = 0;
   private bobT = 0;
   private roll = 0;
   private fovKick = 0;
@@ -242,8 +245,8 @@ export class Player implements KitBody {
     this.dashRecharge = 0;
     this.dashT = 0;
     this.sprinting = false;
-    this.landDip = 0;
-    this.slide = 0;
+    this.eyeSpring.reset();
+    this.cushionT = 0;
     this.roll = 0;
     this.fovKick = 0;
     this.sinceHurt = 99;
@@ -448,8 +451,8 @@ export class Player implements KitBody {
     if (this.grounded) {
       this.coyoteT = move.coyote;
       this.airBoost = true;
-      if (!wasGrounded && this.vy < -6) {
-        this.landDip = Math.min(0.22, -this.vy * 0.012);
+      if (!wasGrounded && this.vy < -6 && this.cushionT <= 0) {
+        this.eyeSpring.land(-this.vy);
       }
     } else this.coyoteT -= dt;
     const kit = move.advanced ? this.kit : null;
@@ -552,8 +555,18 @@ export class Player implements KitBody {
 
     this.tmp.set(this.hv.x, this.vy, this.hv.z);
     this.controller.setVelocity(this.tmp);
+    const y0 = this.controller.getPosition().y;
     this.controller.integrate(dt, this.support, GRAVITY);
     const v = this.controller.getVelocity();
+    // Cushion a landing on the frame the collision eats the fall: the support check only reports it next frame, and
+    // a camera that stops dead for that one frame reads as a jolt.
+    this.cushionT = Math.max(0, this.cushionT - dt);
+    const fallV = dt > 0 ? (this.controller.getPosition().y - y0) / dt : this.vy;
+    if (this.vy < -6 && fallV > this.vy * 0.5 && this.cushionT <= 0) {
+      if (kit?.state === 'pound') this.eyeSpring.pound(kit.poundFall);
+      else this.eyeSpring.land(-this.vy);
+      this.cushionT = 0.1;
+    }
     // Accept collision response (walls, ceilings, landings)
     this.hv.x = v.x;
     this.hv.z = v.z;
@@ -562,7 +575,7 @@ export class Player implements KitBody {
       if (speed > move.dashCarrySpeed) this.hv.scaleInPlace(move.dashCarrySpeed / speed);
     }
     if (this.vy > 0 && v.y < this.vy - 0.5) this.vy = v.y; // bonked a ceiling
-    if (kit?.landed) this.landDip = Math.min(0.5, 0.25 + kit.landed.fall * 0.02);
+    if (kit?.landed && this.cushionT <= 0) this.eyeSpring.pound(kit.landed.fall);
     if (this.grounded) this.vy = Math.min(this.vy, 0);
 
     // Safety: never fall out of the world
@@ -577,14 +590,13 @@ export class Player implements KitBody {
     const speed = Math.hypot(this.hv.x, this.hv.z);
     this.bobT += dt * (2 + speed * 0.35);
     const hover = Math.sin(this.bobT * 1.6) * 0.025; // gentle hover drift, not a walk bob
-    this.landDip *= Math.exp(-dt * 9);
     // Grounded dash = slide: the eye drops while it lasts and eases back up as the momentum bleeds.
     const kitSlide = this.kit.state === 'slide';
     const sliding = (this.dashT > 0 && this.grounded) || kitSlide;
     const dip = kitSlide ? KIT.slideDip : this.move.slideDip;
-    this.slide += ((sliding ? dip : 0) - this.slide) * (1 - Math.exp(-dt * (sliding ? 30 : 9)));
+    const eyeOffset = this.eyeSpring.step(dt, sliding ? dip : 0);
     const deadDrop = this.alive ? 0 : -0.9;
-    const eyeMotion = this.reduceMotion ? 0 : hover - this.landDip - this.slide;
+    const eyeMotion = this.reduceMotion ? 0 : hover + eyeOffset;
     this.camera.position.set(p.x, p.y + EYE_OFFSET + eyeMotion + deadDrop, p.z);
     const targetRoll = -this.move.strafeRoll * Math.max(-1, Math.min(1, strafe / this.move.runSpeed)) + this.kit.roll() * (kitSlide ? 0 : 1);
     this.roll += (targetRoll - this.roll) * (1 - Math.exp(-dt * 12));

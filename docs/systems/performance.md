@@ -56,11 +56,34 @@ decision: [ADR 0003](../decisions/0003-frame-pacing-adaptive-quality.md).
 - `Game.warmShaders` compiles every pooled (disabled) mesh's shader through `visuals/warmPools.ts` (one job per
   material, geometry and instanced variant): `whenReadyAsync` skips disabled meshes, so pools used to compile on first
   use mid-fight. Blended unlit effect materials ignore non-uniform scaling (`flatEffectMaterial`), so stretching a
-  pooled bolt, tracer, ring or decal no longer flips the `NONUNIFORMSCALING` variant.
+  pooled bolt, tracer, ring or decal no longer flips the `NONUNIFORMSCALING` variant; telegraph fills/lines and status
+  marks set `ignoreNonUniformScaling` themselves (their materials do not pass `flatEffectMaterial`).
+- **Warm only against the final lighting.** A variant includes the environment (`REFLECTION`, spherical harmonics:
+  an async HDR load, `visuals/skyLight.ts`) and each material's light limit, so the compile jobs wait for
+  `whenLightingFinal(scene)` (environment ready, 5 s cap; headless resolves at once). `warmShaders` used to run in
+  the middle of the `Game` constructor: every pooled variant it compiled had 4 lights and no environment, no draw used
+  it, and each pool still compiled on first use. `enemies.prebuild` stays synchronous (pools exist right away).
+- **Light limits (`visuals/lightLimits.ts`).** Babylon's glTF loader raises `maxSimultaneousLights` of *every* scene
+  material to the scene's light count (14 in an arena) after each `.glb` load. Prop loads finish during and after the
+  arena build, so each one turned every compiled shader stale (a whole-scene recompile wave, mid-fight for a late
+  load), the result depended on load timing (on the base commit the reactor and viewmodel took explosion light but
+  the floor and walls did not), and 13-14 lights exceed SwiftShader's 14 vertex uniform blocks (the "uniform block
+  count exceeds" compile errors). Glb loads go through `loadContainerKeepingLights` (restores the limits of existing
+  materials in the same microtask chain), and `raiseLightLimits(scene)` lets every lit material take the scene's
+  lights up to `PORTABLE_MAX_LIGHTS` (12) once, at a known time: in the arena right before the warm-up compiles, in
+  the HQ after its build. Trade-off: large lit surfaces (floor, walls) run up to 12 light loops instead of 8 and now
+  pick up explosion flashes; SwiftShader frame times did not change (`early` p50 18.0 -> 17.3 ms), real-GPU cost is
+  unmeasured.
+- **Never swap a material onto a mesh mid-run** without warming the swapped-in variant through the draw path.
+  `material.forceCompilationAsync(mesh)` prepares defines on a fresh temporary sub-mesh, which did not match what a draw
+  prepares after a swap (`VERTEX_PULLING_USE_INDEX_BUFFER` differed), so the variant still compiled on first use. Use
+  `warmMaterialSwaps(mesh, mats)` (assigns each material and runs the mesh's own `isReady(true)`), as status marks
+  (`EnemyManager.warmMarks`) and ordnance rounds (`Ordnance.warm`, on a pooled round, not the template) do; or avoid
+  the swap, as the viewmodel heat LEDs do (`weapons/leds.ts`: off / on / hot meshes toggled by `isVisible`).
 - Never enable or disable a light mid-run: it changes every lit mesh's light list, and every lit material compiles a
   new variant at once. The sealed south gate keeps its light enabled at intensity 0 (`visuals/atmosphere.ts`
-  `setGateOpen`). Since 8-light materials take the first eight enabled lights, the sealed gate's light now holds its
-  slot from the start, as it already did once the gate opened.
+  `setGateOpen`). Since lit materials take the first enabled lights up to their limit, the sealed gate's light now
+  holds its slot from the start, as it already did once the gate opened.
 - Never set `visibility` on an `InstancedMesh` (no effect, and Babylon logs a warning each time). Any per-frame Babylon
   warning is a leak: `Logger` prepends every message to one cache string (`Logger._LogCache`).
 
@@ -96,6 +119,11 @@ decision: [ADR 0003](../decisions/0003-frame-pacing-adaptive-quality.md).
   `tests/hud-store.test.ts`.
 - Benchmarks: `scripts/bench-perf.cjs` (browser scenarios early / late / extreme / loot / extended, optional CPU
   profile with `BENCH_PROFILE=1`, new shader variants with `BENCH_EFFECTS=<prefix>`), `scripts/bench-coop.mjs`.
+- Shader variants first compiled mid-fight (`BENCH_EFFECTS`), before -> after the warm-up timing, light-limit and
+  material-swap fixes (2026-11): early 2 -> 0 (heat LEDs), loot 2 -> 1 (telegraph fill, burn mark), late 10 -> 4,
+  extreme 6 -> 2, and 1275 -> 0 console errors over the four scenarios (the 13-light SwiftShader compile failures).
+  Every remaining one is a loot template for an item base first dropped mid-fight (below), plus one unused default
+  material in `late`.
 
 ## Not done yet
 

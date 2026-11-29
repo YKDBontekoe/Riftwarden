@@ -1,4 +1,5 @@
 import { elementEnergy } from '@riftwarden/rules/combat/elements';
+import { heatLeds, type LedSegment } from './leds';
 import { type Material } from '@babylonjs/core/Materials/material';
 import { type PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
@@ -44,8 +45,8 @@ export interface WeaponRig {
   fins: { node: TransformNode; max: number }[];
   /** Capacitors / rings that slide forward and glow with charge. */
   charge: { node: TransformNode; travel: number; z0: number }[];
-  /** Heat indicator LEDs (lit progressively) and their materials. */
-  leds: Mesh[];
+  /** Heat indicator LEDs (lit progressively; `setLed`) and their materials. */
+  leds: LedSegment[];
   ledOn: PBRMaterial;
   ledHot: PBRMaterial;
   ledOff: PBRMaterial;
@@ -119,7 +120,7 @@ export class Assembler {
     b.parts.push(v);
   }
 
-  /** A separate (unmerged) mesh, e.g. LEDs that swap material. */
+  /** A separate (unmerged) mesh, e.g. the heat LEDs that toggle visibility. */
   single(vd: VertexData, mat: Material, parent: TransformNode, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0]): Mesh {
     const mesh = new Mesh(`${this.opts.name ?? 'wpn'}_part`, this.scene);
     copyVd(vd).applyToMesh(mesh);
@@ -895,11 +896,9 @@ export function buildWeaponModel(scene: Scene, build: WeaponBuild, installed: (I
   moduleHardware(c, mounts, front, installed);
   // Epic and above: machined accent inlays along the shell.
   if (rarityIndex >= 3) for (const s of [-1, 1]) a.add(boxData(0.0025, 0.0025, 0.12, 0.0006), M.trim(build.finish), root, [s * (mounts.flank.x + 0.006), mounts.top.y - 0.012, mounts.top.z0 - 0.05]);
-  // Heat LEDs: 5 segments on the top-rear status window.
-  const leds: Mesh[] = [];
-  for (let i = 0; i < 5; i++) {
-    leds.push(a.single(boxData(0.015, 0.003, 0.006, 0.0008), ledOff, root, [0, mounts.status.y, mounts.status.z - 0.018 + i * 0.009]));
-  }
+  // Heat LEDs: 5 segments on the top-rear status window (leds.ts: why they toggle visibility, not material).
+  const ledBox = boxData(0.015, 0.003, 0.006, 0.0008);
+  const leds = heatLeds((mat, i) => a.single(ledBox, mat, root, [0, mounts.status.y, mounts.status.z - 0.018 + i * 0.009]), { off: ledOff, on: ledOn, hot: ledHot }, !!opts.pickup);
   a.finalize();
 
   const meshes = a.meshes;
