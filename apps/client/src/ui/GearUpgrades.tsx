@@ -6,7 +6,6 @@ import { suggestEquips } from '@riftwarden/rules/progression/gearSuggest';
 import { getSlot } from '@riftwarden/rules/progression/items';
 import type { SaveData } from '@riftwarden/rules/progression/save';
 import { treeModifiers } from '@riftwarden/rules/progression/skilltree';
-import { sfx } from '@riftwarden/game/audio/Sfx';
 
 export function GearUpgrades({ flow, save, uids }: { flow: Flow; save: SaveData; uids: readonly string[] }) {
   const [done, setDone] = useState<string | null>(null);
@@ -30,7 +29,6 @@ export function GearUpgrades({ flow, save, uids }: { flow: Flow; save: SaveData;
         onClick={() => {
           let n = 0;
           for (const g of list) if (flow.profile.op('equipFromStorage', [g.uid, g.slot]).ok) n++;
-          sfx.play(n ? 'chargeReady' : 'buildDeny');
           setDone(n ? `${n} upgrade${n === 1 ? '' : 's'} equipped. Swapped-out gear went to storage.` : 'Could not equip (storage full?).');
         }}
       >

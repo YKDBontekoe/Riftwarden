@@ -7,7 +7,6 @@ import { ruleOf } from '@riftwarden/rules/progression/seasons';
 export { pinnacleBlocker } from '@riftwarden/rules/progression/spikes';
 import { breakthroughShards, breakthroughTitle, CODEX } from '@riftwarden/rules/progression/spikes';
 import type { SaveData } from '@riftwarden/rules/progression/save';
-import { sfx } from '@riftwarden/game/audio/Sfx';
 import type { Profile } from '@riftwarden/game/progression/Profile';
 import { hudStore, uiEvents } from '@riftwarden/game/ui/store';
 
@@ -38,7 +37,6 @@ export function watchUnlocks(profile: Profile): void {
     }
     if (codex.length) pushToast(codex.map((c) => ({ id: c.id, label: `Codex: ${c.name}`, blurb: c.shards ? `First find · +${c.shards} rift shards` : 'First find recorded in the codex', at: at0 })));
     if (!opened.length || unlockAllActive()) return;
-    sfx.play('chargeReady');
     queueCard(next.id, opened);
   });
 }

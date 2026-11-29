@@ -3,7 +3,6 @@ import { Ray } from '@babylonjs/core/Culling/ray.core';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { type Scene } from '@babylonjs/core/scene';
-import { sfx } from '../audio/Sfx';
 import type { CombatStats } from '@riftwarden/rules/combat/stats';
 import type { Input } from '../core/Input';
 import type { Wallet } from '@riftwarden/rules/core/tactical';
@@ -117,7 +116,6 @@ export class TowerControl {
     h.fx.debrisBurst(t.head, 6, 4, 0.8);
     h.turrets.remove(t);
     h.bumpStats();
-    sfx.play('recycle');
     this.forget(t);
   }
 
@@ -134,7 +132,6 @@ export class TowerControl {
     const c = h.construction;
     const cost = configCost(h.buildConfig, h.stats.buildCostMult);
     if (!c.valid || !h.wallet.spend(cost)) {
-      sfx.play('buildDeny');
       return null;
     }
     const built = h.turrets.add(c.point, h.player.yaw, h.turretCtx, h.buildConfig);
@@ -147,7 +144,6 @@ export class TowerControl {
 
   fail(text: string): { ok: false; reason: string } {
     this.h.note(text, 3);
-    sfx.play('buildDeny');
     return { ok: false, reason: text };
   }
 
@@ -176,7 +172,6 @@ export class TowerControl {
     h.bumpStats();
     h.fx.burst('build', t.head, 24);
     h.fx.ring(new Vector3(t.pos.x, t.pos.y + 0.1, t.pos.z), 3, 0.4, new Color3(0.4, 1.8, 2.2), true);
-    sfx.play('equip', { pitch: 1.1 });
     h.note(`${t.name} refit${what === 'level' ? ` · level ${plan.level}` : ''}${plan.cost ? ` · -${plan.cost} cores` : ''}`, 3);
     h.changed();
     return { ok: true, cost: plan.cost };
@@ -209,7 +204,6 @@ export class TowerControl {
         const nxt = this.nextPart(h.buildConfig, slot);
         const r = nxt ? this.setBuildConfig(slot, nxt) : { ok: false as const, reason: 'No other compatible blueprint owned' };
         h.note(r.ok ? `Build template: ${partDef(slot, nxt!)?.name} · ${configCost(h.buildConfig, h.stats.buildCostMult)} cores` : r.reason, 2.5);
-        sfx.play(r.ok ? 'ui' : 'buildDeny');
       }
       return;
     }

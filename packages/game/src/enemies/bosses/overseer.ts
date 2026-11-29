@@ -1,12 +1,10 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { music } from '../../audio/Music';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { sfx } from '../../audio/Sfx';
-import { speedFactor } from '@riftwarden/rules/combat/status';
 import { BOSSES, bossPhase, bossScaling } from '@riftwarden/rules/survival/bosses';
 import { buildOverseer, buildPylon, type OverseerRig, type PylonRig } from '../../visuals/bossModels';
 import type { Behavior, Enemy, EnemyContext, EnemyManager } from '../EnemyManager';
 import { turnTowards } from '../EnemyManager';
+import { speedFactor } from '@riftwarden/rules/combat/status';
 
 type AttackKind = 'orbs' | 'summon' | 'lances' | 'sweep' | 'relocate' | 'discharge' | 'redeploy';
 
@@ -119,7 +117,6 @@ export const overseerBehavior: Behavior = {
       a.summons = 0;
       cancel(a, ctx);
       ctx.alert(`OVERSEER CORE · PHASE ${a.phase} · ${PHASE_NAMES[a.phase]}`, 'red');
-      sfx.play('bossRoar', { pitch: 1.3, volume: 1 });
       if (a.phase === 3) {
         // Overload: the emitters burn out, the core is briefly exposed.
         for (const p of livePylons(a)) m.kill(p, ctx.effects, ctx, true);
@@ -145,7 +142,6 @@ export const overseerBehavior: Behavior = {
       a.exposedT = OVERSEER.exposed;
       a.cd.redeploy = OVERSEER.exposed + 0.5;
       ctx.alert('EMITTERS DOWN · CORE EXPOSED', 'blue');
-      sfx.play('shieldHit', { pitch: 0.5, volume: 1 });
     }
     if (a.entered && !a.atk && a.gcd <= 0) choose(e, a, ctx, sc);
     if (a.atk) run(e, a, adt, hdt, ctx, m, sc);
@@ -171,8 +167,6 @@ export const overseerBehavior: Behavior = {
     for (const p of livePylons(a)) m.despawn(p, ctx.effects);
     a.pylons = [];
     ctx.alert('OVERSEER CORE · CONTAINMENT LOST', 'white');
-    sfx.play('bossRoar', { volume: 1, pitch: 0.5 });
-    music.sting('bossDown');
     return 3.2;
   },
   dying(e, dt, t, ctx) {
@@ -186,7 +180,6 @@ export const overseerBehavior: Behavior = {
     if (Math.floor(t / 0.25) !== Math.floor((t - dt) / 0.25) && t < 2.9) {
       const p = e.center(new Vector3()).addInPlaceFromFloats((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 4);
       ctx.effects.explode(p, { scale: 0.9 + Math.random() * 0.5, debris: 4, style: 'plasma' });
-      sfx.play('explosion', { volume: ctx.panFor(p).volume * 0.8, pitch: 1.1 + Math.random() * 0.3, pan: ctx.panFor(p).pan });
     }
     if (t >= 3 && t - dt < 3) {
       const c = e.center(new Vector3());
@@ -194,7 +187,6 @@ export const overseerBehavior: Behavior = {
       ctx.effects.explode(c, { scale: 4, debris: 16, color: new Color3(1.8, 0.6, 3.6), style: 'heavy' });
       ctx.effects.ring(new Vector3(c.x, 0.2, c.z), 15, 0.7, new Color3(1.6, 0.5, 3.4), true);
       ctx.effects.flashLight(c, 16, 1.1, new Color3(0.7, 0.4, 1.2));
-      sfx.play('explosion', { volume: 1, pitch: 0.5 });
     }
   },
   release(e) {
@@ -267,8 +259,6 @@ function choose(e: Enemy, a: OverseerAI, ctx: EnemyContext, sc: ReturnType<typeo
   if (a.phase === 3 && a.cd.discharge <= 0) {
     start(a, 'discharge', OVERSEER.dischargeCharge);
     ctx.alert('OVERLOAD DISCHARGE · TAKE COVER BEHIND GEOMETRY', 'red');
-    sfx.play('alarm', { volume: 0.9 });
-    sfx.play('charge', { pitch: 0.3, volume: 1 });
     a.cd.discharge = 17 * cad;
     return;
   }
@@ -303,7 +293,6 @@ function choose(e: Enemy, a: OverseerAI, ctx: EnemyContext, sc: ReturnType<typeo
       k.markers.push(ctx.tele.marker(p, OVERSEER.sweepRadius, OVERSEER.sweepCharge + (i / (n - 1)) * OVERSEER.sweepTime, 'red'));
     }
     ctx.alert('PRISM SWEEP · CORE OPEN · DOUBLE DAMAGE', 'blue');
-    sfx.play('charge', { pitch: 0.8, volume: 0.9 });
     a.cd.sweep = 15 * cad;
     return;
   }
@@ -322,7 +311,6 @@ function choose(e: Enemy, a: OverseerAI, ctx: EnemyContext, sc: ReturnType<typeo
       k.points.push(p);
       k.markers.push(ctx.tele.marker(p, OVERSEER.lanceRadius, k.dur, 'violet'));
     }
-    sfx.play('charge', { pitch: 1.8, volume: 0.6 });
     a.cd.lances = 9 * cad;
     return;
   }
@@ -338,7 +326,6 @@ function choose(e: Enemy, a: OverseerAI, ctx: EnemyContext, sc: ReturnType<typeo
       arm.muzzle.computeWorldMatrix(true);
       k.lines.push(ctx.tele.line(arm.muzzle.getAbsolutePosition(), pl.eye, k.dur + 0.6, 'violet', 0.035));
     }
-    sfx.play('charge', { pitch: 2.2, volume: 0.5 });
     a.cd.orbs = 4.5 * cad;
   }
 }
@@ -365,7 +352,6 @@ function run(e: Enemy, a: OverseerAI, adt: number, hdt: number, ctx: EnemyContex
         a.deployed = a.pylons.length > 0;
         if (!a.deployed) a.cd.redeploy = 5;
         ctx.effects.ring(e.center(new Vector3()), 8, 0.5, new Color3(1.6, 0.5, 3.4), false);
-        sfx.play('tacticalOn', { pitch: 0.7, volume: 0.8 });
         a.atk = null;
         a.gcd = 1.5;
       }
@@ -385,7 +371,6 @@ function run(e: Enemy, a: OverseerAI, adt: number, hdt: number, ctx: EnemyContex
         const to = pl.eye.add(new Vector3((Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 1.2));
         ctx.ordnance.orb(from, to, 21, e.dmg(16), e.id);
         k.fired++;
-        sfx.play('enemyShot', { pitch: 0.7, volume: 0.6 });
       }
       if (k.t >= 0.9 + per * 2 * 0.14) {
         for (const l of k.lines) ctx.tele.cancel(l);
@@ -415,8 +400,6 @@ function run(e: Enemy, a: OverseerAI, adt: number, hdt: number, ctx: EnemyContex
           ctx.effects.ring(new Vector3(p.x, p.y + 0.1, p.z), OVERSEER.lanceRadius * 1.2, 0.35, new Color3(1.6, 0.5, 3.4), true);
           ctx.hostileBlast(p, OVERSEER.lanceRadius, { player: e.dmg(24), disable: 5, color: 'violet' });
         }
-        sfx.play('arc', { volume: 1, pitch: 0.5 });
-        sfx.thunder(0.05);
         a.atk = null;
         a.gcd = 1;
       }
@@ -468,7 +451,6 @@ function run(e: Enemy, a: OverseerAI, adt: number, hdt: number, ctx: EnemyContex
         ctx.effects.ring(new Vector3(c.x, 0.2, c.z), 30, 0.6, new Color3(1.8, 0.6, 3.6), true);
         ctx.effects.flashLight(c, 14, 0.5, new Color3(0.8, 0.5, 1.4));
         ctx.effects.onShake?.(pl.position, 0.6);
-        sfx.play('explosion', { volume: 1, pitch: 0.7 });
         if (pl.alive && ctx.los(c, pl.eye)) {
           ctx.tele.line(c, pl.eye, 0.2, 'violet', 0.15);
           ctx.hurtPlayer(e.dmg(44), c);

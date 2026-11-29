@@ -1,6 +1,5 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { sfx } from '../audio/Sfx';
 import type { Enemy } from '../enemies/EnemyManager';
 import { DAMAGE_PACE } from '@riftwarden/rules/combat/heat';
 import { RunBuild, UP, upgradeDef } from '@riftwarden/rules/roguelite/upgrades';
@@ -420,7 +419,6 @@ export class Director {
         emit('freeze');
         this.g.fx.burst('frost', e.center(TMP), 18, undefined, 1.3);
         this.g.fx.ring(e.center(TMP), 2.4, 0.3, COLOR.cryo, false);
-        sfx.play('shieldHit', { pitch: 1.6, volume: 0.5 });
       } else if (c === 'chill' && !e.markKind) emit('chill');
     }
   }
@@ -438,14 +436,12 @@ export class Director {
       this.g.fx.burst('sparks', center, 14, undefined, 0.9);
       this.g.fx.ring(center, radius * 1.1, 0.4, new Color3(2.2, 2.8, 3.4), false);
       this.g.fx.flashLight(center, 4, 0.25, new Color3(0.8, 1.2, 1.4));
-      sfx.play('shieldHit', { pitch: 0.55, volume: 0.9 });
     } else if (kind === 'overload') {
       this.explosionFx(center, radius, 'thermal');
     } else {
       this.g.fx.burst('zap', center, 24, undefined, 1.4);
       this.g.fx.ring(center, radius, 0.3, COLOR.electric, false);
       this.g.fx.flashLight(center, 4, 0.2, new Color3(0.4, 0.8, 1.6));
-      sfx.play('arc', { volume: 0.9, pitch: 0.7 });
       if (chainBonus > 0 && e.alive) this.chainLightning({ from: center, first: null, skip: [e], count: chainBonus, amount: damage * 0.8, falloff: 0.8, source: src, chain });
     }
   }
@@ -516,7 +512,6 @@ export class Director {
     if (this.arcs++ >= ARCS_PER_FRAME) return;
     this.g.wfx.arc(a, b);
     this.g.fx.burst('zap', b, 5);
-    if (this.arcs <= 3) sfx.play('arc', { volume: 0.55, pan: this.g.panFor(b).pan });
   }
 
   /** Presentation of a blast. Heavy particle explosions are budgeted per frame; light ones are not. */
@@ -538,7 +533,6 @@ export class Director {
       fx.burst('frost', center, heavy ? 22 : 6, undefined, 1.4);
       fx.ring(center, radius * 1.3, 0.35, COLOR.cryo, false);
     }
-    if (heavy) sfx.play('explosion', { volume: 0.6, pitch: element === 'thermal' ? 1 : 1.5, pan: this.g.panFor(center).pan });
   }
 
   // ------------------------------------------------------------------ towers
@@ -553,12 +547,10 @@ export class Director {
     const from = muzzle.getAbsolutePosition().clone();
     const crit = this.g.stats.critMultiplier;
     this.bus.emit({ type: 'towerAttack', chain, source: src, towerId: t.id, archetype: st.archetype, point: { x: from.x, y: from.y, z: from.z } });
-    const a = this.g.panFor(from);
 
     if (st.archetype === 'cryo') {
       this.g.fx.ring(new Vector3(t.pos.x, t.pos.y + 0.1, t.pos.z), st.range * 0.55, 0.45, new Color3(1.2, 2, 2.6), true);
       if (t.empowered) this.g.fx.ring(new Vector3(t.pos.x, t.pos.y + 0.12, t.pos.z), st.range * 0.9, 0.5, new Color3(2.2, 3, 3.4), true);
-      sfx.play('tacticalOn', { volume: a.volume * 0.25, pan: a.pan, pitch: 1.8 });
       const r2 = st.range * st.range;
       this.list.length = 0;
       for (const e of this.g.enemies.active) this.list.push(e);
@@ -577,7 +569,6 @@ export class Director {
     if (st.archetype === 'support') {
       // Field pulse (presentation; the boost itself is applied through towerInput / exposure).
       this.g.fx.ring(new Vector3(t.pos.x, t.pos.y + 0.12, t.pos.z), st.range, 0.9, new Color3(0.4, 2.2, 1.4), true);
-      sfx.play('worldBeep', { volume: a.volume * 0.15, pan: a.pan, pitch: 0.7 });
       if (this.build.count('t_overload')) {
         for (const e of this.enemiesNear(t.pos, st.range)) {
           if (Math.random() > UP.overload.chance) continue;
@@ -609,7 +600,6 @@ export class Director {
     if (st.archetype === 'arc') {
       const dmg = st.damage * mult;
       this.arcFx(from, to);
-      sfx.play('arc', { volume: a.volume * 0.6, pan: a.pan, pitch: 1.1 });
       const apply = towerApply(st, dmg);
       const isCrit = Math.random() < st.critChance;
       this.chainLightning({ from, first: target, count: 1 + st.chain, amount: isCrit ? dmg * crit : dmg, falloff: st.chainFalloff, source: src, chain, shock: true, apply, crit: isCrit });
@@ -634,7 +624,6 @@ export class Director {
         if (this.g.los(t.head, c.e.center(TMP))) picks.push(c.e);
       }
     }
-    sfx.play('turretShot', { volume: a.volume * 0.7, pan: a.pan });
     this.g.fx.burst('impact', from, 3);
     const dmg = st.damage * mult;
     for (const e of picks) {
@@ -683,8 +672,6 @@ export class Director {
         this.g.fx.tracer(m.from, top, 2, 0.06, m.dur * 0.55);
         this.g.fx.tracer(top, m.aim, 2, 0.06, m.dur);
         this.g.fx.burst('smoke', m.from, 2, undefined, 0.6);
-        const a = this.g.panFor(m.from);
-        sfx.play('mortar', { volume: a.volume * 0.45, pan: a.pan, pitch: 1.5 });
       }
       m.t += dt;
       if (m.t < m.dur) continue;
@@ -692,8 +679,6 @@ export class Director {
       const alive = m.target.alive && m.target.gen === m.gen;
       const p = alive ? m.target.center(new Vector3()) : m.aim;
       this.g.fx.explode(p, { scale: 0.5, debris: 2, color: new Color3(3, 1.4, 0.4) });
-      const a = this.g.panFor(p);
-      sfx.play('explosion', { volume: a.volume * 0.4, pitch: 1.5, pan: a.pan });
       if (alive) this.deal({ target: m.target, amount: m.dmg, base: m.dmg, crit: m.crit, element: m.element, source: m.src, chain: m.chain, point: p, apply: m.apply, family: 'missile' });
       this.blast(p, m.splash, m.dmg * 0.6, m.element, m.src, m.chain, { falloff: 0.35, noReact: true, exclude: alive ? m.target : null, family: 'splash' });
     }
@@ -844,7 +829,6 @@ export function effectsFor(d: Director, id: string, n: number): Effect<GameEvent
         g.fx.ring(c, UP.shockdash.radius, 0.35, COLOR.electric, true);
         g.fx.ring(c, UP.shockdash.radius * 0.6, 0.25, new Color3(1.5, 2.5, 4), false);
         g.fx.burst('zap', c, 30, undefined, 1.6);
-        sfx.play('arc', { volume: 0.9, pitch: 0.6 });
       } })];
     case 'x_rush':
       return [eff({ on: 'earlyStart', run: (ev) => {
@@ -883,7 +867,6 @@ export function effectsFor(d: Director, id: string, n: number): Effect<GameEvent
         if (fired) {
           d.discharges++;
           g.fx.ring(g.player.position.add(new Vector3(0, 0.1, 0)), UP.network.radius * 0.5, 0.5, COLOR.electric, true);
-          sfx.play('arc', { volume: 0.8, pitch: 0.5 });
         }
       } })];
     case 'l_conductor':
@@ -917,7 +900,6 @@ export function effectsFor(d: Director, id: string, n: number): Effect<GameEvent
           d.deal({ target: e, amount: d.weaponBase() * UP.grid.dmg, base: d.weaponBase() * UP.grid.dmg, element: 'electric', source: src(), chain: ch, point: c, apply: { shock: true } });
         }
         g.fx.ring(g.player.position.add(new Vector3(0, 0.1, 0)), 6, 0.4, COLOR.electric, true);
-        sfx.play('arc', { volume: 1, pitch: 0.45 });
       } })];
     // ---------------------------------------------------------------- M7
     case 'w_vent':
@@ -948,7 +930,6 @@ export function effectsFor(d: Director, id: string, n: number): Effect<GameEvent
         for (const e of d.enemiesNear(c, UP.singularity.radius)) d.inflict(e, { chill: UP.singularity.chill }, src(), ch, e.center(new Vector3()));
         g.fx.ring(c, UP.singularity.radius, UP.singularity.delay, new Color3(1.4, 0.6, 3.2), true);
         g.fx.burst('zap', c, 24, undefined, 1.5);
-        sfx.play('charge', { pitch: 0.5, volume: 0.9 });
         d.later(UP.singularity.delay, () => {
           d.blast(c, UP.singularity.radius, d.weaponBase() * UP.singularity.dmg, 'cryo', src(), ch, { falloff: 0.25 });
           d.explosionFx(c, UP.singularity.radius, 'cryo');

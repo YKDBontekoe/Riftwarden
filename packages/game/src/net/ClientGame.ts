@@ -18,7 +18,6 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { trackSeeker } from '../fx/WeaponFx';
 import { sfx } from '../audio/Sfx';
-import type { SfxName } from '../audio/Sfx';
 import { type ArenaConfig, Game } from '../core/Game';
 import type { Input } from '../core/Input';
 import type { Settings } from '../core/settings';
@@ -278,7 +277,6 @@ export class ClientGame extends Game {
     return this.link.act(a).then((r) => {
       if (!r.ok && onFail) {
         this.towerNote = { text: r.reason ?? 'Refused', t: 3 };
-        sfx.play('buildDeny');
         this.netStats.rejected++;
       }
       return r.ok;
@@ -332,11 +330,10 @@ export class ClientGame extends Game {
     const c = this.construction;
     const cost = configCost(this.buildConfig, this.stats.buildCostMult);
     if (!c.valid || this.wallet.cores < cost) {
-      sfx.play('buildDeny');
       return;
     }
     const p = c.point;
-    void this.request({ a: 'place', cfg: { ...this.buildConfig }, p: [p.x, p.y, p.z], yaw: this.player.yaw }).then((ok) => ok && sfx.play('build'));
+    void this.request({ a: 'place', cfg: { ...this.buildConfig }, p: [p.x, p.y, p.z], yaw: this.player.yaw });
     if (!this.tactical.active) this.setBuildMode(false);
   }
 
@@ -348,7 +345,6 @@ export class ClientGame extends Game {
     if (sid === null) return { ok: false, reason: 'Tower no longer exists' };
     void this.request({ a: 'modify', tower: sid, what, part: id }).then((ok) => {
       if (ok) {
-        sfx.play('equip', { pitch: 1.1 });
         this.towerNote = { text: `${t.name} refit requested`, t: 2 };
       }
     });
@@ -366,7 +362,6 @@ export class ClientGame extends Game {
     if (sid < 0 || !this.loot.landed(p) || !this.player.alive) return false;
     void this.request({ a: 'collect', pickup: sid }).then((ok) => {
       if (!ok) return;
-      sfx.play('pickup', { pitch: 1.1 });
     });
     return true;
   }
@@ -396,7 +391,7 @@ export class ClientGame extends Game {
   }
 
   protected override nodeStation(station: string, opt: string): void {
-    void this.request({ a: 'station', station, opt }).then((ok) => ok && sfx.play('equip', { pitch: 1.2 }));
+    void this.request({ a: 'station', station, opt });
   }
 
   protected override nodeOpenMap(): void {
@@ -450,20 +445,19 @@ export class ClientGame extends Game {
 
   override equip(uid: string, slot?: SlotId): boolean {
     if (!this.equipAllowed) {
-      sfx.play('buildDeny');
       return false;
     }
-    void this.request({ a: 'equip', uid, slot }).then((ok) => ok && sfx.play('equip'));
+    void this.request({ a: 'equip', uid, slot });
     return true;
   }
 
   override unequip(slot: SlotId): boolean {
-    void this.request({ a: 'unequip', slot }).then((ok) => ok && sfx.play('ui'));
+    void this.request({ a: 'unequip', slot });
     return true;
   }
 
   override discard(uid: string): boolean {
-    void this.request({ a: 'discard', uid }).then((ok) => ok && sfx.play('recycle'));
+    void this.request({ a: 'discard', uid });
     return true;
   }
 
@@ -494,7 +488,6 @@ export class ClientGame extends Game {
 
   override async closePanel(): Promise<void> {
     if (this.screen === 'upgrade') {
-      sfx.play('ui');
       this.setScreen('paused');
       await this.resume();
       return;
@@ -563,12 +556,7 @@ export class ClientGame extends Game {
     // Replicated world.
     this.applyTracks();
     this.hostileT += hdt;
-    sfx.suppress++;
-    try {
-      this.enemies.update(hdt, this.puppet, dt);
-    } finally {
-      sfx.suppress--;
-    }
+    this.enemies.update(hdt, this.puppet, dt);
     this.applyTracks(true);
     this.ordnance.update(hdt, this.ordCtx, this.hostileT);
     this.tele.update(hdt);
@@ -700,7 +688,6 @@ export class ClientGame extends Game {
     this.tactical.active = !!tac[1];
     this.tactical.hostileScale = tac[2];
     if (this.tactical.active !== wasTac) {
-      sfx.play(this.tactical.active ? 'tacticalOn' : 'tacticalOff');
       sfx.setTactical(this.tactical.active);
     }
     this.hostileT = Math.max(this.hostileT, (s.ht as number) - INTERP_DELAY);
@@ -893,15 +880,9 @@ export class ClientGame extends Game {
         if (isWfxCall(m)) replay(this.wfx, m, dec(ev[2]) as unknown[]);
         return;
       }
-      case 's': {
-        const o = ev[2] ?? {};
-        const pos = ev[3];
-        if (pos) {
-          const a = this.panFor(vec(pos));
-          sfx.play(ev[1] as SfxName, { ...o, volume: (o.volume ?? 1) * a.volume, pan: a.pan });
-        } else sfx.play(ev[1] as SfxName, o);
+      case 's':
+        // Sound events are still on the wire (protocol compatibility) but the game has no sound effects.
         return;
-      }
       case 'u': {
         const payload = dec(ev[2]);
         // Personal kill confirmations keep the local (client-predicted) drone's dash topped up, as in single player.
@@ -933,7 +914,6 @@ export class ClientGame extends Game {
         const args = dec(ev[3]) as unknown[];
         if (isOrdnanceCall(op) && replay(this.ordnance, op, args)) {
           this.ordMap.set(ev[2], this.ordnance.lastId);
-          if (op === 'lob') sfx.play('enemyShot', { pitch: 0.6, ...this.panFor(args[0] as Vector3) });
         }
         return;
       }
@@ -1048,7 +1028,6 @@ export class ClientGame extends Game {
           this.setScreen('upgrade');
           this.input.releaseLock();
         }
-        sfx.play('bank', { pitch: 1.4, volume: 0.6 });
         return;
       }
       case 'vote':
@@ -1065,7 +1044,6 @@ export class ClientGame extends Game {
         return;
       case 'bank': {
         const [, wave, ok, salvage, credits, components, items] = ev;
-        sfx.play('bank');
         uiEvents.emit('banner', ok ? { title: 'CHECKPOINT SECURED', sub: `Wave ${wave} · ${salvage} salvage · ${credits} cr · ${components} comp${items ? ` · ${items} item${items === 1 ? '' : 's'}` : ''} banked to your HQ`, tone: 'cyan' } : { title: 'CHECKPOINT · NOT BANKED', sub: 'The server could not commit this checkpoint', tone: 'red' });
         this.inventoryVersion++;
         return;
@@ -1095,7 +1073,6 @@ export class ClientGame extends Game {
         this.setScreen('defeat');
         this.setBuildMode(false);
         this.fx.explode(new Vector3(0, 4, 0), { scale: 4, color: new Color3(0.6, 1.6, 2.2), debris: 30 });
-        sfx.play('explosion', { volume: 1, pitch: 0.5 });
         hudStore.set({ stats: this.runStats });
         return;
       case 'left':
@@ -1137,15 +1114,12 @@ export class ClientGame extends Game {
     const to = vec(ev[3]);
     r.rig.muzzle.computeWorldMatrix(true);
     const from = r.rig.muzzle.getAbsolutePosition().clone();
-    const a = this.panFor(from);
     if (family === 'launcher') {
-      rocketFx(this.wfx, this.fx, from, { point: to, normal: null, target: 'surface', enemyId: null }, LAUNCHER.boltSpeed, { splash: LAUNCHER.splash, cluster: false, element: 'thermal', color: REMOTE_ROCKET }, (at) => this.panFor(at));
-      sfx.play('rocketLaunch', { volume: a.volume * 0.5, pan: a.pan });
+      rocketFx(this.wfx, this.fx, from, { point: to, normal: null, target: 'surface', enemyId: null }, LAUNCHER.boltSpeed, { splash: LAUNCHER.splash, cluster: false, element: 'thermal', color: REMOTE_ROCKET });
       return;
     }
     if (family === 'flamer') {
       flameFx(this.fx, from, to, 'thermal');
-      if (Math.random() < 0.5) sfx.play('flame', { volume: a.volume * 0.4, pan: a.pan });
       return;
     }
     if (family === 'plasma') this.wfx.bolt(from, to, 140, 0.3, null);
@@ -1155,7 +1129,6 @@ export class ClientGame extends Game {
     }
     else if (family === 'rail') this.wfx.rail(from, to, 1);
     else this.fx.tracer(from, to, 1, 0.06, 0.06);
-    sfx.play(family === 'rail' ? 'railFire' : family === 'swarm' ? 'swarmLaunch' : 'shoot', { volume: a.volume * 0.5, pan: a.pan, pitch: family === 'beam' ? 0.7 : 1 });
   }
 
   // ------------------------------------------------------------------ HUD

@@ -1,7 +1,6 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { type TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { sfx } from '../audio/Sfx';
 import type { Effects } from '../fx/Effects';
 import type { WalkerRig } from '../visuals/models';
 import { bit, LIMB_IDS, type LimbId, limbDamage, limbForHit } from '@riftwarden/rules/enemies/limbs';
@@ -60,7 +59,6 @@ export function detachLimb(e: LimbBody, l: LimbId, fx: Effects): void {
   fx.burst('oil', at, 16, undefined, 1.2);
   fx.debrisBurst(at, 4, 5, 0.7);
   fx.flashLight(at, 2.4, 0.16, SOCKET_FLASH);
-  sfx.play('shieldHit', { pitch: l === 'head' ? 0.75 : 0.55, volume: 0.9 });
 }
 
 /** Re-attach every part (pooled enemies are reused). */

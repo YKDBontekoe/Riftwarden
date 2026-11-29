@@ -1,6 +1,5 @@
 import { lockedSlots } from '@riftwarden/rules/progression/unlocks';
 import { useMemo } from 'react';
-import { sfx } from '@riftwarden/game/audio/Sfx';
 import type { Flow } from '../../core/Flow';
 import { STORAGE_EXPANSION, storageExpansionCost } from '@riftwarden/rules/loot/economy';
 import { SLOTS } from '@riftwarden/rules/progression/items';
@@ -29,8 +28,7 @@ export function StoragePanel({ flow }: { flow: Flow }) {
   const over = used > save.storage.capacity;
   const cost = storageExpansionCost(save.storage.expansions);
   const act = (op: string, args: unknown[]) => {
-    const ok = flow.profile.op(op, args).ok;
-    sfx.play(ok ? 'equip' : 'buildDeny');
+    flow.profile.op(op, args);
   };
   const tx = useTx(flow, 'salvage');
   const toggleLock = (e: InvEntry) => void tx.run('lock', 'setItemLock', [e.item.uid, !e.item.locked], () => (e.item.locked ? 'Unlocked' : 'Locked: protected from selling and dismantling'));

@@ -9,7 +9,6 @@ import { InstallApp } from '../touch/MobileUi';
 import { AccountPanel } from '../account/AccountPanel';
 import { RETICLE_COLORS, changedBindings, fixedKeyNote, rebind, keyLabel, ACTIONS, DEFAULT_SETTINGS, mobileDefaults, PRESETS, type Quality, type Settings } from '@riftwarden/game/core/settings';
 import { isTouchDevice } from '../touch/touchMode';
-import { sfx } from '@riftwarden/game/audio/Sfx';
 import { RARITY_IDS } from '@riftwarden/rules/loot/rarity';
 import { Backdrop, Crumb, Hint, pips, rarityCls } from './ds';
 
@@ -218,22 +217,10 @@ export function SettingsPanel({ flow, compact, page, onTab }: { flow: Flow; comp
           )}
           {tab === 'audio' && (
             <>
-              <Slider label="Master volume" help="Everything" testId="vol-master" min={0} max={1} step={0.05} value={s.volume} def={D.volume} fmt={pct} onChange={(v) => update({ volume: v })} />
-              <Seg label="Mute" help="Silence everything and keep the mix" value={s.muted ? 'on' : 'off'} options={[['off', 'Sound on'], ['on', 'Muted']]} onChange={(v) => update({ muted: v === 'on' })} />
-              <Slider label="Effects" help="Weapons, hits, explosions" min={0} max={1} step={0.05} value={s.sfxVolume} def={D.sfxVolume} fmt={pct} onChange={(v) => update({ sfxVolume: v })} />
-              <Slider label="Combat cues" help="Hit confirmations and combat warnings, within the Effects mix" min={0} max={1} step={0.05} value={s.combatCueVolume} def={D.combatCueVolume} fmt={pct} onChange={(v) => update({ combatCueVolume: v })} />
-              <Slider label="Music" help="Adaptive score: calmer in the HQ, building with the fight" testId="vol-music" min={0} max={1} step={0.05} value={s.musicVolume} def={D.musicVolume} fmt={pct} onChange={(v) => update({ musicVolume: v })} />
-              <Slider label="Ambience" help="Reactor hum, machinery, weather" min={0} max={1} step={0.05} value={s.ambienceVolume} def={D.ambienceVolume} fmt={pct} onChange={(v) => update({ ambienceVolume: v })} />
-              <Slider label="Interface" help="Menus, pickups, alerts" min={0} max={1} step={0.05} value={s.uiVolume} def={D.uiVolume} fmt={pct} onChange={(v) => update({ uiVolume: v })} />
+              <Slider label="Master volume" help="All audio" testId="vol-master" min={0} max={1} step={0.05} value={s.volume} def={D.volume} fmt={pct} onChange={(v) => update({ volume: v })} />
+              <Seg label="Mute" help="Silence the music and keep the volume" value={s.muted ? 'on' : 'off'} options={[['off', 'Sound on'], ['on', 'Muted']]} onChange={(v) => update({ muted: v === 'on' })} />
+              <Slider label="Music" help="Soundtrack: calmer in the HQ, heavier in combat and boss fights" testId="vol-music" min={0} max={1} step={0.05} value={s.musicVolume} def={D.musicVolume} fmt={pct} onChange={(v) => update({ musicVolume: v })} />
               <Seg label="Mute in background" help="Fade the sound out while the game is in another tab or window" value={s.muteInBackground ? 'on' : 'off'} options={[['off', 'Off'], ['on', 'On']]} onChange={(v) => update({ muteInBackground: v === 'on' })} />
-              <Row label="Preview current mix">
-                <span className="set-seg" role="group" aria-label="Audio previews">
-                  <button className="set-opt" type="button" onClick={() => void sfx.preview('effects')}>Weapon</button>
-                  <button className="set-opt" type="button" onClick={() => void sfx.preview('combat')}>Combat cue</button>
-                  <button className="set-opt" type="button" onClick={() => void sfx.preview('ambience')}>Weather</button>
-                  <button className="set-opt" type="button" onClick={() => void sfx.preview('interface')}>Menu</button>
-                </span>
-              </Row>
             </>
           )}
           {tab === 'controls' && (
@@ -289,7 +276,6 @@ export function SettingsPanel({ flow, compact, page, onTab }: { flow: Flow; comp
                 onChange={(v) => update({ colorblind: v })}
               />
               <Seg label="Reduce motion" help="Removes FOV kicks, camera roll and shake, lens aberration and most weapon bob" value={s.reduceMotion ? 'on' : 'off'} options={[['off', 'Off'], ['on', 'On']]} onChange={(v) => update({ reduceMotion: v === 'on' })} />
-              <Seg label="Sound captions" help="Important sounds appear as short captions with their direction, even when muted" value={s.captions ? 'on' : 'off'} options={[['off', 'Off'], ['on', 'On']]} onChange={(v) => update({ captions: v === 'on' })} />
               <Seg label="Reduce flashing" help="Warnings hold steady instead of blinking; full-screen hit and kill flashes are hidden" value={s.reduceFlashing ? 'on' : 'off'} options={[['off', 'Off'], ['on', 'On']]} onChange={(v) => update({ reduceFlashing: v === 'on' })} />
               <Slider label="Camera shake" help="Explosions, hits and the ultimate" min={0} max={1.5} step={0.05} value={s.shake} def={D.shake} fmt={pct} onChange={(v) => update({ shake: v })} />
             </>
@@ -312,10 +298,10 @@ function resetTab(tab: Tab): Partial<Settings> {
   const d = DEFAULT_SETTINGS;
   switch (tab) {
     case 'display': return { quality: d.quality, ...PRESETS[d.quality], fov: d.fov, renderer: d.renderer, adaptiveTarget: d.adaptiveTarget };
-    case 'audio': return { volume: d.volume, sfxVolume: d.sfxVolume, ambienceVolume: d.ambienceVolume, uiVolume: d.uiVolume, combatCueVolume: d.combatCueVolume, musicVolume: d.musicVolume, muted: d.muted, muteInBackground: d.muteInBackground };
+    case 'audio': return { volume: d.volume, musicVolume: d.musicVolume, muted: d.muted, muteInBackground: d.muteInBackground };
     case 'controls': return { keys2: {}, sensitivity: d.sensitivity, sensitivityY: d.sensitivityY, autoSprint: d.autoSprint, invertY: d.invertY, touchControls: d.touchControls, touchLook: d.touchLook, touchOpacity: d.touchOpacity, haptics: d.haptics, wheelSwap: d.wheelSwap, keys: { ...d.keys } };
     case 'interface': return { uiScale: d.uiScale, reticle: d.reticle, reticleSize: d.reticleSize, aimFeedback: d.aimFeedback, damageNumbers: d.damageNumbers, showFps: d.showFps, lootFilter: d.lootFilter, reticleColor: d.reticleColor, reticleOpacity: d.reticleOpacity, hudBacking: d.hudBacking };
-    case 'access': return { colorblind: d.colorblind, reduceMotion: d.reduceMotion, shake: d.shake, reduceFlashing: d.reduceFlashing, captions: d.captions };
+    case 'access': return { colorblind: d.colorblind, reduceMotion: d.reduceMotion, shake: d.shake, reduceFlashing: d.reduceFlashing };
     default: return {};
   }
 }

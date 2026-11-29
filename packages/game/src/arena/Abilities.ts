@@ -22,7 +22,6 @@ import {
   ultChargeNeeded,
   ultGain,
 } from '@riftwarden/rules/abilities/defs';
-import { sfx } from '../audio/Sfx';
 import type { Director } from '../combat/Director';
 import type { CombatStats } from '@riftwarden/rules/combat/stats';
 import type { Deployables } from './Deployables';
@@ -133,7 +132,6 @@ export class Abilities {
     const before = this.ult;
     this.ult = Math.min(1, this.ult + ultGain(damage, ultChargeNeeded(d, item), this.h.stats));
     if (before < 1 && this.ult >= 1) {
-      sfx.play('abilityReady', { pitch: 0.8 });
       uiEvents.emit('notice', { text: `${d.name.toUpperCase()} READY`, tone: 'blue' });
     }
   }
@@ -153,7 +151,6 @@ export class Abilities {
     this.nextDeniedAt = now + 650;
     const name = this.def(slot)?.name ?? (slot === 'ultimate' ? 'Ultimate' : slot === 'ability2' ? 'Ability II' : 'Ability I');
     const state = why === 'No ability equipped in that slot' ? 'empty slot' : slot === 'ultimate' ? `${Math.floor(this.ult * 100)}% charged` : `${Math.ceil(this.cd[slot] * 10) / 10}s remaining`;
-    sfx.play('abilityDenied');
     uiEvents.emit('notice', { text: `${name} · ${state}`, tone: 'orange' });
   }
 
@@ -215,13 +212,9 @@ export class Abilities {
     this.used++;
   }
 
-  update(dt: number, localAudio = true): void {
+  update(dt: number): void {
     for (const slot of ['ability', 'ability2'] as const) {
-      const previous = this.cd[slot];
-      this.cd[slot] = Math.max(0, previous - dt);
-      if (localAudio && previous > 0 && this.cd[slot] === 0 && this.h.player.alive && this.def(slot)) {
-        sfx.play('abilityReady', { pitch: slot === 'ability2' ? 1.15 : 1, volume: 0.65 });
-      }
+      this.cd[slot] = Math.max(0, this.cd[slot] - dt);
     }
     if (this.aegisT > 0) this.aegisT = Math.max(0, this.aegisT - dt);
     if (this.overdriveT > 0) {
@@ -255,7 +248,6 @@ export class Abilities {
     this.charges.push({ def: d, pos, vel, fuse: THROW.fuse, power, radius });
     // The visual rides in the replicated fx stream so co-op clients see the charge fly.
     this.h.fx.thrown(pos, vel, THROW.fuse + 0.2, d.kind === 'cryo');
-    sfx.play('dash', { pitch: 1.6, volume: 0.5 });
   }
 
   private updateCharges(dt: number): void {
@@ -303,7 +295,6 @@ export class Abilities {
     fx.explode(at, { scale: radius / 6, style: 'electric', debris: 0, scorch: false });
     fx.ring(player.position.add(new Vector3(0, 0.2, 0)), radius, 0.3, new Color3(0.8, 1.6, 3.2), true);
     for (const e of dir.enemiesNear(at, radius).slice(0, 6)) this.h.wfx.arc(at, e.center(new Vector3()));
-    sfx.play('arc', { volume: 1, pitch: 0.8 });
   }
 
   private blink(aim: Vector3, dist: number): void {
@@ -319,7 +310,6 @@ export class Abilities {
     this.h.fx.burst('zap', to.add(new Vector3(0, 0.8, 0)), 18);
     this.h.fx.ring(to.add(new Vector3(0, 0.1, 0)), 1.6, 0.25, new Color3(0.6, 1.6, 3), true);
     p.punch(0.06, 0);
-    sfx.play('dash', { pitch: 0.7 });
   }
 
   private aegis(power: number): void {
@@ -332,7 +322,6 @@ export class Abilities {
     p.shield = p.maxShield;
     this.h.fx.ring(p.position.add(new Vector3(0, 0.2, 0)), 3, 0.4, new Color3(0.5, 1.4, 3), true);
     this.h.fx.burst('shield', p.eye.add(this.h.player.forward(FWD).scale(1.2)), 14);
-    sfx.play('shieldHit', { pitch: 1.4 });
   }
 
   private overdrive(seconds: number): void {
@@ -344,7 +333,6 @@ export class Abilities {
     const p = this.h.player;
     this.h.fx.ring(p.position.add(new Vector3(0, 0.2, 0)), 5, 0.5, new Color3(3, 1.2, 0.4), true);
     uiEvents.emit('banner', { title: 'OVERDRIVE', sub: `${seconds.toFixed(1)} s · fire rate +60% · no heat`, tone: 'orange' });
-    sfx.play('tacticalOn', { pitch: 1.3 });
   }
 
   private mark(eye: Vector3, aim: Vector3, power: number, radius: number): void {
@@ -356,7 +344,6 @@ export class Abilities {
     this.strikes.push({ at, t: ORBITAL_DELAY, power, radius, pulse: 0 });
     this.h.fx.ring(at.add(new Vector3(0, 0.12, 0)), radius, ORBITAL_DELAY, new Color3(2.4, 0.6, 3.2), true);
     uiEvents.emit('alert', { text: 'ORBITAL LANCE · STRIKE INBOUND', tone: 'blue' });
-    sfx.play('alarm', { volume: 0.6, pitch: 1.4 });
   }
 
   private updateStrikes(dt: number): void {

@@ -137,7 +137,7 @@ export class Flow {
       this.location = 'home';
       return this.home!.scene;
     }, { kind: on ? 'visit' : 'hq' });
-    await this.home!.takeControl(false);
+    await this.home!.takeControl();
   }
 
   /** Automation: show onboarding even in ?test mode. */
@@ -260,7 +260,6 @@ export class Flow {
   async enterHq(): Promise<void> {
     if (!this.home || this.busy) return;
     sfx.init();
-    sfx.play('ui');
     await this.home.takeControl();
   }
 
@@ -280,7 +279,6 @@ export class Flow {
     // The arena gets its own copies: run-side changes can never touch profile objects.
     const loadout = Object.fromEntries(SLOT_IDS.map((slot) => [slot, structuredClone(equippedItem(save, slot))]));
     sfx.init();
-    sfx.play('ui');
     // Request pointer lock inside the click gesture; the canvas keeps it across scenes.
     void this.input.requestLock();
     const tier = getTier(tierId);
@@ -402,7 +400,6 @@ export class Flow {
     const next = map.reachable().find((n) => n.id === nodeId);
     if (!next) return false;
     if (surge && !map.surgeOk(next.id, 1)) return false;
-    sfx.play('ui');
     void this.input.requestLock();
     const before = map.level;
     const carry = map.leave(a, next.id, surge);
@@ -420,7 +417,6 @@ export class Flow {
     const next = findNode(m.seed, m.next!);
     if (!next) return false;
     sfx.init();
-    sfx.play('ui');
     void this.input.requestLock();
     const run = new RunLedger(a.id, a.tier, a.startedAt);
     if (m.ledger) run.restore(m.ledger);
@@ -487,7 +483,6 @@ export class Flow {
   async returnHome(): Promise<boolean> {
     const a = this.arena;
     if (this.busy || !a || !a.canReturnHome || this.coopRun) return false;
-    sfx.play('ui');
     // Map runs bank what the node still holds and count it before extracting.
     this.map?.leave(a, null);
     this.endRun('returned');
@@ -534,7 +529,6 @@ export class Flow {
   async leaveArena(): Promise<boolean> {
     if (this.coopRun) return false;
     if (this.busy || !this.arena || !this.run?.ended) return false;
-    sfx.play('ui');
     void this.input.requestLock();
     await this.toHome('control');
     return true;
@@ -555,7 +549,7 @@ export class Flow {
     }, { kind: 'hq' });
     this.run = null;
     if (then === 'summary') this.home!.setScreen('summary');
-    else await this.home!.takeControl(false);
+    else await this.home!.takeControl();
   }
 
   /** Onboarding persistence (the profile op validates and saves each completed step). */
@@ -816,8 +810,8 @@ export class Flow {
 /** Settings that live outside any world: key remapping, interface scale, colour accessibility. */
 export function applyGlobalSettings(s: Settings, input: Input): void {
   input.remap = keyRemap(s);
-  const { reticle, reticleSize, aimFeedback, damageNumbers, reduceMotion, showFps, captions } = s;
-  hudStore.set({ bindings: s.keys, combatUi: { reticle, reticleSize, aimFeedback, damageNumbers, reduceMotion, showFps, captions } });
+  const { reticle, reticleSize, aimFeedback, damageNumbers, reduceMotion, showFps } = s;
+  hudStore.set({ bindings: s.keys, combatUi: { reticle, reticleSize, aimFeedback, damageNumbers, reduceMotion, showFps } });
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
     root.style.setProperty('--ui-scale', String(s.uiScale));

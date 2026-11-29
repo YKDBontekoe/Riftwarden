@@ -6,7 +6,6 @@ import { CODEX, type CodexKind, PINNACLE, pinnacleBlocker, titleOf, warCacheShar
 import { regionState } from '@riftwarden/rules/war/state';
 import { regionLayout } from '@riftwarden/rules/war/regions';
 import type { SaveData } from '@riftwarden/rules/progression/save';
-import { sfx } from '@riftwarden/game/audio/Sfx';
 import { BIOMES, BIOME_IDS, type BiomeId } from '@riftwarden/rules/world/biomes';
 import { FactionIntel } from './FactionIntel';
 import { FieldArt } from './FieldArt';
@@ -80,7 +79,6 @@ export function WarCaches({ flow, save }: { flow: Flow; save: SaveData }) {
           {r.liberated && !r.claimed && (
             <button className="mini m-0 w-auto" data-testid={`claim-${r.k}`} onClick={() => {
               const res = flow.profile.op('claimWarCache', [r.k]);
-              sfx.play(res.ok ? 'bank' : 'buildDeny');
               setMsg(res.ok ? `Victory cache: ${(res as { item?: { name: string } }).item?.name ?? 'item'} + ${warCacheShards(r.k)} rift shards in storage` : (res as { reason?: string }).reason ?? 'Refused');
             }}>CLAIM CACHE</button>
           )}
@@ -112,7 +110,6 @@ export function PinnacleCard({ flow, save, rl, busy, onDeploy }: { flow: Flow; s
         <button className="m-0 w-auto flex-1 primary whitespace-nowrap px-[12px] py-[10px] text-[13px]" disabled={busy || !!why} title={why ?? undefined} data-testid="pinnacle-go" onClick={onDeploy}>SUMMON · RL {rl}</button>
         <button className="m-0 w-auto whitespace-nowrap px-[12px] py-[10px] text-[12px]" disabled={busy || save.resources.shards < PINNACLE.craftShards} data-testid="pinnacle-craft" onClick={() => {
           const r = flow.profile.op('craftKey', []);
-          sfx.play(r.ok ? 'fabricate' : 'buildDeny');
           setMsg(r.ok ? 'Pinnacle key crafted' : (r as { reason?: string }).reason ?? 'Refused');
         }}>CRAFT KEY · {PINNACLE.craftShards} SHARDS</button>
       </div>

@@ -915,11 +915,6 @@ async function deploy(p) {
     if (want('K')) {
       await ev(p, () => {
         const R = window.__rift;
-        const unlock = document.createElement('button');
-        unlock.textContent = 'Enable test audio';
-        unlock.style.cssText = 'position:fixed;top:0;left:0;z-index:9999';
-        unlock.onclick = () => { R.sfx.init(); unlock.remove(); };
-        document.body.appendChild(unlock);
         const beam = R.makeItem({ seed: 6, rarity: 'rare', baseId: 'beam_prism', level: 5 });
         const rail = R.makeItem({ seed: 77, rarity: 'rare', baseId: 'rail_lancer', level: 5 });
         beam.build.mechanism = 'mc_beam';
@@ -931,13 +926,10 @@ async function deploy(p) {
           return true;
         });
       });
-      await p.getByRole('button', { name: 'Enable test audio' }).click();
-      await H.waitFor(p, () => window.__rift.sfx.ready);
       await deploy(p);
       const beam = await ev(p, () => {
-        const R = window.__rift, g = R.game, sfx = R.sfx;
-        const emitting = () => [g.weapon.beaming, g.wfx.beamCore.isEnabled(), !!sfx.beam];
-        sfx.setVolume(0.5);
+        const R = window.__rift, g = R.game;
+        const emitting = () => [g.weapon.beaming, g.wfx.beamCore.isEnabled()];
         g.input.simulateMouse(0, true);
         R.advance(1 / 60);
         const firing = emitting();
@@ -952,16 +944,16 @@ async function deploy(p) {
         g.publishHud(true);
         return { firing, paused, resumed, hot: g.weapon.overheated, overheated: emitting() };
       });
-      check('K1 pause and overheat stop the beam, its visual and its hum together', beam.firing.every(Boolean) && !beam.paused.some(Boolean) && beam.resumed.every(Boolean) && beam.hot && !beam.overheated.some(Boolean), JSON.stringify(beam));
+      check('K1 pause and overheat stop the beam and its visual together', beam.firing.every(Boolean) && !beam.paused.some(Boolean) && beam.resumed.every(Boolean) && beam.hot && !beam.overheated.some(Boolean), JSON.stringify(beam));
       await p.locator('.reticle-venting').waitFor({ state: 'visible' });
       const ready = await ev(p, () => {
         const R = window.__rift;
         for (let i = 0; i < 600 && R.game.weapon.overheated; i++) R.advance(1 / 60);
         R.game.publishHud(true);
-        return !R.game.weapon.overheated && R.sfx.lastPlay.has('weaponReady');
+        return !R.game.weapon.overheated;
       });
       await p.locator('.reticle-venting').waitFor({ state: 'hidden' });
-      check('K2 the reticle shows venting until the weapon-ready sound plays', ready);
+      check('K2 the reticle shows venting until the weapon is ready', ready);
 
       const charge = await ev(p, () => {
         const R = window.__rift, g = R.game, input = g.input;
@@ -1043,14 +1035,8 @@ async function deploy(p) {
       await p.getByRole('group', { name: 'Damage numbers' }).getByRole('button', { name: 'My hits' }).click();
       await p.getByRole('button', { name: 'Audio', exact: true }).click();
       await p.getByRole('slider', { name: 'Master volume' }).press('End');
-      const cue = p.getByRole('button', { name: 'Combat cue', exact: true });
-      await cue.click();
-      await H.waitFor(p, () => window.__rift.sfx.lastPlay.has('crit'));
-      await p.getByRole('slider', { name: 'Combat cues' }).press('Home');
-      await ev(p, () => window.__rift.sfx.lastPlay.delete('crit'));
-      await cue.click();
-      const saved = await ev(p, () => ({ ...JSON.parse(localStorage.getItem('riftwarden.settings')).data, silentCue: !window.__rift.sfx.lastPlay.has('crit') }));
-      check('L2 the options persist, and the combat preview follows the cue slider', saved.silentCue && saved.combatCueVolume === 0 && saved.reticle === 'dot' && saved.damageNumbers === 'personal' && !saved.wheelSwap);
+      const saved = await ev(p, () => JSON.parse(localStorage.getItem('riftwarden.settings')).data);
+      check('L2 the options persist', saved.reticle === 'dot' && saved.damageNumbers === 'personal' && !saved.wheelSwap);
       await p.keyboard.press('Escape');
       const slots = await ev(p, () => {
         const R = window.__rift, g = R.game, input = g.input;

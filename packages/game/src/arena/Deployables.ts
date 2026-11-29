@@ -7,7 +7,6 @@ import { PhysicsMotionType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlug
 import { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody';
 import { PhysicsShapeBox } from '@babylonjs/core/Physics/v2/physicsShape';
 import { type Scene } from '@babylonjs/core/scene';
-import { sfx } from '../audio/Sfx';
 import { type AbilityKind, DEPLOY, deployDistance } from '@riftwarden/rules/abilities/defs';
 import type { Turret, TurretContext, TurretManager } from '../defense/Turrets';
 import type { Effects } from '../fx/Effects';
@@ -129,7 +128,6 @@ export class Deployables {
     this.walls.push({ mesh, body, t: seconds, life: seconds });
     this.h.fx.burst('build', mesh.position, 30);
     this.h.fx.ring(at.add(new Vector3(0, 0.1, 0)), w, 0.35, WALL_COLOR, true);
-    sfx.play('shieldHit', { pitch: 0.6, volume: 0.9 });
     if (solid) this.onPlaced?.('wall', at, yaw, seconds, half);
   }
 
@@ -161,7 +159,6 @@ export class Deployables {
     this.decoyRig.root.setEnabled(true);
     h.fx.burst('zap', this.decoyRig.root.position, 18);
     h.fx.ring(at.add(new Vector3(0, 0.1, 0)), 2.2, 0.4, WALL_COLOR, true);
-    sfx.play('chargeReady', { pitch: 1.6, volume: 0.6 });
     if (!visualOnly) this.onPlaced?.('decoy', at, 0, DEPLOY.decoySeconds, radius);
   }
 
