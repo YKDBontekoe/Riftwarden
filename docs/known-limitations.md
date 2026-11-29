@@ -13,8 +13,12 @@ Cross-cutting limitations. System-specific gaps are listed under "Not done yet" 
 - Benchmarks (`scripts/bench-perf.cjs`) measure CPU-side simulation exactly; their render times are software GL and
   not representative of a GPU. The scenarios vary somewhat run to run (async compiles, loot ids), so compare medians of
   repeated runs.
-- High preset cost (SSR + SSAO + MSAA + 8 lights on PBR) is unmeasured on real GPUs; the Performance preset drops
-  SSR/SSAO/shadows/MSAA.
+- High preset cost (SSR + SSAO + MSAA + up to 12 lights on lit PBR) is unmeasured on real GPUs; the Performance preset
+  drops SSR/SSAO/shadows/MSAA. Lit materials take the scene's lights up to 12 (`visuals/lightLimits.ts`); before that
+  cap, the glTF loader raised them to 14 at timing-dependent moments, so large surfaces (floor, walls) now run more
+  light loops than some did before and also pick up explosion flashes.
+- Loot templates for an item base first dropped mid-fight still compile their shaders on that drop (the remaining
+  mid-fight compiles in `scripts/bench-perf.cjs`, see `docs/systems/performance.md`).
 - No real-device check of mobile (iOS Safari fullscreen/orientation, Android install banner, phone frame rates).
 
 ## Engine and browser behaviour

@@ -37,7 +37,7 @@ Goal: high-tempo play (think VOIDBREAKER): fast enemies, little dead time, momen
   1/20 s clamp). Beam endpoint computation is allocation-free.
 - **Camera smoothness** (`PROBE=1 ARENA=procedural ARENA_SEED=12345 node scripts/playtest.cjs 4 0`: per-frame
   second difference of the eye offset, viewmodel pose, roll, FOV, and enemy teleports): eye-offset jerk p99
-  0.125 -> 0.032 m, max 0.274 -> 0.127 m after the eye springs; absolute camera height p99 now equals the body's own
+  0.125 -> 0.021-0.032 m, max 0.274 -> 0.064-0.127 m after the eye springs (the bot is random; two runs); absolute camera height p99 now equals the body's own
   (~0.18 m, real physics: jump and landing velocity changes). Viewmodel pose, roll and FOV were already smooth; no
   enemy root moved more than 3x its speed in one frame.
 - **Not done yet**: real-GPU feel check; a dedicated slide key (C is taken by tower refits, Ctrl+W closes tabs); kill

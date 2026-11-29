@@ -1,4 +1,5 @@
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import { warmMaterialSwaps } from '../visuals/warmPools';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { type Material } from '@babylonjs/core/Materials/material';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
@@ -203,12 +204,14 @@ export class Weapon {
     // Up to two models stay built (primary + secondary), so swapping weapons never rebuilds geometry.
     this.rig?.root.setEnabled(false);
     let cached = this.models.get(key);
+    let built = false;
     if (cached) this.models.delete(key);
     else {
       const ri = rarity(item?.rarity ?? 'common').index;
       const rig = buildWeaponModel(this.scene, build, installed, { renderingGroupId: 1, name: 'vm', element: def.element, uniqueId: item?.uniqueId }, Math.max(0, ri));
       rig.root.parent = this.vm;
       cached = { rig, anim: new WeaponAnimator(rig) };
+      built = true;
     }
     this.models.set(key, cached);
     for (const [k, m] of this.models) {
@@ -221,6 +224,8 @@ export class Weapon {
     this.rig = cached.rig;
     this.anim = cached.anim;
     this.modelKey.includedOnlyMeshes = this.rig.meshes;
+    // A model built mid-run compiles its own shaders on display, but not the LED materials the heat bar swaps in.
+    if (built && !initial) void this.warmLedSwaps();
     const e = this.rig.energyBase;
     this.flashMat.emissiveColor.set(1.4 + e.r * 0.9, 1.4 + e.g * 0.9, 1.4 + e.b * 0.9);
     this.light.diffuse.copyFrom(e).scaleInPlace(0.4);
@@ -232,6 +237,17 @@ export class Weapon {
       this.switchT = quick ? 0.6 : 1;
     }
     this.rig.root.setEnabled(this.visible);
+  }
+
+  /**
+   * Compile the LED materials the animator swaps onto the heat bar (off / on / hot) for every built model, through the
+   * draw path: scene readiness only compiles the material a mesh starts with, so the first heat-up of a fight compiled
+   * shaders mid-fight. Call once the lighting is final (the variant depends on it).
+   */
+  warmLedSwaps(): Promise<unknown> {
+    const jobs: Promise<unknown>[] = [];
+    for (const { rig } of this.models.values()) if (rig.leds[0]) jobs.push(warmMaterialSwaps(rig.leds[0], [rig.ledOn, rig.ledHot, rig.ledOff]));
+    return Promise.all(jobs);
   }
 
   /** Heat state of the weapon in hand (parked while it is holstered by a swap). */

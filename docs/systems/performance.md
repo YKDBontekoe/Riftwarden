@@ -78,8 +78,9 @@ decision: [ADR 0003](../decisions/0003-frame-pacing-adaptive-quality.md).
   `material.forceCompilationAsync(mesh)` prepares defines on a fresh temporary sub-mesh, which did not match what a draw
   prepares after a swap (`VERTEX_PULLING_USE_INDEX_BUFFER` differed), so the variant still compiled on first use. Use
   `warmMaterialSwaps(mesh, mats)` (assigns each material and runs the mesh's own `isReady(true)`), as status marks
-  (`EnemyManager.warmMarks`) and ordnance rounds (`Ordnance.warm`, on a pooled round, not the template) do; or avoid
-  the swap, as the viewmodel heat LEDs do (`weapons/leds.ts`: off / on / hot meshes toggled by `isVisible`).
+  (`EnemyManager.warmMarks`), ordnance rounds (`Ordnance.warm`, on a pooled round, not the template) and the viewmodel
+  heat LEDs (`Weapon.warmLedSwaps`, also for a model built mid-run) do. Toggling extra meshes instead would avoid the
+  swap but breaks the rig mesh budget (e2e-m3 B3, <= 45 meshes).
 - Never enable or disable a light mid-run: it changes every lit mesh's light list, and every lit material compiles a
   new variant at once. The sealed south gate keeps its light enabled at intensity 0 (`visuals/atmosphere.ts`
   `setGateOpen`). Since lit materials take the first enabled lights up to their limit, the sealed gate's light now

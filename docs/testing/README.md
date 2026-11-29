@@ -53,24 +53,26 @@ construction-and-coop (`.github/workflows/ci.yml`).
 
 ### Known failures (do not chase these first)
 
-- e2e-m1 **Z** "no runtime errors": SwiftShader fails to compile a hit-flash PBR variant (uniform limit). Also filtered in
-  e2e-runmap.
+- e2e-m1 **Z** "no runtime errors": SwiftShader failed to compile a hit-flash PBR variant (uniform limit); the cause
+  is fixed (see "Fixed" below), the filter in e2e-runmap is still in place.
 - e2e-m2 **C8/C9** fail on the pre-existing code; A2/A6/D8/F1 are intermittent random-loot checks; H stops at
   `deploy(p, 2)` since the v11 progression restart.
 - e2e-m3 **H1** is stale since the v11 restart (reads a weapon the wipe removed).
-- Open (performance overhaul): the wider pool shader warm-up (`visuals/warmPools.ts`) compiles a 13-light PBR variant
-  that SwiftShader cannot compile, so the "no console errors" checks (e2e-combat Z, e2e-m2 I4, e2e-arenas Z,
-  e2e-render-lifecycle, e2e-range Z, e2e-m5 Z, e2e-polish) now report it; they pass on `88c0d92`. Every other check
-  matches the base commit. Next step: find the material (effects with a compilation error after `warmShaders`) and
-  skip or cap it in the warm-up.
+- Fixed (2026-11): the 13-14 light PBR variants SwiftShader cannot compile came from Babylon's glTF loader raising
+  every scene material's light limit after each prop load, not from the warm-up itself; limits are now capped at 12
+  (`visuals/lightLimits.ts`, [`performance.md`](../systems/performance.md)). The "no console errors" checks pass again
+  in e2e-combat Z, e2e-arenas Z, e2e-render-lifecycle, e2e-range, e2e-m5, e2e-polish ("no page errors") and e2e-m3
+  C/D; e2e-m2 I4 and e2e-m1 Z were not re-run (e2e-m1 stops at A5 first).
+- Flaky: e2e-polish B1 (wreck on kill) fails for some kinds only in a full-suite run (order-dependent; passes alone on
+  this and the base commit); e2e-arenas C2 depends on where the random walker is when the tower drops (6 of 8 runs
+  passed on one commit, 7 of 7 on the other, no nav code involved).
 - e2e-m1 A5 (deployment terminal label) and e2e-m6 E4/D5/D6/H2/I1 also fail on `88c0d92`.
 - e2e-m6 B6/B7/C4 fail identically on older commits (fast-pace speeds); C1 is timing-flaky under load.
 
 Details and older numbers: [`history.md`](history.md).
 
-- Arena palette materials take up to 14 lights; in SwiftShader that exceeds `GL_MAX_VERTEX_UNIFORM_BUFFERS (14)` for some
-  variants ("uniform block count exceeds"). This is the cause behind the known "no console errors" failures (e2e-m1 Z,
-  e2e-combat Z, e2e-polish "no page errors"); real GPUs report 14+ but should be checked.
+- Lit materials take at most 12 lights (`PORTABLE_MAX_LIGHTS`); 13+ exceeded SwiftShader's
+  `GL_MAX_VERTEX_UNIFORM_BUFFERS (14)` ("uniform block count exceeds"), which caused the old "no console errors" failures.
 
 ## Driving the game from a test (`?test`)
 

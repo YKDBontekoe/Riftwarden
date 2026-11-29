@@ -1,6 +1,5 @@
 import type { WeaponFamily } from '@riftwarden/rules/data/defs';
 import { heatColor } from './materials';
-import { setLed } from './leds';
 import type { WeaponRig } from './model';
 import { Spring } from '../visuals/anim';
 
@@ -196,7 +195,7 @@ export class WeaponAnimator {
     const blink = i.overheated && Math.sin(this.t * 14) > 0;
     for (let k = 0; k < rig.leds.length; k++) {
       const on = i.overheated ? blink : k < lit;
-      setLed(rig.leds[k], on ? (hot > 0.7 || i.overheated ? 'hot' : 'on') : 'off');
+      rig.leds[k].material = on ? (hot > 0.7 || i.overheated ? rig.ledHot : rig.ledOn) : rig.ledOff;
     }
   }
   private ohT = 0;

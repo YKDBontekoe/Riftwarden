@@ -263,7 +263,6 @@ packages/game/src/weapons/geometry.ts    chamfered lathe / profile-prism / box v
 packages/game/src/weapons/materials.ts   weapon material library per scene (graphite, satin, dark, polymer, glass, finishes)
 packages/game/src/weapons/model.ts       buildWeaponModel(build, installed): chassis per family + mounts, merged meshes, anim hooks
 packages/game/src/weapons/animator.ts    WeaponAnimator: springs for recoil/sway/sprint/dash/jump/land, heat/charge visuals
-packages/game/src/weapons/leds.ts        heat-bar LEDs: off / on / hot meshes per segment toggled by visibility (no material swap) [pure]
 packages/game/src/fx/WeaponFx.ts         plasma bolts, rail trails, continuous beam, arc lightning (camera-facing ribbons)
 apps/client/src/home/WeaponPreview.ts  HQ 3D inspection: small dedicated engine on its own canvas (studio env, ArcRotate)
 apps/client/src/ui/WeaponViewer.tsx    React wrapper for WeaponPreview (created/disposed with the terminal)
