@@ -732,7 +732,7 @@ export class ArenaBuilder {
       // World-scale texturing: panels tile every 4 m, worn metal every 2 m.
       const masonry = g.mat === this.pal.concrete;
       if (masonry || g.mat === this.pal.panel) boxProjectUVs(merged, masonry ? 3 : 4);
-      else if (g.mat === this.pal.white || g.mat === this.pal.graphite || g.mat === this.pal.metal || g.mat === this.pal.enamel || g.mat === this.pal.steel) boxProjectUVs(merged, 2.5);
+      else if (g.mat === this.pal.white || g.mat === this.pal.graphite || g.mat === this.pal.deck || g.mat === this.pal.metal || g.mat === this.pal.enamel || g.mat === this.pal.steel) boxProjectUVs(merged, 2.5);
       this.meshes.push(merged);
       merged.isPickable = g.surface !== null;
       // Level shells span the whole arena (15k-125k triangles): every shot, LOS and crosshair pick tested them all.
