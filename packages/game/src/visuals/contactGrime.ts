@@ -1,4 +1,5 @@
 import { Constants } from '@babylonjs/core/Engines/constants';
+import { GROUND_LAYER } from './groundLayers';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
@@ -6,7 +7,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
 import type { ArenaLayout } from '@riftwarden/rules/world/layout';
-import { canvas, fbm, toTexture, vnoise } from './textures';
+import { cachedCanvases, canvas, fbm, toTexture, vnoise } from './textures';
 
 /**
  * Where a floor meets a wall, real places collect dirt: a dark contact shadow, a band of grime or drift on the
@@ -57,6 +58,15 @@ export const GRIME: Record<'outpost' | 'cryo' | 'foundry' | 'hq', GrimeLook> = {
 
 /** Ragged falloff mask: opaque at v = 0 (the seam), breaking up into patches toward v = 1. */
 function falloffTexture(scene: Scene, name: string, seed: number, ragged: number) {
+  // 1024x256 of fbm per mask (three per arena): generated once per page (cachedCanvases).
+  const [c] = cachedCanvases(`grimeFalloff:${seed}:${ragged}`, () => [falloffCanvas(seed, ragged)]);
+  const t = toTexture(name, c, scene, { aniso: 4 });
+  t.hasAlpha = true;
+  t.wrapV = 0; // clamp across the strip
+  return t;
+}
+
+function falloffCanvas(seed: number, ragged: number): HTMLCanvasElement {
   const W = 1024;
   const H = 256;
   const { c, ctx } = canvas(W, H);
@@ -75,10 +85,7 @@ function falloffTexture(scene: Scene, name: string, seed: number, ragged: number
       img.data[i + 3] = a * 255;
     }
   ctx.putImageData(img, 0, 0);
-  const t = toTexture(name, c, scene, { aniso: 4 });
-  t.hasAlpha = true;
-  t.wrapV = 0; // clamp across the strip
-  return t;
+  return c;
 }
 
 function material(scene: Scene, name: string, color: [number, number, number], alpha: number, roughness: number, mask: ReturnType<typeof falloffTexture>, z: number) {
@@ -164,6 +171,7 @@ export function buildContactGrime(scene: Scene, faces: readonly GrimeFace[], loo
     data.applyToMesh(mesh);
     mesh.material = mat;
     mesh.hasVertexAlpha = true;
+    mesh.alphaIndex = GROUND_LAYER[name as 'grimeAo' | 'grimeFloor' | 'grimeWall'];
     mesh.isPickable = false;
     mesh.receiveShadows = true;
     mesh.freezeWorldMatrix();
@@ -243,6 +251,7 @@ export function buildStains(scene: Scene, stains: readonly { x: number; z: numbe
   const mesh = new Mesh('propStains', scene);
   vd.applyToMesh(mesh);
   mesh.material = material(scene, 'propStain', color, alpha, 0.6, stainTexture(scene, seed), -5);
+  mesh.alphaIndex = GROUND_LAYER.stains;
   mesh.isPickable = false;
   mesh.receiveShadows = true;
   mesh.freezeWorldMatrix();

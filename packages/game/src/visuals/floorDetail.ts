@@ -1,4 +1,5 @@
 import { Constants } from '@babylonjs/core/Engines/constants';
+import { GROUND_LAYER } from './groundLayers';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { type BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
@@ -86,7 +87,8 @@ function sheet(b: Build, x: number, z: number, w: number, d: number, rot: number
     }
 }
 
-function mesh(scene: Scene, name: string, b: Build, mat: PBRMaterial): Mesh | null {
+/** `layer`: draw order of a blended sheet (groundLayers.ts); opaque layers leave it unset. */
+function mesh(scene: Scene, name: string, b: Build, mat: PBRMaterial, layer?: number): Mesh | null {
   if (!b.idx.length) return null;
   const vd = new VertexData();
   vd.positions = b.pos;
@@ -100,6 +102,7 @@ function mesh(scene: Scene, name: string, b: Build, mat: PBRMaterial): Mesh | nu
   const m = new Mesh(name, scene);
   vd.applyToMesh(m);
   m.material = mat;
+  if (layer !== undefined) m.alphaIndex = layer;
   m.isPickable = false;
   m.receiveShadows = true;
   m.freezeWorldMatrix();
@@ -258,23 +261,23 @@ export function buildFloorDetail(scene: Scene, plan: FloorPlan, biome: BiomeId, 
   const jb = fresh();
   for (const s of plan.joints) strip(jb, s, 0.15, 0.006, 4, ground);
   if (biome !== 'cryo') for (const p of plan.patches) for (const s of outline(p)) strip(jb, s, 0.12, 0.016, 4, ground);
-  mesh(scene, 'floorJoints', jb, decal(scene, 'floorJoint', biome === 'foundry' ? [0.62, 0.52, 0.45] : [0.7, 0.7, 0.7], 1, 0.9, jointMask(scene), -3, true));
+  mesh(scene, 'floorJoints', jb, decal(scene, 'floorJoint', biome === 'foundry' ? [0.62, 0.52, 0.45] : [0.7, 0.7, 0.7], 1, 0.9, jointMask(scene), -3, true), GROUND_LAYER.joints);
 
   const cb = fresh();
   for (const c of plan.cracks) sheet(cb, c.x, c.z, c.r * 2, c.r * 2, c.rot, 0.007, ground);
-  mesh(scene, 'floorCracks', cb, decal(scene, 'floorCrack', biome === 'cryo' ? [0.36, 0.42, 0.5] : [0.035, 0.032, 0.03], biome === 'cryo' ? 0.55 : 0.95, 0.9, crackMask(scene, seed), -3));
+  mesh(scene, 'floorCracks', cb, decal(scene, 'floorCrack', biome === 'cryo' ? [0.36, 0.42, 0.5] : [0.035, 0.032, 0.03], biome === 'cryo' ? 0.55 : 0.95, 0.9, crackMask(scene, seed), -3), GROUND_LAYER.cracks);
 
   // Oil and soot spots: glossier than the concrete, like real drips.
   const sb = fresh();
   for (const s of plan.spots) sheet(sb, s.x, s.z, s.r * 2, s.r * 2, s.rot, 0.008, ground);
   const spotColor: [number, number, number] = biome === 'cryo' ? [0.5, 0.58, 0.66] : [0.03, 0.026, 0.022];
-  mesh(scene, 'floorSpots', sb, decal(scene, 'floorSpot', spotColor, biome === 'cryo' ? 0.4 : 0.85, 0.6, blobMask(scene, 'floorSpotMask', seed + 3, 1.6), -3));
+  mesh(scene, 'floorSpots', sb, decal(scene, 'floorSpot', spotColor, biome === 'cryo' ? 0.4 : 0.85, 0.6, blobMask(scene, 'floorSpotMask', seed + 3, 1.6), -3), GROUND_LAYER.spots);
 
   // Worn yellow walkway paint.
   const wb = fresh();
   for (const s of plan.paint) strip(wb, s, 0.14, 0.012, 6, ground);
   const paint = decal(scene, 'floorPaint', biome === 'foundry' ? [0.5, 0.34, 0.05] : [0.62, 0.46, 0.06], 0.8, 0.7, paintMask(scene), -4);
-  mesh(scene, 'floorPaint', wb, paint);
+  mesh(scene, 'floorPaint', wb, paint, GROUND_LAYER.paint);
 
   // Standing water / ice: flat discs at the water level; the ground above it forms the shore.
   if (plan.pools.length) {

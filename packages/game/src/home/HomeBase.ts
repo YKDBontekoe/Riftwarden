@@ -1,3 +1,4 @@
+import { raiseLightLimits } from '../visuals/lightLimits';
 import { lockReason, STATION_FEATURE, stationForUnlock, unlockAllActive } from '@riftwarden/rules/progression/unlocks';
 import { CameraBlend } from './cameraBlend';
 import '../babylonSideEffects';
@@ -8,7 +9,7 @@ import { levelForXp } from '@riftwarden/rules/progression/level';
 import { freePoints } from '@riftwarden/rules/progression/skilltree';
 import { placeScan } from '../visuals/scannedProps';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { configureProps, footprintClear, placeProps, setPropShadowSink } from '../visuals/propLibrary';
+import { configureProps, footprintTester, placeProps, setPropShadowSink } from '../visuals/propLibrary';
 import { clutterCandidates, pickClutter } from './hqClutter';
 import { applyScanDetail } from '../visuals/scanDetail';
 import { music } from '../audio/Music';
@@ -293,7 +294,8 @@ export class HomeBase {
       nx: w.axis === 'x' ? side : 0, nz: w.axis === 'x' ? 0 : side,
     }))), GRIME.hq);
     for (const m of scene.meshes) m.computeWorldMatrix(true); // the occupancy picks run before the first frame
-    placeProps(new TransformNode('hqClutter', scene), pickClutter(clutterCandidates(consoles), (c) => footprintClear(scene, c.x, c.z, c.hx, c.hz, c.top)));
+    const clear = footprintTester(scene);
+    placeProps(new TransformNode('hqClutter', scene), pickClutter(clutterCandidates(consoles), (c) => clear(c.x, c.z, c.hx, c.hz, c.top)));
     builder.finish();
     // M7: player-built modules and every placed object (incremental, own colliders).
     this.layer = new ExpansionLayer(scene, this.kit, ctx, () => this.player?.position ?? Vector3.Zero(), high);
@@ -378,6 +380,8 @@ export class HomeBase {
     this.build = new BuildMode(scene, canvas, input, () => this.profile.save, (name, args) => this.profile.op(name, args), () => this.layer.realLights);
     this.unsubEcon = uiEvents.on('econ', (e) => this.stationFx(e.station));
     this.applySettings(settings);
+    // Lit materials take every HQ light up to the portable maximum, once (prop loads no longer raise it: lightLimits.ts).
+    raiseLightLimits(scene);
     if (hooks.tutorial)
       this.tut = new TutorialDirector('hq', hooks.tutorial, {
         available: (id) => this.screen === 'home' && (id === 'hq_level' ? !this.stationLock('lattice') && freePoints(levelForXp(this.profile.save.progress.xp), this.profile.save.progress.tree.allocated) > 0 : id !== 'hq_return' || this.profile.save.history.length > 0),

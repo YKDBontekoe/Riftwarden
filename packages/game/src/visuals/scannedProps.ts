@@ -1,5 +1,5 @@
 import { type AssetContainer } from '@babylonjs/core/assetContainer';
-import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
+import { loadContainerKeepingLights } from './lightLimits';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -19,7 +19,7 @@ export function placeScan(parent: TransformNode, species: keyof typeof sources, 
   if (!source) {
     // The glTF loader (~200 KB) is only needed here: loaded on first use, not with the app.
     source = import('@babylonjs/loaders/glTF/2.0/glTFLoader')
-      .then(() => LoadAssetContainerAsync(sources[species], scene, { pluginExtension: '.glb' }))
+      .then(() => loadContainerKeepingLights(sources[species], scene, { pluginExtension: '.glb' }))
       .then(container => {
       for (const m of container.materials) if (m instanceof PBRMaterial) {
         m.usePhysicalLightFalloff = false;

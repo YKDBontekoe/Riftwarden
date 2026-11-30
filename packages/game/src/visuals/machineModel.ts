@@ -14,7 +14,7 @@ import { smoothLatheData } from './sculpt';
  */
 export interface MachineHost {
   readonly scene: Scene;
-  box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, mat: Material, surface: string | null): Mesh;
+  box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, mat: Material, surface: string | null): void;
   add(mesh: Mesh, mat: Material, surface: string | null): void;
 }
 

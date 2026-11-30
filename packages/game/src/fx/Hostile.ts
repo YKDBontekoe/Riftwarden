@@ -1,3 +1,4 @@
+import { warmMaterialSwaps } from '../visuals/warmPools';
 import { type PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -66,6 +67,8 @@ export class Telegraphs {
       t.isPickable = false;
       t.setEnabled(false);
     }
+    // Fills and lines are unlit and stretched per use; ignoring the non-uniform scale keeps the warmed variant valid.
+    this.fillT.ignoreNonUniformScaling = this.lineT.ignoreNonUniformScaling = true;
     for (const c of Object.keys(COLORS) as TeleColor[]) {
       const [r, g, b] = COLORS[c];
       this.ringMats.set(c, telegraphBoundary(scene, c, [r, g, b]));
@@ -98,6 +101,7 @@ export class Telegraphs {
       else {
         const ring = this.ringT.clone('teleRingI')!;
         const fill = this.fillT.clone('teleFillI')!;
+        fill.ignoreNonUniformScaling = true;
         ring.material = this.ringMats.get(color)!;
         fill.material = this.fillMats.get(color)!;
         m = { ring, fill, t: 0, dur: 0, r: 1, color, id: 0, follow: null };
@@ -127,6 +131,7 @@ export class Telegraphs {
       if (this.lines.length >= Telegraphs.MAX) l = this.lines[0];
       else {
         l = { mesh: this.lineT.clone('teleLineI')!, t: 0, dur: 0, id: 0 };
+        l.mesh.ignoreNonUniformScaling = true;
         this.lines.push(l);
       }
     }
@@ -313,17 +318,29 @@ export class Ordnance {
     return n;
   }
 
+  /**
+   * Compile every round's shader through the draw path on a real pooled round (one per kind, reused later): a forced
+   * compile on the disabled template produced a different variant, so the first artillery shell compiled mid-fight.
+   */
   warm(): Promise<unknown> {
-    return Promise.all((Object.keys(this.templates) as OrdnanceKind[]).map((k) => this.mats[k].forceCompilationAsync(this.templates[k]).catch(() => {})));
+    return Promise.all((Object.keys(this.templates) as OrdnanceKind[]).map((k) => {
+      const r = this.rounds.find((x) => x.kind === k) ?? this.newRound(k);
+      return warmMaterialSwaps(r.mesh, [this.mats[k]]);
+    }));
+  }
+
+  private newRound(kind: OrdnanceKind): Round {
+    const mesh = this.templates[kind].clone(`ord_${kind}`)!;
+    const r: Round = { kind, mesh, active: false, pos: new Vector3(), vel: new Vector3(), from: new Vector3(), to: new Vector3(), t: 0, dur: 1, arc: 0, life: 0, impact: { radius: 0, damage: 0, reactorDamage: 0, disable: 0, owner: 0 }, marker: 0, turn: 0, id: 0 };
+    this.rounds.push(r);
+    return r;
   }
 
   private take(kind: OrdnanceKind): Round | null {
     let r = this.rounds.find((x) => !x.active && x.kind === kind);
     if (!r) {
       if (this.rounds.filter((x) => x.kind === kind).length >= Ordnance.CAP) return null;
-      const mesh = this.templates[kind].clone(`ord_${kind}`)!;
-      r = { kind, mesh, active: false, pos: new Vector3(), vel: new Vector3(), from: new Vector3(), to: new Vector3(), t: 0, dur: 1, arc: 0, life: 0, impact: { radius: 0, damage: 0, reactorDamage: 0, disable: 0, owner: 0 }, marker: 0, turn: 0, id: 0 };
-      this.rounds.push(r);
+      r = this.newRound(kind);
     }
     r.active = true;
     r.mesh.setEnabled(true);

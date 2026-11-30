@@ -56,13 +56,65 @@ decision: [ADR 0003](../decisions/0003-frame-pacing-adaptive-quality.md).
 - `Game.warmShaders` compiles every pooled (disabled) mesh's shader through `visuals/warmPools.ts` (one job per
   material, geometry and instanced variant): `whenReadyAsync` skips disabled meshes, so pools used to compile on first
   use mid-fight. Blended unlit effect materials ignore non-uniform scaling (`flatEffectMaterial`), so stretching a
-  pooled bolt, tracer, ring or decal no longer flips the `NONUNIFORMSCALING` variant.
+  pooled bolt, tracer, ring or decal no longer flips the `NONUNIFORMSCALING` variant; telegraph fills/lines and status
+  marks set `ignoreNonUniformScaling` themselves (their materials do not pass `flatEffectMaterial`).
+- **Warm only against the final lighting.** A variant includes the environment (`REFLECTION`, spherical harmonics:
+  an async HDR load, `visuals/skyLight.ts`) and each material's light limit, so the compile jobs wait for
+  `whenLightingFinal(scene)` (environment ready, 5 s cap; headless resolves at once). `warmShaders` used to run in
+  the middle of the `Game` constructor: every pooled variant it compiled had 4 lights and no environment, no draw used
+  it, and each pool still compiled on first use. `enemies.prebuild` stays synchronous (pools exist right away).
+- **Light limits (`visuals/lightLimits.ts`).** Babylon's glTF loader raises `maxSimultaneousLights` of *every* scene
+  material to the scene's light count (14 in an arena) after each `.glb` load. Prop loads finish during and after the
+  arena build, so each one turned every compiled shader stale (a whole-scene recompile wave, mid-fight for a late
+  load), the result depended on load timing (on the base commit the reactor and viewmodel took explosion light but
+  the floor and walls did not), and 13-14 lights exceed SwiftShader's 14 vertex uniform blocks (the "uniform block
+  count exceeds" compile errors). Glb loads go through `loadContainerKeepingLights` (restores the limits of existing
+  materials in the same microtask chain), and `raiseLightLimits(scene)` lets every lit material take the scene's
+  lights up to `PORTABLE_MAX_LIGHTS` (12) once, at a known time: in the arena right before the warm-up compiles, in
+  the HQ after its build. Trade-off: large lit surfaces (floor, walls) run up to 12 light loops instead of 8 and now
+  pick up explosion flashes; SwiftShader frame times did not change (`early` p50 18.0 -> 17.3 ms), real-GPU cost is
+  unmeasured.
+- **Never swap a material onto a mesh mid-run** without warming the swapped-in variant through the draw path.
+  `material.forceCompilationAsync(mesh)` prepares defines on a fresh temporary sub-mesh, which did not match what a draw
+  prepares after a swap (`VERTEX_PULLING_USE_INDEX_BUFFER` differed), so the variant still compiled on first use. Use
+  `warmMaterialSwaps(mesh, mats)` (assigns each material and runs the mesh's own `isReady(true)`), as status marks
+  (`EnemyManager.warmMarks`), ordnance rounds (`Ordnance.warm`, on a pooled round, not the template) and the viewmodel
+  heat LEDs (`Weapon.warmLedSwaps`, also for a model built mid-run) do. Toggling extra meshes instead would avoid the
+  swap but breaks the rig mesh budget (e2e-m3 B3, <= 45 meshes).
 - Never enable or disable a light mid-run: it changes every lit mesh's light list, and every lit material compiles a
   new variant at once. The sealed south gate keeps its light enabled at intensity 0 (`visuals/atmosphere.ts`
-  `setGateOpen`). Since 8-light materials take the first eight enabled lights, the sealed gate's light now holds its
-  slot from the start, as it already did once the gate opened.
+  `setGateOpen`). Since lit materials take the first enabled lights up to their limit, the sealed gate's light now
+  holds its slot from the start, as it already did once the gate opened.
 - Never set `visibility` on an `InstancedMesh` (no effect, and Babylon logs a warning each time). Any per-frame Babylon
   warning is a leak: `Logger` prepends every message to one cache string (`Logger._LogCache`).
+
+## Loading (startup, HQ and arena builds)
+
+Scene builds are synchronous: the loading screen cannot repaint while `Game` / `HomeBase` construct, so build time is
+time the screen looks frozen. Measured on the cloud container's CPU (SwiftShader; GPU-side readiness there is not
+representative), procedural sector seed 777:
+
+- **Geometry batching** (`visuals/geomBatch.ts`): the arena's ~7000 bevelled trim boxes (`ArenaBuilder.box`) and
+  ~1000 floor plates (`ArenaFloor.plate`, gutter grates alone ~700) are built as world-space vertex data per material
+  group and concatenated once in `merge()`, instead of a `Mesh` each merged right after. Same vertices, normals and
+  indices (only 45-degree bevel strips may pick the other box-projection axis: float ties). Hosts' `box()` returns
+  nothing now.
+- **Procedural canvases cached per page** (`textures.ts` `cachedCanvases`): deterministic generators (weapon micro
+  surfaces, slag pools, contact-grime masks, smoke and flame flipbooks) run once; later scenes only upload. Keys
+  cover every input (`surfaceSourcesReady()` for generators that read the detail atlas). Never draw into a cached
+  canvas.
+- Arena build (`flow.lastTransition.buildMs`, three deploys): 7.8 / 7.2 / 6.9 s -> 6.3 / 4.7 / 4.2 s.
+- **HQ clutter placement** (`propLibrary.ts` `footprintTester`): nine scene picks per candidate scanned every HQ
+  mesh; the tester collects solid meshes and bounds once and ray-tests only those reaching the footprint (same
+  answers on all 202 candidates, 1.87 -> 1.07 s for all of them, ~0.25 s of a real HQ build).
+- **Shader prefetch** (`apps/client/src/core/shaderPreload.ts`): Babylon imports each shader chunk on first use, so
+  the HQ's first compile waited on a request waterfall (31 chunks). The shaders every scene uses (PBR, standard,
+  particles, shadows, post chain; GLSL or WGSL by backend) are imported right after the engine is created, in
+  parallel with Havok and the fonts: requested at ~0.3 s instead of after `Flow` exists (~4 s here). Same chunk
+  files, no duplicates.
+- **Loading screen stays alive** (`LoadingScreen.tsx`, `motion.css`): a sweep across the progress bar and a pulse on
+  the current stage animate only `transform` / `opacity`, which Chrome runs on the compositor thread, so they keep
+  moving while a build blocks the main thread (nothing else on the screen can).
 
 ## Simulation scaling
 
@@ -96,6 +148,15 @@ decision: [ADR 0003](../decisions/0003-frame-pacing-adaptive-quality.md).
   `tests/hud-store.test.ts`.
 - Benchmarks: `scripts/bench-perf.cjs` (browser scenarios early / late / extreme / loot / extended, optional CPU
   profile with `BENCH_PROFILE=1`, new shader variants with `BENCH_EFFECTS=<prefix>`), `scripts/bench-coop.mjs`.
+- Shader variants first compiled mid-fight (`BENCH_EFFECTS`), before -> after the warm-up timing, light-limit and
+  material-swap fixes (2026-11): early 2 -> 0 (heat LEDs), loot 2 -> 1 (telegraph fill, burn mark), late 10 -> 4,
+  extreme 6 -> 2, and 1275 -> 0 console errors over the four scenarios (the 13-light SwiftShader compile failures).
+  After `LootField.prebuild` (bench now waits for `game.shaderWarmup`, as a GPU finishes it inside the loading hold;
+  same bench on both, two runs each, drops are random per run): base early 2 / late 8-9 / extreme 0-6 / loot 0-1 (10-17
+  in total) -> early 0 / late 4 / extreme 0 / loot 0. The 4 in `late` are three effects whose meshes were already
+  disposed (expired drops) and one glass variant on a template. The remaining sim spikes (40-60 ms, ~6 new materials,
+  ~12 meshes) are rare+ weapons building their rolled model: their glow materials are shared per energy colour,
+  which is a continuous hue roll, so they cannot all be prebuilt.
 
 ## Not done yet
 
@@ -106,4 +167,6 @@ decision: [ADR 0003](../decisions/0003-frame-pacing-adaptive-quality.md).
   (send far machines less often) need a protocol change (`PROTOCOL_VERSION`, owner approval); the gateway has no
   WebSocket compression.
 - Real-GPU frame times, GPU cost of the high preset and adaptive quality's feel are unmeasured (SwiftShader only).
-- Loot templates for a new base still build on first drop (one per frame at most).
+- Scene builds still block the main thread in one piece (~4-6 s CPU here for an arena): splitting `Game` construction
+  into yielding steps would let the stage list advance during the build. Real-GPU load times are unmeasured.
+- Loot: epic+ rims and the rolled model of a rare+ weapon still build on that drop (one per frame at most); every base template, the common-rare rims and every finish's materials are prebuilt (`LootField.prebuild`).

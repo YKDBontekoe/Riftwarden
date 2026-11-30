@@ -12,7 +12,8 @@ import { sectorAffinity } from '@riftwarden/rules/combat/elements';
 import { Ray } from '@babylonjs/core/Culling/ray.core';
 import { type AbstractEngine as Engine } from '@babylonjs/core/Engines/abstractEngine';
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation';
-import { warmPooledMeshes } from '../visuals/warmPools';
+import { warmPooledMeshes, whenLightingFinal } from '../visuals/warmPools';
+import { raiseLightLimits } from '../visuals/lightLimits';
 import { FrameStats, lows } from './frameStats';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
@@ -1895,14 +1896,21 @@ export class Game {
   protected warmShaders(): Promise<unknown> {
     // One of every rig (and all elite hardware) so every (shape, material) template exists, then compile them all.
     this.enemies.prebuild(['walker', 'rusher', 'bulwark', 'enforcer', 'artillery', 'engineer', 'courier', 'colossus', 'overseer', 'pylon', 'jammer', 'sapper', 'skimmer', 'marksman', 'burrower', 'crawler']);
-    const jobs: Promise<unknown>[] = [this.tele.warm(), this.ordnance.warm(), this.kit.warmAll()];
-    // The camera-mounted weapon has its own lighting/material variants. Warm those too,
-    // so the first revealed arena frame does not show an empty hand.
-    for (const mesh of this.weapon.rig.meshes) {
-      if (mesh.material) jobs.push(mesh.material.forceCompilationAsync(mesh).catch(() => {}));
-    }
-    jobs.push(...warmPooledMeshes(this.scene));
-    return Promise.all(jobs);
+    // Compile once the lighting is final: the environment (an async HDR load) and the lights created after this call
+    // are part of every variant, so compiling earlier produced variants no draw used and each pooled effect still
+    // compiled on first use mid-fight.
+    return whenLightingFinal(this.scene).then(() => {
+      // Before any compile: every lit material takes the arena's lights up to the portable maximum (lightLimits.ts).
+      raiseLightLimits(this.scene);
+      const jobs: Promise<unknown>[] = [this.tele.warm(), this.ordnance.warm(), this.kit.warmAll()];
+      // The camera-mounted weapon has its own lighting/material variants. Warm those too,
+      // so the first revealed arena frame does not show an empty hand.
+      for (const mesh of this.weapon.rig.meshes) {
+        if (mesh.material) jobs.push(mesh.material.forceCompilationAsync(mesh).catch(() => {}));
+      }
+      jobs.push(...warmPooledMeshes(this.scene), this.enemies.warmMarks(), this.weapon.warmLedSwaps(), this.loot.prebuild());
+      return Promise.all(jobs);
+    });
   }
 
   /** Reinforcements summoned by bosses (bounded by the active-enemy cap). */

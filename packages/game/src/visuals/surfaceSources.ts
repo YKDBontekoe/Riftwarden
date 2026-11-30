@@ -33,6 +33,11 @@ export async function loadSurfaceSources(): Promise<void> {
   }
 }
 
+/** Whether the detail atlas has loaded (procedural maps built before it use the neutral fallback). */
+export function surfaceSourcesReady(): boolean {
+  return sources.size > 0;
+}
+
 /** A repeated, resolution-matched zero-centered detail signal for albedo, height and roughness. */
 export function surfaceGrain(material: SurfaceSource, size: number, repeats = 1): (x: number, y: number) => number {
   const src = sources.get(material);

@@ -16,7 +16,9 @@ Goal: high-tempo play (think VOIDBREAKER): fast enemies, little dead time, momen
 - **Movement** (`Player.MOVE`): run 16.5, sprint 24, dash 50 -> carry 31, gravity 30. Momentum: above the run/sprint
   target and pushing roughly along the velocity, speed bleeds at `overspeedDecel` (26 m/s^2 ground) / `airDrag` (6 m/s^2)
   while steering toward the input, so dash -> jump -> boost chains keep ~30 m/s; releasing the keys still stops in ~0.1 s.
-  A grounded dash drops the eye (`slideDip`), carried overspeed widens the FOV (`speedFov`) and adds aberration +
+  A grounded dash drops the eye (`slideDip`; landings and slides move the eye through springs, `player/eyeMotion.ts`:
+  a landing kicks the spring's velocity on the frame the collision stops the fall, so the eye keeps sinking ~0.09 s and
+  settles instead of snapping the old dip in one frame; peaks are unchanged, pinned by `tests/eye-motion.test.ts`), carried overspeed widens the FOV (`speedFov`) and adds aberration +
   vignette (`PostFx.speed`, `Game.motionFx`, both off with reduced motion); a dash start kicks the lens. Server
   `MAX_SPEED` = `MOVE.dashSpeed + 4`.
 - **Kill feel** (`Game.playerKill`, direct weapon kills): hitstop dilates *hostile* time only (0.045 s x0.2, heavy kills
@@ -33,5 +35,10 @@ Goal: high-tempo play (think VOIDBREAKER): fast enemies, little dead time, momen
   Applied at fire time so existing items get it; `weaponSummary` uses it so terminals show effective heat/cooling.
 - **Smoothness**: `Flow.frame` feeds `FrameClock` (steady deltas replace jitter within 20%, debt repaid proportionally,
   1/20 s clamp). Beam endpoint computation is allocation-free.
+- **Camera smoothness** (`PROBE=1 ARENA=procedural ARENA_SEED=12345 node scripts/playtest.cjs 4 0`: per-frame
+  second difference of the eye offset, viewmodel pose, roll, FOV, and enemy teleports): eye-offset jerk p99
+  0.125 -> 0.021-0.032 m, max 0.274 -> 0.064-0.127 m after the eye springs (the bot is random; two runs); absolute camera height p99 now equals the body's own
+  (~0.18 m, real physics: jump and landing velocity changes). Viewmodel pose, roll and FOV were already smooth; no
+  enemy root moved more than 3x its speed in one frame.
 - **Not done yet**: real-GPU feel check; a dedicated slide key (C is taken by tower refits, Ctrl+W closes tabs); kill
   feel for tower/effect kills; hitstop is not replicated to co-op clients; balance of faster waves on tiers IV-V is untested.

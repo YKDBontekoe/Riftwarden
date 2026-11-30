@@ -1,6 +1,9 @@
 import { type Material } from '@babylonjs/core/Materials/material';
 import { type Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
+import { CreateBoxVertexData } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import type { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { placeDataYaw } from './geomBatch';
 import { type Scene } from '@babylonjs/core/scene';
 import type { ArenaLayout } from '@riftwarden/rules/world/layout';
 import { planPads } from '@riftwarden/rules/world/rubblePlan';
@@ -18,6 +21,8 @@ import type { Palette } from './materials';
 export interface FloorHost {
   readonly scene: Scene;
   add(mesh: Mesh, mat: Material, surface: string | null): void;
+  /** World-space static geometry, merged with the material's meshes (no Mesh per plate: visuals/geomBatch.ts). */
+  addData?(data: VertexData, mat: Material, surface: string | null): void;
 }
 
 const TOP = 0.008;
@@ -45,6 +50,11 @@ export class ArenaFloor {
 
   /** Flat plate centred at (x, z), rotated by yaw, from y=0 to `top`. */
   private plate(x: number, z: number, w: number, d: number, yaw: number, mat: Material, top = TOP): void {
+    // ~1000 plates per arena (gutter grates alone are ~700): vertex data, not a Mesh each, when the host merges it.
+    if (this.h.addData) {
+      this.h.addData(placeDataYaw(CreateBoxVertexData({ width: w, height: top, depth: d }), x, top / 2, z, yaw), mat, null);
+      return;
+    }
     const m = MeshBuilder.CreateBox(`af${this.n++}`, { width: w, height: top, depth: d }, this.h.scene);
     m.position.set(x, top / 2, z);
     m.rotation.y = yaw;

@@ -32,6 +32,8 @@ function summary(times) {
 async function deploy(p, tier, seed) {
   await H.ev(p, ([t, s]) => { const R = window.__rift; R.flow.skipUpgrades = true; R.flow.nextUpgradeSeed = s; return R.dev.deploy(t); }, [tier, seed]);
   await H.waitFor(p, () => window.__rift.state().location === 'arena' && !window.__rift.state().busy && window.__rift.game, null, 180000);
+  // SwiftShader outlasts the transition's 8 s readiness cap; measure after the warm-up, as a GPU sees it at reveal.
+  await H.ev(p, () => Promise.race([window.__rift.game.shaderWarmup, new Promise((r) => setTimeout(r, 120000))]));
   await H.ev(p, () => window.__rift.advance(1 / 60));
 }
 async function home(p) {

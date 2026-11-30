@@ -1,6 +1,6 @@
 import { type AssetContainer } from '@babylonjs/core/assetContainer';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
-import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
+import { loadContainerKeepingLights } from './lightLimits';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Ray } from '@babylonjs/core/Culling/ray';
@@ -98,7 +98,7 @@ function load(scene: Scene, lib: Library, species: PropSpecies) {
   const look = lib.look;
   // The glTF loader (~200 KB) is only needed for scanned assets: loaded on first use, not with the app.
   source = Promise.all([import('@babylonjs/loaders/glTF/2.0/glTFLoader'), import('@babylonjs/loaders/glTF/2.0/Extensions/EXT_texture_webp')])
-    .then(() => LoadAssetContainerAsync(URLS[species], scene, { pluginExtension: '.glb' }))
+    .then(() => loadContainerKeepingLights(URLS[species], scene, { pluginExtension: '.glb' }))
     .then((container) => {
       for (const m of container.materials) if (m instanceof PBRMaterial) {
         m.usePhysicalLightFalloff = false;
@@ -178,12 +178,43 @@ export function placeProps(parent: TransformNode, placements: readonly PropPlace
  * of downward rays (whatever their pickability, other props excluded) and reports blocked when any lands above
  * the floor. For one-off layout decisions at build time, never per frame.
  */
+/**
+ * `footprintClear` for many footprints in one static scene: solid meshes and their world bounds are collected once,
+ * and each footprint ray-tests only the meshes whose bounds reach its column. Nine scene picks per HQ clutter
+ * candidate, each against every mesh of the HQ, cost ~0.6 s of the HQ build. Same answer as `footprintClear`: a
+ * mesh's closest hit above the floor means the scene's closest hit is above it too.
+ */
+export function footprintTester(scene: Scene): (x: number, z: number, hx: number, hz: number, top?: number, floor?: number) => boolean {
+  const solids = scene.meshes.filter(isSolid).map((m) => {
+    m.computeWorldMatrix(true);
+    const bb = m.getBoundingInfo().boundingBox;
+    return { m, min: bb.minimumWorld.clone(), max: bb.maximumWorld.clone() };
+  });
+  const ray = new Ray(Vector3.Zero(), new Vector3(0, -1, 0), 1);
+  return (x, z, hx, hz, top = 2.6, floor = 0) => {
+    const near = solids.filter((s) => s.max.x >= x - hx && s.min.x <= x + hx && s.max.z >= z - hz && s.min.z <= z + hz && s.max.y > floor + 0.05 && s.min.y <= floor + top);
+    if (!near.length) return true;
+    ray.length = top + 0.5;
+    for (const fx of [-1, 0, 1]) for (const fz of [-1, 0, 1]) {
+      ray.origin.set(x + fx * hx, floor + top, z + fz * hz);
+      for (const s of near) {
+        const hit = ray.intersectsMesh(s.m, false);
+        if (hit.hit && hit.pickedPoint && hit.pickedPoint.y > floor + 0.05) return false;
+      }
+    }
+    return true;
+  };
+}
+
+function isSolid(m: AbstractMesh): boolean {
+  return m.isEnabled() && m.isVisible && m.visibility > 0 && !m.name.startsWith('prop:') && m.getTotalVertices() > 0;
+}
+
 export function footprintClear(scene: Scene, x: number, z: number, hx: number, hz: number, top = 2.6, floor = 0): boolean {
   const ray = new Ray(Vector3.Zero(), new Vector3(0, -1, 0), top + 0.5);
-  const solid = (m: AbstractMesh) => m.isEnabled() && m.isVisible && m.visibility > 0 && !m.name.startsWith('prop:') && m.getTotalVertices() > 0;
   for (const fx of [-1, 0, 1]) for (const fz of [-1, 0, 1]) {
     ray.origin.set(x + fx * hx, floor + top, z + fz * hz);
-    const hit = scene.pickWithRay(ray, solid);
+    const hit = scene.pickWithRay(ray, isSolid);
     if (hit?.hit && hit.pickedPoint && hit.pickedPoint.y > floor + 0.05) return false;
   }
   return true;

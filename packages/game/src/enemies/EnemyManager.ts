@@ -1,3 +1,4 @@
+import { warmMaterialSwaps } from '../visuals/warmPools';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { type Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -270,6 +271,8 @@ export class EnemyManager {
   private hitboxTemplate: Mesh;
   private markMats: Record<string, ReturnType<typeof unlit>>;
   private markTemplate: Mesh;
+  /** First mark built (the status-mark warm-up compiles on it). */
+  private firstMark: Mesh | null = null;
   private behaviors: Partial<Record<EnemyKind, Behavior>> = {};
   private blasts: PendingBlast[] = [];
   /** Pool pre-warm queue: rigs are built ahead of need, one per frame, so spawns never hitch. */
@@ -299,6 +302,7 @@ export class EnemyManager {
     this.markTemplate.isVisible = false;
     this.markTemplate.isPickable = false;
     this.markTemplate.setEnabled(false);
+    this.markTemplate.ignoreNonUniformScaling = true;
     this.hitboxTemplate = MeshBuilder.CreateSphere('hitbox', { diameter: 1, segments: 6 }, scene);
     this.hitboxTemplate.isVisible = false;
     this.hitboxTemplate.isPickable = false;
@@ -382,6 +386,8 @@ export class EnemyManager {
       this.addHitbox(e, e.root, def.weakY, def.weakForward, def.weakR, true);
     }
     const mk = this.markTemplate.clone('mark', e.root)!;
+    mk.ignoreNonUniformScaling = true;
+    this.firstMark ??= mk;
     mk.isVisible = true;
     mk.isPickable = false;
     mk.position.set(0, def.weakY + 0.75, 0);
@@ -735,6 +741,16 @@ export class EnemyManager {
     this.wrecks.length = 0;
     for (const b of this.blasts) b.mesh.dispose();
     this.blasts.length = 0;
+  }
+
+  /**
+   * Compile every status-mark material. Marks start without a material and take one on the first status of a fight,
+   * so pooled-mesh warm-up never saw them: the first burn / shock / chill / freeze compiled a shader mid-fight.
+   */
+  warmMarks(): Promise<unknown> {
+    // A pooled mark (parented and lit like a live one) when one exists; marks are cloned at prebuild.
+    const mark = this.firstMark && !this.firstMark.isDisposed() ? this.firstMark : this.markTemplate;
+    return warmMaterialSwaps(mark, Object.values(this.markMats));
   }
 
   /** Status indicator above the head: colour = dominant status (freeze > burn > shock > chill), pulses. */

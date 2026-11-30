@@ -15,6 +15,12 @@ import { HQ_WINDOW } from '@riftwarden/rules/home/layout';
  *
  * `lightDir` is the direction the moonlight travels (the scene's directional light direction).
  */
+/** Shaft sheet opacity by the eye's distance (m) to its plane: gone inside 0.25 m, full beyond 1.6 m. Pure. */
+export function shaftFade(distance: number): number {
+  const t = Math.max(0, Math.min(1, (distance - 0.25) / 1.35));
+  return t * t * (3 - 2 * t);
+}
+
 export function buildHqAtmosphere(scene: Scene, lightDir: Vector3, high: boolean, particles: number): { dispose(): void } {
   const d = lightDir.clone().normalize();
   const W = HQ_WINDOW;
@@ -43,33 +49,46 @@ export function buildHqAtmosphere(scene: Scene, lightDir: Vector3, high: boolean
   const tex = toTexture('hqShaftTex', c, scene);
   const mat = unlit(scene, 'hqShaft', [0.5, 0.43, 0.33], { tex, additive: true, twoSided: true });
 
-  // Sheets from the window line at several heights down to where that ray meets the floor.
-  const pos: number[] = [];
-  const uvs: number[] = [];
-  const idx: number[] = [];
+  // Sheets from the window line at several heights down to where that ray meets the floor. One mesh per sheet: the
+  // sheets slant across the deck, so the drone walks through them; each fades out as the eye nears its plane
+  // (shaftFade), or a bright band swept across the screen, cut by the near plane (it read as flicker).
   const sheets = high ? 6 : 4;
+  const shafts: { mesh: Mesh; p0: Vector3; n: Vector3 }[] = [];
   for (let s = 0; s < sheets; s++) {
     const y = W.y0 + 0.2 + ((W.y1 - W.y0 - 0.4) * (s + 0.5)) / sheets;
     const t = y / -d.y;
-    const base = pos.length / 3;
     const z = W.z + 0.05;
-    pos.push(W.x0, y, z, W.x1, y, z, W.x1 + d.x * t, 0.02, z + d.z * t, W.x0 + d.x * t, 0.02, z + d.z * t);
-    uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
-    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    const pos = [W.x0, y, z, W.x1, y, z, W.x1 + d.x * t, 0.02, z + d.z * t, W.x0 + d.x * t, 0.02, z + d.z * t];
+    const idx = [0, 1, 2, 0, 2, 3];
+    const mesh = new Mesh('hqShafts', scene);
+    const vd = new VertexData();
+    vd.positions = pos;
+    vd.uvs = [0, 0, 1, 0, 1, 1, 0, 1];
+    vd.indices = idx;
+    const normals: number[] = [];
+    VertexData.ComputeNormals(pos, idx, normals);
+    vd.normals = normals;
+    vd.applyToMesh(mesh);
+    mesh.material = mat;
+    mesh.isPickable = false;
+    mesh.applyFog = false;
+    mesh.freezeWorldMatrix();
+    const p0 = new Vector3(pos[0], pos[1], pos[2]);
+    const n = Vector3.Cross(new Vector3(pos[3], pos[4], pos[5]).subtract(p0), new Vector3(pos[9], pos[10], pos[11]).subtract(p0)).normalize();
+    shafts.push({ mesh, p0, n });
   }
-  const shafts = new Mesh('hqShafts', scene);
-  const vd = new VertexData();
-  vd.positions = pos;
-  vd.uvs = uvs;
-  vd.indices = idx;
-  const normals: number[] = [];
-  VertexData.ComputeNormals(pos, idx, normals);
-  vd.normals = normals;
-  vd.applyToMesh(shafts);
-  shafts.material = mat;
-  shafts.isPickable = false;
-  shafts.applyFog = false;
-  shafts.freezeWorldMatrix();
+  const eye = new Vector3();
+  const rel = new Vector3();
+  const fadeShafts = scene.onBeforeRenderObservable.add(() => {
+    const cam = scene.activeCamera;
+    if (!cam) return;
+    eye.copyFrom(cam.globalPosition);
+    for (const sh of shafts) {
+      const v = shaftFade(Math.abs(Vector3.Dot(eye.subtractToRef(sh.p0, rel), sh.n)));
+      if (sh.mesh.visibility !== v) sh.mesh.visibility = v;
+      sh.mesh.isVisible = v > 0.001;
+    }
+  });
 
   // Project the five observation panes along the same light vector as the shafts.
   // Each pane casts one soft patch, separated by the shadows of the mullions.
@@ -129,8 +148,9 @@ export function buildHqAtmosphere(scene: Scene, lightDir: Vector3, high: boolean
   if (count > 0) dust.start();
   return {
     dispose() {
+      scene.onBeforeRenderObservable.remove(fadeShafts);
       dust.dispose();
-      shafts.dispose();
+      for (const sh of shafts) sh.mesh.dispose();
       pool.dispose();
     },
   };

@@ -253,7 +253,7 @@ export function MainMenu({ flow }: { flow: Flow }) {
           <MenuHero flow={flow} save={save} season={season} />
           {canResume && <div className="ds-glass ds-toast risk"><span className="ds-dot" style={{ background: 'var(--ds-risk)' }} /><span className="ds-col"><b>Operation suspended</b><span className="ds-meta">Resume or end it at the deployment console</span></span></div>}
           <InstallApp />
-          {!('__TAURI_INTERNALS__' in window) && <a className="mini" href="https://github.com/YKDBontekoe/Riftwarden/releases/latest" target="_blank" rel="noreferrer">DOWNLOAD DESKTOP CLIENT</a>}
+          {!('__TAURI_INTERNALS__' in window) && <a className="ds-mono self-start no-underline transition-colors duration-150 hover:text-[var(--ds-ember-soft)] focus-visible:text-[var(--ds-ember-soft)]" href="https://github.com/YKDBontekoe/Riftwarden/releases/latest" target="_blank" rel="noreferrer">DOWNLOAD DESKTOP CLIENT ↗</a>}
         </aside>
       ) : (
         <Sheet key={tab} title={MENU_SECTIONS[tab]} close={() => setTab(null)}>

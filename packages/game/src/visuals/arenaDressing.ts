@@ -28,7 +28,7 @@ function porcelainMaterial(scene: Scene): PBRMaterial {
 /** What the dressing needs from the arena builder: merged-by-material boxes and meshes. */
 export interface DressingHost {
   readonly scene: Scene;
-  box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, mat: Material, surface: string | null): Mesh;
+  box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, mat: Material, surface: string | null): void;
   add(mesh: Mesh, mat: Material, surface: string | null): void;
 }
 
@@ -208,7 +208,8 @@ export class ArenaDressing {
         for (const side of [-1, 1]) {
           const x = side * g;
           quad(x - side * 0.28, 0, z - 0.25, x, 8.2, z + 0.25, P.metal, 'wall');
-          quad(x - side * 0.34, 2.0, z - 0.3, x, 2.2, z + 0.3, P.decorOrange, null);
+          // The band stops 5 mm short of the post's back face (flush faces z-fight).
+          quad(x - side * 0.34, 2.0, z - 0.3, x - side * 0.005, 2.2, z + 0.3, P.decorOrange, null);
         }
         quad(-g, 8.2, z - 0.22, g, 8.6, z + 0.22, P.steel, null);
       }
@@ -295,7 +296,8 @@ export class ArenaDressing {
               else deposit.position.set(edge + side * .15, y - .55, t);
               deposit.rotation.y = alongX ? 0 : Math.PI / 2;
               this.h.add(deposit, this.frost, null);
-              face(t, y + .21, width * .64, .09, .17, P.decorCyan);
+              // 6 mm proud of the coolant manifold plate (same depth: its faces were flush and z-fought).
+              face(t, y + .21, width * .64, .09, .176, P.decorCyan);
             }
           } else if (biome === 'foundry') {
             for (let slot = -1; slot <= 1; slot++) face(t + slot * width * .24, y - .04, .14, .56, .15, P.decorOrange);

@@ -1,4 +1,5 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import type { FaceBox } from './coplanar';
 import { accelerateStaticPicking } from '../world/fastPick';
 import { type Material } from '@babylonjs/core/Materials/material';
 import { type PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
@@ -17,7 +18,9 @@ import { biomeOf } from '@riftwarden/rules/world/biomes';
 import { PHYS_BOUND, PHYS_ENV } from '../world/physicsGroups';
 import { type Palette, unlit } from './materials';
 import { boxProjectUVs } from './uv';
-import { createBeveledBox } from './bevel';
+import { beveledBoxData, createBeveledBox } from './bevel';
+import { concatData, translateData } from './geomBatch';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { createPathLight } from './pathLighting';
 import { segmentedRing } from './rings';
 import { ArenaDecals } from './arenaDecals';
@@ -58,7 +61,7 @@ interface GateVisual {
  * Pickable meshes carry `metadata.surface` so picking can classify hits.
  */
 export class ArenaBuilder {
-  private parts = new Map<string, { mat: Material; surface: string | null; meshes: Mesh[] }>();
+  private parts = new Map<string, { mat: Material; surface: string | null; meshes: Mesh[]; data: VertexData[] }>();
   private physicsShape: PhysicsShapeContainer;
   private gates = new Map<GateId, GateVisual>();
   private readonly relayLight: PBRMaterial;
@@ -76,26 +79,36 @@ export class ArenaBuilder {
     this.relayLight = unlit(scene, 'relayBeacon', [0.12, 1.0, 0.85]);
   }
 
-  private add(mesh: Mesh, mat: Material, surface: string | null): void {
+  private group(mat: Material, surface: string | null) {
     const key = `${mat.name}|${surface ?? '-'}`;
     let g = this.parts.get(key);
     if (!g) {
-      g = { mat, surface, meshes: [] };
+      g = { mat, surface, meshes: [], data: [] };
       this.parts.set(key, g);
     }
-    g.meshes.push(mesh);
+    return g;
   }
 
-  private box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, mat: Material, surface: string | null): Mesh {
+  private add(mesh: Mesh, mat: Material, surface: string | null): void {
+    this.group(mat, surface).meshes.push(mesh);
+  }
+
+  /** Static geometry already in world space (no Mesh per piece: visuals/geomBatch.ts). */
+  private addData(vd: VertexData, mat: Material, surface: string | null): void {
+    this.group(mat, surface).data.push(vd);
+  }
+
+  /** Every trim box built (bounds and material name): input of the coplanar-face check (`visuals/coplanar.ts`). */
+  readonly boxes: FaceBox[] = [];
+
+  private box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, mat: Material, surface: string | null): void {
+    this.boxes.push({ min: [x0, y0, z0], max: [x1, y1, z1], mat: mat.name });
     const w = x1 - x0;
     const h = y1 - y0;
     const d = z1 - z0;
     // Chamfered edges catch highlights; thin trims get proportionally small bevels.
     const bevel = Math.min(0.09, Math.min(w, h, d) * 0.22);
-    const m = createBeveledBox('b', w, h, d, bevel, this.scene);
-    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-    this.add(m, mat, surface);
-    return m;
+    this.addData(translateData(beveledBoxData(w, h, d, bevel), (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), mat, surface);
   }
 
   private collider(center: Vector3, extents: Vector3, rot = Quaternion.Identity()): void {
@@ -178,7 +191,7 @@ export class ArenaBuilder {
       this.landmark.build();
     }
     // Floor zoning: reactor plaza, wall gutters, gate chevrons (thin inlays under decals and lanes).
-    new ArenaFloor({ scene: this.scene, add: (m, mat, s) => this.add(m, mat, s) }, this.pal, this.layout).build();
+    new ArenaFloor({ scene: this.scene, add: (m, mat, s) => this.add(m, mat, s), addData: (d, mat, s) => this.addData(d, mat, s) }, this.pal, this.layout).build();
     // Worked-yard detail: saw-cut joints, cracks, replaced slabs, standing water, oil spots, walkway paint.
     const surface = new GroundSurface(relief, span, sub);
     if (sub > 1) buildFloorDetail(this.scene, planFloor(L, (x, z) => relief.height(x, z)), L.biome ?? 'outpost', surface, BIOME_LIGHT[L.biome ?? 'outpost'].env * 0.55, (L.seed ?? 3) >>> 0);
@@ -247,7 +260,9 @@ export class ArenaBuilder {
     // Ends stay 4 mm short of the box: where two barriers meet in an L, an end face flush with the other
     // wall's side face z-fights, and SSAO turned that seam into a black streak down the corner.
     const e = 0.004;
-    seg(a0 + e, a0 + run - e, 0, y1, -0.04, P.steel); // dark backing, seen only in the joints
+    // Dark backing, seen only in the joints. 1 cm short of the panel ends and the cap top: flush faces of two
+    // materials z-fight (visual/coplanar.ts), which flickered at every barrier end.
+    seg(a0 + e + 0.01, a0 + run - e - 0.01, 0, y1 - 0.01, -0.04, P.steel);
     const panels = Math.max(1, Math.round(run / 3));
     const w = run / panels;
     for (let k = 0; k < panels; k++) {
@@ -289,8 +304,9 @@ export class ArenaBuilder {
       const g0 = e + inward * 0.1;
       const g1 = e + inward * 0.55;
       // Girder under the deck edge.
-      if (alongX) this.box(x0, y0 - 0.6, Math.min(g0, g1), x1, y0, Math.max(g0, g1), P.metal, 'wall');
-      else this.box(Math.min(g0, g1), y0 - 0.6, z0, Math.max(g0, g1), y0, z1, P.metal, 'wall');
+      // Girder top 5 mm under the deck: it is hidden there, and a barrier cap below a bridge can share its plane.
+      if (alongX) this.box(x0, y0 - 0.6, Math.min(g0, g1), x1, y0 - 0.005, Math.max(g0, g1), P.metal, 'wall');
+      else this.box(Math.min(g0, g1), y0 - 0.6, z0, Math.max(g0, g1), y0 - 0.005, z1, P.metal, 'wall');
       // Railing: posts + top rail; hazard strip on the deck edge.
       const r0 = e + inward * 0.05;
       const r1 = e + inward * 0.16;
@@ -320,7 +336,8 @@ export class ArenaBuilder {
         // Armored kick plate and cable cap.
         const inset = 0.08;
         this.box(x0 - inset, 0, z0 - inset, x1 + inset, 1.05, z1 + inset, P.graphite, 'wall');
-        this.box(x0 - inset, y1 - 0.5, z0 - inset, x1 + inset, y1, z1 + inset, P.graphite, 'wall');
+        // The cap stands 1 cm proud of the core: a flush top z-fought (concrete vs graphite) seen from above.
+        this.box(x0 - inset, y1 - 0.5, z0 - inset, x1 + inset, y1 + 0.01, z1 + inset, P.graphite, 'wall');
         break;
       }
       case 'gate': {
@@ -334,8 +351,9 @@ export class ArenaBuilder {
         const [front, back] = trim(z0, z1);
         // Cast concrete tunnel walls (black steel read as a flat void in daylight).
         this.box(left, y0, front, right, y1, back, P.concrete, 'wall');
-        const extendX = right - left < back - front ? 0.045 : 0;
-        const extendZ = extendX > 0 ? 0 : 0.045;
+        // Proud across the wall, 5 mm short of its ends (a flush end face z-fights).
+        const extendX = right - left < back - front ? 0.045 : -0.005;
+        const extendZ = extendX > 0 ? -0.005 : 0.045;
         this.box(left - extendX, 2.0, front - extendZ, right + extendX, 2.15, back + extendZ, P.decorOrange, null);
         break;
       }
@@ -369,10 +387,11 @@ export class ArenaBuilder {
         this.box(x0, y0, z0, x1, y1, z1, P.steel, 'wall');
         const collar = (bottom: number, top: number, lip: number, mat: Material) =>
           this.box(x0 - lip, bottom, z0 - lip, x1 + lip, top, z1 + lip, mat, null);
-        collar(y0, y0 + 0.58, 0.08, P.metal);
+        // End collars stand 5-10 mm past the core so no face is flush with the core's (z-fighting).
+        collar(y0 - 0.005, y0 + 0.58, 0.08, P.metal);
         collar(y1 - 2.45, y1 - 0.6, 0.04, P.graphite);
         collar(y1 - 0.59, y1 - 0.26, 0.045, this.relayLight);
-        collar(y1 - 0.25, y1, 0.09, P.metal);
+        collar(y1 - 0.25, y1 + 0.01, 0.09, P.metal);
         // Recessed power cartridges face both the lane and the landing.
         const cx = (x0 + x1) / 2;
         const cz = (z0 + z1) / 2;
@@ -396,8 +415,9 @@ export class ArenaBuilder {
       case 'runwall': {
         // Flush faces let the drone keep wall contact for the entire span.
         this.box(x0, y0, z0, x1, y1, z1, P.panel, 'wall');
-        this.box(x0 - 0.035, y0, z0, x1 + 0.035, y0 + 0.31, z1, P.graphite, null);
-        this.box(x0 - 0.035, y1 - 0.32, z0, x1 + 0.035, y1, z1, P.steel, null);
+        // Bands wrap the panel 5 mm past its ends, top and bottom: flush faces z-fight (visuals/coplanar.ts).
+        this.box(x0 - 0.035, y0 - 0.005, z0 - 0.005, x1 + 0.035, y0 + 0.31, z1 + 0.005, P.graphite, null);
+        this.box(x0 - 0.035, y1 - 0.32, z0 - 0.005, x1 + 0.035, y1 + 0.005, z1 + 0.005, P.steel, null);
         this.box(x0 - 0.04, y1 - 0.29, z0 + 0.16, x1 + 0.04, y1 - 0.19, z1 - 0.16, P.decorBright, null);
         break;
       }
@@ -699,7 +719,13 @@ export class ArenaBuilder {
 
   private merge(): void {
     for (const [key, g] of this.parts) {
-      const merged = Mesh.MergeMeshes(g.meshes, true, true, undefined, false, false);
+      const meshes = g.meshes;
+      if (g.data.length) {
+        const batch = new Mesh('arenaBatch', this.scene);
+        concatData(g.data).applyToMesh(batch);
+        meshes.unshift(batch);
+      }
+      const merged = meshes.length === 1 ? meshes[0] : Mesh.MergeMeshes(meshes, true, true, undefined, false, false);
       if (!merged) continue;
       merged.name = `arena:${key}`;
       merged.material = g.mat;

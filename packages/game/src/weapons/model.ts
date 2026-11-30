@@ -119,7 +119,7 @@ export class Assembler {
     b.parts.push(v);
   }
 
-  /** A separate (unmerged) mesh, e.g. LEDs that swap material. */
+  /** A separate (unmerged) mesh, e.g. LEDs that swap material (warmed: `Weapon.warmLedSwaps`). */
   single(vd: VertexData, mat: Material, parent: TransformNode, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0]): Mesh {
     const mesh = new Mesh(`${this.opts.name ?? 'wpn'}_part`, this.scene);
     copyVd(vd).applyToMesh(mesh);

@@ -1,4 +1,5 @@
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { GROUND_LAYER } from './groundLayers';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -178,7 +179,7 @@ export class ArenaDecals {
     merged.material = this.material;
     merged.receiveShadows = true;
     merged.isPickable = false;
-    merged.alphaIndex = 1;
+    merged.alphaIndex = GROUND_LAYER.decals;
     merged.freezeWorldMatrix();
     this.pieces.length = 0;
   }

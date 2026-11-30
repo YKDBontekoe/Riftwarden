@@ -104,6 +104,11 @@ export class MoveKit {
     this.t = 0;
   }
 
+  /** Metres fallen so far in a ground pound (0 otherwise). */
+  get poundFall(): number {
+    return this.state === 'pound' ? Math.max(0, this.poundY - this.b.position.y) : 0;
+  }
+
   /** Timers and landing detection, once per frame after the support check. */
   tick(dt: number, grounded: boolean): void {
     this.slideCd = Math.max(0, this.slideCd - dt);
