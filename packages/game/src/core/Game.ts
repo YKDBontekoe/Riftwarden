@@ -24,7 +24,7 @@ import { type PhysicsEngine as PhysicsEngineV2 } from '@babylonjs/core/Physics/v
 import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin';
 import { Scene } from '@babylonjs/core/scene';
 import { treeModifiers, treeRules } from '@riftwarden/rules/progression/skilltree';
-import { sfx } from '../audio/Sfx';
+import { listenFromCamera, sfx } from '../audio/Sfx';
 import { mulberry32 } from '@riftwarden/rules/combat/damage';
 import { Director } from '../combat/Director';
 import { hashRunSeed, type OfferContext, type UpgradeDef, upgradeDef } from '@riftwarden/rules/roguelite/upgrades';
@@ -805,7 +805,7 @@ export class Game {
     this.setEffectLoad(this.effectLoad);
     this.post.setOptions({ bloom: s.bloom, reduceMotion: s.reduceMotion });
     sfx.setVolume(s.volume);
-    sfx.setMusicVolume(s.musicVolume);
+    sfx.setMix(s);
     saveSettings(s);
   }
 
@@ -1400,6 +1400,7 @@ export class Game {
     this.hunt?.update(dt, this.enemies.nav, this.player.alive ? [this.player.position] : []);
     if (this.player.dashedThisFrame) {
       this.player.dashedThisFrame = false;
+      sfx.play('dash');
       this.director.bus.emit({ type: 'dash', chain: this.director.bus.newChain(), source: { kind: 'weapon', id: 'dash' }, value: 1 });
     }
     this.movement.update();
@@ -1457,6 +1458,8 @@ export class Game {
     const flash = this.updateSky(dt);
     this.hurtFx = Math.max(this.player.hurtFlash, this.player.alive ? 0 : 0.8);
     this.mood.update(dt, this.moodInput());
+    listenFromCamera(this.player.camera);
+    listenFromCamera(this.player.camera);
     music.update(dt, { scene: 'arena', phase: this.waves.phase, alive: this.enemies.active.length, tension: this.mood.cur.tension, chain: this.player.chain, ...this.moodInput() });
     this.motionFx();
     this.post.update(dt, k, this.hurtFx, flash);
@@ -1644,6 +1647,7 @@ export class Game {
       chargeUlt: (f) => {
         this.abilities.ult = Math.min(1, this.abilities.ult + f);
       },
+      refundCooldowns: (f) => this.abilities.refundCooldowns(f),
       hitstop: (s, k) => this.hitstop(s, k),
       panFor: (p) => this.panFor(p),
       masteryKill: (e) => {
@@ -1724,6 +1728,16 @@ export class Game {
   /** A ground pound landed (co-op clients forward it to the server instead). */
   groundPound(at: Vector3, fall: number): void {
     this.movement.blast(at, fall);
+    // Impact Standard: the landing charges the ultimate and tops up the shield.
+    if (this.equippedUniques().has('u_impact')) {
+      this.abilities.ult = Math.min(1, this.abilities.ult + 0.08);
+      this.player.shield = Math.min(this.player.maxShield, this.player.shield + this.player.maxShield * 0.2);
+    }
+  }
+
+  /** A tower of the drone's kill landed: Architect's Seal charges the ultimate. */
+  towerKillBonus(): void {
+    if (this.equippedUniques().has('u_seal')) this.abilities.ult = Math.min(1, this.abilities.ult + 0.005);
   }
 
   /** HUD row for the holstered weapon. */

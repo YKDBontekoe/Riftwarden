@@ -23,6 +23,10 @@ export interface Settings {
   volume: number;
   /** Music (the CC0 loops), relative to master. */
   musicVolume: number;
+  /** Sound effects (the CC0 samples), relative to master. */
+  sfxVolume: number;
+  /** Interface sounds, relative to master. */
+  uiVolume: number;
   /** Mute everything without losing the mix. */
   muted: boolean;
   /** Fade the audio out while the window is hidden or unfocused. */
@@ -122,6 +126,8 @@ export const DEFAULT_SETTINGS: Settings = {
   quality: 'high',
   volume: 0.7,
   musicVolume: 0.6,
+  sfxVolume: 0.8,
+  uiVolume: 0.7,
   muted: false,
   muteInBackground: true,
   showFps: false,
@@ -202,6 +208,8 @@ export function sanitizeSettings(raw: unknown, version = VERSION): Settings {
     quality,
     volume: clampNum(r.volume, 0, 1, DEFAULT_SETTINGS.volume),
     musicVolume: clampNum(r.musicVolume, 0, 1, DEFAULT_SETTINGS.musicVolume),
+    sfxVolume: clampNum(r.sfxVolume, 0, 1, DEFAULT_SETTINGS.sfxVolume),
+    uiVolume: clampNum(r.uiVolume, 0, 1, DEFAULT_SETTINGS.uiVolume),
     muted: r.muted === true,
     muteInBackground: r.muteInBackground !== false,
     showFps: r.showFps === true,

@@ -292,6 +292,42 @@ describe('Hand-made uniques', () => {
     expect([...gearUniques([mantle, gaze, gen()])]).toEqual(['u_mantle']);
   });
 
+  it('launcher and flamer uniques: hit multipliers only where their condition holds', () => {
+    const none = new Set<string>();
+    const base = { weak: false, chilled: false, heat: 0, dist: 5 };
+    // Breach Charge doubles direct hits on shielded machines only.
+    expect(uniqueHitMult('u_breach', none, { ...base, shielded: true, direct: true })).toBe(2);
+    expect(uniqueHitMult('u_breach', none, { ...base, shielded: true, direct: false })).toBe(1);
+    expect(uniqueHitMult('u_breach', none, { ...base, shielded: false, direct: true })).toBe(1);
+    // Ashen Verdict and Hoarfrost reward their status.
+    expect(uniqueHitMult('u_ashen', none, { ...base, burning: true })).toBeCloseTo(1.35);
+    expect(uniqueHitMult('u_ashen', none, base)).toBe(1);
+    expect(uniqueHitMult('u_hoarfrost', none, { ...base, chilled: true })).toBeCloseTo(1.5);
+    expect(uniqueHitMult('u_hoarfrost', none, base)).toBe(1);
+    // Unrelated signatures never pick these up.
+    expect(uniqueHitMult('u_heartbreaker', none, { ...base, shielded: true, direct: true, burning: true, chilled: true })).toBe(1);
+  });
+
+  it('new uniques sit on the right base, drop only from their listed sources and can be found', () => {
+    const ids = ['cascade_warhead', 'breach_charge', 'ashen_verdict', 'hoarfrost', 'slipknot', 'impact_standard', 'architects_seal'];
+    const expectedBase: Record<string, string> = { cascade_warhead: 'launcher_siege', breach_charge: 'launcher_tube', ashen_verdict: 'flamer_inferno', hoarfrost: 'flamer_needle', slipknot: 'servo_booster', impact_standard: 'combat_processor', architects_seal: 'tactical_processor' };
+    for (const id of ids) {
+      const u = uniqueDef(id)!;
+      expect(u, id).toBeTruthy();
+      expect(u.baseId).toBe(expectedBase[id]);
+      expect(isValidUnique(u), id).toBe(true);
+      // Findable: some seed converts a drop of its first source (in its faction) into this unique or an earlier one.
+      let found = false;
+      for (let seed = 0; seed < 40000 && !found; seed++) found = uniqueForDrop(u.drops.sources[0], seed, u.drops.faction ?? null)?.id === id;
+      expect(found, `${id} drops`).toBe(true);
+      // Not from a source it does not list.
+      expect(uniqueForDrop('walker', 1, u.drops.faction ?? null)).toBeNull();
+    }
+    expect(['u_cascade', 'u_breach', 'u_ashen', 'u_hoarfrost'].every((x) => signatureDef(x)?.unique)).toBe(true);
+    const gear = ids.slice(4).map((id) => generateUnique(uniqueDef(id)!, { uid: id, seed: 5, level: 12, source: 't' }));
+    expect([...gearUniques(gear)].sort()).toEqual(['u_impact', 'u_seal', 'u_slipknot']);
+  });
+
   it('unique affixes are fixed and uniques cannot ascend', () => {
     const u = generateUnique(uniqueDef('orbital_writ')!, { uid: 'ow', seed: 2, level: 10, source: 't' });
     const d = setup([u]);

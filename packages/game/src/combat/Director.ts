@@ -1,4 +1,5 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { sfx } from '../audio/Sfx';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Enemy } from '../enemies/EnemyManager';
 import { DAMAGE_PACE } from '@riftwarden/rules/combat/heat';
@@ -360,6 +361,7 @@ export class Director {
       if (r.source.towerId !== undefined) {
         const t = this.g.turrets.byId(r.source.towerId);
         if (t) t.kills++;
+        this.g.towerKillBonus();
       }
       this.bus.emit(mkHit('kill', true));
       this.g.onEnemyKilled(e);
@@ -546,6 +548,7 @@ export class Director {
     muzzle.computeWorldMatrix(true);
     const from = muzzle.getAbsolutePosition().clone();
     const crit = this.g.stats.critMultiplier;
+    sfx.play('shotTurret', { at: from });
     this.bus.emit({ type: 'towerAttack', chain, source: src, towerId: t.id, archetype: st.archetype, point: { x: from.x, y: from.y, z: from.z } });
 
     if (st.archetype === 'cryo') {

@@ -23,8 +23,8 @@ skip unless `RIFT_TEST_DATABASE_URL` is set. Boundary tests: `architecture.test.
 `asset-manifest.test.ts` pins every third-party CC0 file to `assets/cc0/manifest.json` (licence, hash, budget); re-run
 `node scripts/fetch-cc0.mjs` after changing `assets-src/cc0.sources.json`. `coplanar.test.ts` builds the classic arena and five procedural sectors headless (Havok via the worker's `loadHavok`)
 and fails on flush faces of different materials (z-fighting; [`render-stability.md`](../systems/render-stability.md)).
-`prop-plan.test.ts` and `music.test.ts`
-cover the prop planner, HQ clutter and the adaptive score.
+`prop-plan.test.ts`, `music.test.ts` and `sfx-plan.test.ts`
+cover the prop planner, HQ clutter, the adaptive score and the effect voice budget. e2e-combat section M (and B4) check that combat requests its sound cues.
 `input.test.ts` covers browser pointer lock and the macOS native-capture lifecycle; real macOS input still requires a device check.
 The desktop Rust crate has a credentialed CORS preflight test: `cargo test --manifest-path apps/client/src-tauri/Cargo.toml --locked` (requires platform Tauri build dependencies).
 
@@ -38,7 +38,7 @@ collectErrors); do not copy helpers.
 | Suite | Covers |
 | --- | --- |
 | `e2e-m1` .. `e2e-m6`, `e2e-m10` | Milestone acceptance (sessions/persistence, loot, weapons, economy, towers/upgrades, survival director, biomes) |
-| `e2e-combat` | Combat kit, elements, loot depth (sections A-J) |
+| `e2e-combat` | Combat kit, elements, loot depth, sound hooks (sections A-N; M = sound requests, N = new unique gear and Cascade Warhead) |
 | `e2e-arenas` | Procedural arenas, loading screen, rifts, breaching |
 | `e2e-runmap` | Run map, hubs, resume, Rift War, survival mode (`?test&map`) |
 | `e2e-riftlevels`, `e2e-progression` | Rift Levels, unlock track, mastery, spikes, seasons; Warden XP and the lattice |

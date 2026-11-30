@@ -1,4 +1,5 @@
 import '../babylonSideEffects';
+import { sfx } from '../audio/Sfx';
 import { Ray } from '@babylonjs/core/Culling/ray.core';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -145,6 +146,7 @@ export class Abilities {
   }
 
   reportBlocked(slot: AbilitySlot, why: string): void {
+    sfx.play('uiDeny');
     if (why === 'Not available right now' || !this.h.canAct()) return;
     const now = performance.now();
     if (now < this.nextDeniedAt) return;
@@ -197,7 +199,16 @@ export class Abilities {
     if (slot === 'ultimate') this.ult = 0;
     else this.cd[slot] = abilityCooldown(d, st);
     this.used++;
+    sfx.play('abilityUse');
     return true;
+  }
+
+  /** Take `fraction` of each ability's full cooldown off (Slipknot Harness). */
+  refundCooldowns(fraction: number): void {
+    for (const slot of ['ability', 'ability2'] as const) {
+      const d = this.def(slot);
+      if (d && this.cd[slot] > 0) this.cd[slot] = Math.max(0, this.cd[slot] - abilityCooldown(d, this.h.stats) * fraction);
+    }
   }
 
   /** Co-op replica: the server ran the ability; mirror its cooldown / timers locally (HUD, overdrive heat). */

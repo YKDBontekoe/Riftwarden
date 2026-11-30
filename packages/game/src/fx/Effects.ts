@@ -1,4 +1,5 @@
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
+import { sfx } from '../audio/Sfx';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { type DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
@@ -673,6 +674,7 @@ export class Effects {
   spawnProjectile(pos: Vector3, vel: Vector3, damage: number): void {
     const p = this.projectiles.find((x) => !x.active);
     if (!p) return;
+    sfx.play('enemyShot', { at: pos });
     p.active = true;
     p.pos.copyFrom(pos);
     p.vel.copyFrom(vel);

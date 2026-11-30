@@ -9,6 +9,8 @@ import { createEngine } from './core/engine';
 import { preloadShaders } from './core/shaderPreload';
 import { createRoot } from 'react-dom/client';
 import { Flow } from './core/Flow';
+import { installUiSounds } from './ui/uiSounds';
+import { installEventCues } from '@riftwarden/game/audio/eventCues';
 import { debugApi } from './core/debugApi';
 import { DEFAULT_SETTINGS, loadSettings, mobileDefaults, withOsPreferences } from '@riftwarden/game/core/settings';
 import { immersiveStats, initTouch, isTouchDevice } from './touch/touchMode';
@@ -45,6 +47,8 @@ export async function boot(): Promise<void> {
   // In-world screens and signs are drawn to canvases: make sure the UI fonts are ready (bounded wait).
   await Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 2500))]);
   flow = new Flow(engine, canvas, havok, settings);
+  installEventCues();
+  installUiSounds();
   if ((globalThis as typeof globalThis & { __riftNativeMouse?: boolean }).__riftNativeMouse) flow.input.nativeMouse = nativeMouseCapture();
   flow.backend = backend;
 

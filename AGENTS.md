@@ -11,7 +11,7 @@ defend a reactor against endless machine waves, chase procedural loot, travel a 
 war map, and play solo offline or 2-4 player co-op.
 
 **Status (2026-11):** Architecture v2 is done; the progression overhaul is done; the desktop client with signed updates
-just landed. Next on the roadmap: the rest of M11 (tower parts as loot, more uniques, async trading), then enemies and
+just landed. Sampled CC0 sound effects landed. Next on the roadmap: the rest of M11 (tower parts as loot, async trading), then enemies and
 world. See [`docs/design/roadmap.md`](docs/design/roadmap.md).
 
 **Source of truth when notes disagree** (highest first): the code and its tests > owner Q&A in

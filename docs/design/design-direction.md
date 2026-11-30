@@ -9,7 +9,7 @@ Answers from the owner, recorded so every session builds toward the same game. W
 - **Run length: player chooses.** Short exits at every checkpoint, plus deep endless for those who want it.
 - **Endless only**: no per-run win state. Your best wave measures your build.
 - **Stakes stay as they are**: unsecured loot is lost on defeat, 25% XP kept, banking at checkpoints.
-- **Lore: light flavour only** (item text, sector names, codex-style text). No campaign, no voice: **alerts stay text** (the game has no sound effects, only the music loops).
+- **Lore: light flavour only** (item text, sector names, codex-style text). No campaign, no voice: **alerts are text, with a matching sampled sound cue** (sound effects are CC0 samples, no synthesis, no voice).
 - **Tempo stays fast**: 12 s prep, 20-35 s waves.
 - **Solo-first balance**; co-op scales on top. **Browser** is the only target platform.
 

@@ -158,7 +158,7 @@ alpha-blended, no depth write, z-offset under decals. Removes the clean CG line 
 
 ## Music (`audio/musicPlan.ts` [pure], `audio/Music.ts`)
 
-The music is the game's only audio: there are no sound effects, no ambience beds and no synthesised layers or stingers.
+The score is CC0 loops only (no synthesised layers or stingers). Sound effects are separate CC0 samples (next section).
 
 - Four CC0 loops: HQ (Airy, SRG774), prep (Pulse, SRG774), combat (Fight or Flee, Tsorthan Grove), boss
   (Hunter-class Lifeform, vitalezzz). `musicTarget` gives one track weight per state (boss wins in combat) and an
@@ -188,7 +188,54 @@ The music is the game's only audio: there are no sound effects, no ambience beds
   alive. Music state HQ -> prep -> combat checked through `__rift.music.state`; screenshot reviews of the three
   biomes and the HQ rooms (SwiftShader, not representative of GPU colour).
 
+## Sound effects (`audio/sfxPlan.ts` [pure], `audio/SfxBank.ts`, `audio/Sfx.ts`)
+
+The synthesised effect bank was removed in #54 (it sounded bad); effects are now real CC0 samples. State: the
+foundation (pipeline, engine, settings), the **combat hooks** and the **event-driven cues** (warnings, loot, hull hits, UI, enemy bolts) are in.
+
+- **Sources**: `sfx` entries in `assets-src/cc0.sources.json` (OpenGameArt zips whose page lists CC0 only: 60 CC0
+  Sci-Fi SFX, 75 CC0 breaking/falling/hit, 51 UI sound effects; kenney.nl is not reachable from the cloud container's
+  proxy). `fetch-cc0.mjs` licence-checks the page, extracts the member, trims leading silence, loudnorms to -20 LUFS,
+  mono 44.1 kHz, 64 kbit/s MP3 -> `assets/cc0/sfx/<id>.mp3` (~100 KB for the first 20). The service worker treats
+  `.mp3` as lazy cache-on-first-use.
+- **Cues** (`CUES` in `sfxPlan.ts`): per cue the sample variants, bus (`sfx` / `ui`), gain, pitch spread, priority,
+  voice cap, cooldown and audible range. `VoiceBudget.request` returns the sample, gain (distance falloff) and rate, or
+  null (cooldown, range, voice cap); at `MAX_VOICES` (24) a higher-priority cue steals the quietest lower one. Samples
+  are loudness-matched, so a cue's `gain` alone sets its place in the mix.
+- **Engine**: `sfx.play(cue, { at?, volume? })` (no-op before the audio gesture or while muted). Positional plays go
+  through an HRTF `PannerNode` (distance falloff is the plan's; `rolloffFactor` 0); `listenFromCamera(camera)` moves
+  the listener once per frame (Game and HomeBase). The UI bus bypasses the tactical lowpass. `SfxBank` fetches and
+  decodes every sample after the first audio gesture (a failed file is just silent).
+- **Combat hooks** (`sfx.play(cue, { at })`, positional at the source): own and remote shots (`Weapon.fireShot` and the
+  beam / flamer tick, `shotCue(family)` in `sfxPlan.ts`, `ClientGame.remoteShot` at the replica's muzzle), overheat, weapon
+  swap, enemy hit / crit / kill / shield hit (`PlayerCombat` hit feedback, quieter for beam ticks), surface impacts and
+  rocket detonations (`PlayerCombat`), tower shots (`Director` `towerAttack`), ability use / blocked (`Abilities`), dash
+  (`Game`), ground pound (`Movement.blast`) and a shot-off part (`limbRuntime.detachLimb`). Server-side headless code
+  calls the same functions but has no context, so it is silent. `sfx.requested` counts plays per cue before the audio
+  gate (`__rift.sfx.requested`), which the browser checks use.
+- **Event cues** (`audio/eventCues.ts`, `installEventCues()` from `boot.tsx`): one subscription set on `uiEvents` routes
+  what the HUD already announces to sound, in solo and co-op (the replica re-emits server events): `banner` / `alert`
+  red -> `alert`, orange -> `warning` (waves, bosses, events, milestones; cyan / white stay silent), `loot` drop (rare+,
+  louder with rarity), pickup, full (-> `uiDeny`), `hurt` on hull -> `playerHurt`, `econ` (committed HQ transaction) ->
+  `uiConfirm`. Enemy bolts: `Effects.spawnProjectile` plays `enemyShot` at the muzzle (range 60 m).
+- **UI sounds** (`apps/client/src/ui/uiSounds.ts`, `installUiSounds()`): two delegated document listeners, so no
+  component wiring: click on a button / tab / link ticks (`uiClick`; disabled -> `uiDeny`), hover ticks softly
+  (`uiHover`). The first click also unlocks the audio context.
+- **Settings**: `sfxVolume` (0.8) and `uiVolume` (0.7) next to master and music; optional fields, `sanitizeSettings`
+  fills older saves, no save bump.
+- **Tests**: `tests/sfx-plan.test.ts` (7: every cue file exists and none is orphaned, injected-random variant and
+  pitch, cooldown, per-cue cap and louder-steals, global priority stealing and retirement, range cull and falloff,
+  settings defaults, `shotCue` mapping). e2e-combat B4 (the shoot-off plays shot, hit and part-loss cues), M1 (holding
+  fire plays the shot cue, a dash plays the dash cue) and M2 (button click, red alert, epic drop, enemy bolt each request
+  their cue via `__rift.events` / `__rift.sfx.requested`); `toneCue` / `lootCue` unit tests.
+- **Not yet**: slide / grapple / ultimate-specific cues, beam and flamer loops (a short tick cue is used), per-archetype
+  enemy cues (charge-ups, slams, boss telegraphs; today bosses and events sound through their banners), deployable
+  sounds, ambience, optional captions for warning cues, and a jackpot sting for exotic+ drops.
+
 ## Not done yet
+
+- Effect samples were picked by duration and pack metadata, not auditioned: swap them in `assets-src/cc0.sources.json`
+  (`sfx` section) and re-run `node scripts/fetch-cc0.mjs`.
 
 - Real-GPU look check of the new exposure / fill levels (tuned on SwiftShader captures).
 - Loops were picked by licence and metadata, not auditioned; swap in `assets-src/cc0.sources.json`.

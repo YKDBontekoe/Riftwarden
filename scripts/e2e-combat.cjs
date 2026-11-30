@@ -1,4 +1,4 @@
-// Combat kit browser suite (A two weapons ... L combat controls and cues) against a running dev server.
+// Combat kit browser suite (A two weapons ... L combat controls and cues, M sound hooks, N new unique gear) against a running dev server.
 // Usage: pnpm dev (port 5173), then: node scripts/e2e-combat.cjs [A]
 const H = require('./lib/harness.cjs');
 const { check, S, ev, stats } = H;
@@ -122,6 +122,7 @@ async function deploy(p) {
         const g = R.game;
         const e = R.dev.spawn('walker');
         window.__w = e;
+        for (const k of Object.keys(R.sfx.requested)) delete R.sfx.requested[k];
         const i = R.flow.input;
         // Face the reactor: open ground between the drop point and the plaza.
         { const pp = g.player.position; R.look(Math.atan2(-pp.x, -pp.z), 0); R.advance(1 / 60); }
@@ -154,12 +155,13 @@ async function deploy(p) {
         }
         i.simulateMouse(0, false);
         R.advance(1 / 60);
-        return { lost: e.limbsLost, alive: e.alive, cannonShown: e.walker.cannon.isEnabled(), frames, hp: Math.round(e.hp), max: e.maxHp };
+        return { lost: e.limbsLost, alive: e.alive, cannonShown: e.walker.cannon.isEnabled(), frames, hp: Math.round(e.hp), max: e.maxHp, sfx: { ...R.sfx.requested } };
       });
       await p.clock.runFor(32);
       const label = await p.$('.limb-label').then((h) => (h ? h.textContent() : null)).catch(() => null);
       await p.clock.resume();
       check('B1 firing at a walker cannon knocks it off while the walker lives', (b1.lost & 1) === 1 && b1.alive && !b1.cannonShown, JSON.stringify(b1));
+      check('B4 shooting plays the shot cue, enemy hits and the part loss', (b1.sfx.shotPlasma ?? 0) > 3 && ((b1.sfx.hit ?? 0) + (b1.sfx.crit ?? 0) + (b1.sfx.shieldHit ?? 0)) > 0 && (b1.sfx.partOff ?? 0) === 1, JSON.stringify(b1.sfx));
       check('B2 the HUD calls out the severed part', !!label && /CANNON/.test(label), String(label));
       const b3 = await ev(p, () => {
         const R = window.__rift;
@@ -1104,6 +1106,117 @@ async function deploy(p) {
       });
       check('L6 incoming damage follows the turn and a hull hit replaces the shield marker from the same direction', Math.abs(shieldAngle - Math.PI / 2) < 0.001 && Math.abs(direction.angle) < 0.001 && direction.hull === 1 && direction.shield === 0, JSON.stringify(direction));
       await p.clock.resume();
+    }
+    if (want('M')) {
+      // Sound hooks: gameplay requests the right cues (counted before the audio gate, so this runs headless).
+      await deploy(p);
+      const m1 = await ev(p, () => {
+        const R = window.__rift;
+        const q = R.sfx.requested;
+        const i = R.flow.input;
+        const shots = q.shotPlasma ?? 0;
+        const dashes = q.dash ?? 0;
+        i.simulateMouse(0, true);
+        R.advance(0.4);
+        i.simulateMouse(0, false);
+        R.advance(1 / 60);
+        const fired = (q.shotPlasma ?? 0) - shots;
+        i.simulateKey('ShiftLeft', true);
+        R.advance(1 / 60);
+        i.simulateKey('ShiftLeft', false);
+        R.advance(0.2);
+        return { fired, dash: (q.dash ?? 0) - dashes, shotsFired: R.game.weapon.shotsFired };
+      });
+      check('M1 holding fire plays the plasma shot cue and a dash plays the dash cue', m1.fired > 2 && m1.dash === 1, JSON.stringify(m1));
+      // Event-driven cues: a UI button click, a red alert, an epic drop and an enemy bolt.
+      const m2 = await ev(p, () => {
+        const R = window.__rift;
+        const q = R.sfx.requested;
+        const n = (k) => q[k] ?? 0;
+        const before = { click: n('uiClick'), alert: n('alert'), drop: n('lootDrop'), enemy: n('enemyShot'), hurt: n('playerHurt') };
+        const btn = document.createElement('button');
+        document.body.appendChild(btn);
+        btn.click();
+        btn.remove();
+        R.events.emit('alert', { text: 'TEST', tone: 'red' });
+        R.events.emit('loot', { kind: 'drop', name: 'x', rarity: 'epic', level: 1, category: 'weapon', count: 1 });
+        const g = R.game;
+        g.fx.spawnProjectile(g.player.position.clone(), g.player.position.clone(), 1);
+        return { click: n('uiClick') - before.click, alert: n('alert') - before.alert, drop: n('lootDrop') - before.drop, enemy: n('enemyShot') - before.enemy };
+      });
+      check('M2 a button click, a red alert, an epic drop and an enemy bolt each request their cue', m2.click === 1 && m2.alert === 1 && m2.drop === 1 && m2.enemy === 1, JSON.stringify(m2));
+    }
+    if (want('N')) {
+      // New unique gear: Impact Standard (a ground pound charges the ultimate and tops up the shield).
+      // Earlier sections may leave a run active: equip from the HQ.
+      if (await ev(p, () => window.__rift.state().location === 'arena')) {
+        await ev(p, () => window.__rift.flow.abandonRun());
+        await H.waitFor(p, () => window.__rift.state().location === 'home' && !window.__rift.state().busy);
+      }
+      await ev(p, () => {
+        const R = window.__rift;
+        const unit = R.makeUnique('impact_standard', 3, 8);
+        R.profile.mutate((d) => {
+          d.items.push(unit);
+          if (d.loadout.processor) d.storage.uids.push(d.loadout.processor);
+          d.loadout.processor = unit.uid;
+          return true;
+        });
+      });
+      await deploy(p);
+      const n1 = await ev(p, () => {
+        const R = window.__rift;
+        const g = R.game;
+        R.advance(0.3);
+        const had = g.equippedUniques().has('u_impact');
+        g.abilities.ult = 0;
+        g.player.maxShield = 100;
+        g.player.shield = 0;
+        g.groundPound(g.player.position.clone(), 10);
+        return { had, ult: g.abilities.ult, shield: g.player.shield, maxShield: g.player.maxShield };
+      });
+      check('N1 Impact Standard: a ground pound charges the ultimate 8% and restores 20% shield', n1.had && Math.abs(n1.ult - 0.08) < 1e-6 && Math.abs(n1.shield - n1.maxShield * 0.2) < 1e-3, JSON.stringify(n1));
+    }
+    if (want('N')) {
+      // Cascade Warhead: a machine the first blast destroys goes off again; a machine only the second blast reaches dies too.
+      await ev(p, () => window.__rift.flow.abandonRun());
+      await H.waitFor(p, () => window.__rift.state().location === 'home' && !window.__rift.state().busy);
+      await ev(p, () => {
+        const R = window.__rift;
+        const unit = R.makeUnique('cascade_warhead', 3, 8);
+        R.profile.mutate((d) => {
+          d.items.push(unit);
+          if (d.loadout.weapon) d.storage.uids.push(d.loadout.weapon);
+          d.loadout.weapon = unit.uid;
+          return true;
+        });
+      });
+      await deploy(p);
+      const n2 = await ev(p, () => {
+        const R = window.__rift;
+        const g = R.game;
+        R.advance(0.3);
+        const sig = g.weaponSlots.item()?.signature ?? null;
+        const o = g.player.position;
+        const point = new R.V3(o.x + 10, 0.6, o.z);
+        const mk = (dx) => {
+          const e = R.dev.spawn('walker');
+          e.pos.set(point.x + dx, 0, point.z);
+          e.root.position.copyFrom(e.pos);
+          e.hp = 1;
+          e.shield = 0;
+          return e;
+        };
+        const a = mk(3.5); // inside the 4 m blast
+        const b = mk(6.0); // outside it, 2.5 m from a: only the cascade reaches it
+        const c = mk(30); // far control
+        const before = { a: a.alive, b: b.alive };
+        g.combat.detonate(point, null, false, 400, { splash: 4, cluster: false, element: 'thermal' });
+        const afterFirst = { a: a.alive, b: b.alive };
+        R.advance(0.5);
+        return { sig, before, afterFirst, after: { a: a.alive, b: b.alive, c: c.alive } };
+      });
+      check('N2 Cascade Warhead: the second blast reaches a machine the first one could not', n2.sig === 'u_cascade' && n2.before.a && n2.before.b && !n2.afterFirst.a && n2.afterFirst.b && !n2.after.b && n2.after.c, JSON.stringify(n2));
     }
     const bad = errs.filter((e) => !/Error compiling effect/.test(e));
     check('Z no page/console errors', bad.length === 0, bad.slice(0, 3).join(' | '));

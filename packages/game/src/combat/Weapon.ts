@@ -20,6 +20,8 @@ import { unlit } from '../visuals/materials';
 import { starSprite } from '../visuals/textures';
 import { MuzzleHeat } from '../fx/MuzzleHeat';
 import { DAMAGE_PACE, HEAT_PACE, type HeatState } from '@riftwarden/rules/combat/heat';
+import { sfx } from '../audio/Sfx';
+import { shotCue } from '../audio/sfxPlan';
 import { shotFeel, yawPattern } from './weaponFeel';
 import type { CombatStats } from '@riftwarden/rules/combat/stats';
 
@@ -233,6 +235,7 @@ export class Weapon {
     this.cancelFire();
     this.flashRoot.parent = this.rig.muzzles[0] ?? this.rig.root;
     if (!initial) {
+      sfx.play('weaponSwitch');
       // A quick swap (between the two carried weapons) is ready to fire after ~70 ms instead of ~200 ms.
       this.switchT = quick ? 0.6 : 1;
     }
@@ -369,12 +372,14 @@ export class Weapon {
       fx.shot(d.family, from, out, d.mechanism === 'pulse' ? -1 : power, d.boltSpeed);
       if (i === 0) this.lastShot = { from, to: out.point };
     }
+    sfx.play(shotCue(d.family));
     this.shotsFired++;
     this.sinceShot = 0;
     this.heat += (d.heatPerShot * heatScale * HEAT_PACE.gain) / stats.heatEfficiency;
     if (this.heat >= 100) {
       this.heat = 100;
       this.overheated = true;
+      sfx.play('overheat');
     }
     this.spread = Math.min(d.spreadMax, this.spread + d.spreadPerShot);
     // Camera: pitch kick from the def, a patterned sideways kick, a lens punch and (heavy weapons) shake.
@@ -481,12 +486,14 @@ export class Weapon {
             const out = normalize(shoot({ origin, dir: this.aimDir(stats), range: this.range(stats), damage: d.damage * DAMAGE_PACE * stats.weaponDamageMult * thermal, family: d.family, pierce: 0, width: 0, cone: d.spray, targets: Math.max(1, d.targets) }));
             fx.shot(d.family, this.muzzleWorld(this.tmpPos).clone(), out, 1, 0);
             this.heat += (d.heatPerShot * HEAT_PACE.gain) / stats.heatEfficiency;
+            sfx.play('beamTick');
             this.shotsFired++;
             this.sinceShot = 0;
             fired = true;
             if (this.heat >= 100) {
               this.heat = 100;
               this.overheated = true;
+              sfx.play('overheat');
               break;
             }
           }
@@ -516,12 +523,14 @@ export class Weapon {
             this.beamContact = out.target !== 'none';
             fx.shot('beam', this.muzzleWorld(this.tmpPos), out, this.ramp, 0);
             this.heat += (d.heatPerShot * HEAT_PACE.gain) / stats.heatEfficiency;
+            sfx.play('beamTick');
             this.shotsFired++;
             this.sinceShot = 0;
             fired = true;
             if (this.heat >= 100) {
               this.heat = 100;
               this.overheated = true;
+              sfx.play('overheat');
               break;
             }
           }

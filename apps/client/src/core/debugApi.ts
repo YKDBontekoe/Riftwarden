@@ -33,6 +33,8 @@ export function debugApi(flow: Flow) {
     music,
     /** HUD snapshot store (UI update checks). */
     hud: hudStore,
+    /** Instant-feedback event bus (banners, alerts, loot feed): emit to exercise HUD and sound routing. */
+    events: uiEvents,
     profile: flow.profile,
     get game() {
       return flow.arena;
