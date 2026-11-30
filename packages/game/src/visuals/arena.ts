@@ -296,7 +296,7 @@ export class ArenaBuilder {
     const [x0, y0, z0] = b.min;
     const [x1, y1, z1] = b.max;
     const alongX = x1 - x0 >= z1 - z0;
-    this.box(x0, y0, z0, x1, y1, z1, P.graphite, 'platform');
+    this.box(x0, y0, z0, x1, y1, z1, P.deck, 'platform');
     const run = alongX ? x1 - x0 : z1 - z0;
     for (const side of [0, 1]) {
       const e = side ? (alongX ? z1 : x1) : alongX ? z0 : x0;
@@ -359,7 +359,7 @@ export class ArenaBuilder {
       }
       case 'platform': {
         this.box(x0, y0, z0, x1, y1 - 0.24, z1, P.concrete, 'wall');
-        this.box(x0, y1 - 0.24, z0, x1, y1, z1, P.graphite, 'platform');
+        this.box(x0, y1 - 0.24, z0, x1, y1, z1, P.deck, 'platform');
         this.box(x0 - 0.045, y1 - 0.49, z0 - 0.045, x1 + 0.045, y1 - 0.38, z1 + 0.045, P.enamel, null);
         // Support columns
         for (const [cx, cz] of [[x0 + 0.6, z0 + 0.6], [x1 - 0.6, z0 + 0.6], [x0 + 0.6, z1 - 0.6], [x1 - 0.6, z1 - 0.6]]) {
@@ -477,7 +477,7 @@ export class ArenaBuilder {
     const m = MeshBuilder.CreateBox('ramp', dims, this.scene);
     m.rotationQuaternion = rot;
     m.position.copyFrom(center);
-    this.add(m, P.graphite, 'ramp');
+    this.add(m, P.deck, 'ramp');
     // stripes
     for (let i = 1; i < 6; i++) {
       const s = MeshBuilder.CreateBox('rampStripe', alongZ ? { width: width * 0.9, height: 0.02, depth: 0.18 } : { width: 0.18, height: 0.02, depth: width * 0.9 }, this.scene);
