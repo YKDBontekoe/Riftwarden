@@ -57,7 +57,8 @@ packages/rules/src/net/mapVote.ts         RUN MAP: resolveMapVote / voteComplete
 apps/client/src/ui/RunMap.tsx          RUN MAP: MapChart (SVG star chart), RunMapScreen, StationScreen, NodeChip (HUD), NodeCard, DeployMapPreview;  apps/client/src/ui/DeployMap.tsx: deploy terminal panel + resume card + codex
 scripts/e2e-runmap.cjs     RUN MAP browser suite (A deploy, B completion + map, C travel + carry, D five hub kinds, F resume after reload, E extraction + records + HQ preview, G null field, V screenshots); `?test&map`
 scripts/e2e-coop-map.mjs   RUN MAP co-op protocol suite (own server, RIFT_MAP=1): map runStart, vote, home voter extracts alone, travel + carry, PostgreSQL records
-packages/rules/src/world/arenaGen.ts      M9: generateArena(seed) -> ArenaLayout (memoised): perimeter, lane benders, platforms+ramps, blocks, pillars, wall machines, lanes traced on the nav grid, forward rifts, vents, reserved zones; sectorName, arenaStats [pure]
+packages/rules/src/world/arenaGen.ts      M9: generateArena(seed) -> ArenaLayout (memoised): perimeter, lane districts, wall machines, skyways, lanes traced on the nav grid, forward rifts, vents, reserved zones; sectorName, arenaStats [pure]
+packages/rules/src/world/arenaPockets.ts  overlookStage (bridge-lane deck pair) + laneScatterStage (overlooks, combat pockets, cover top-up, inner diagonals) beside each gate axis [pure]
 packages/rules/src/world/biomes.ts        M10: BIOMES (outpost / cryo / foundry: fog, horizon, sun, palette tints, air particles, lane colour, hazard, faction, name words), biomeForSeed, biomeOf, factionMix [pure]
 packages/game/src/arena/Hazards.ts       M10: frost fields / slag pools (static from the layout, transient slag trails): drone slow + burn, enemy chill/burn; split decay / affectPlayer / affectEnemyList for co-op
 packages/game/src/enemies/mutations.ts   M10: runtime of the six mutations (regenerating, splitting, shielded, blinking, frostbound, molten); state in Enemy.mut
@@ -143,6 +144,7 @@ packages/game/src/arena/shadows.ts       createSunShadows(): cascaded / single s
 packages/rules/src/loot/roll.ts           rollLoot(): one pure roll+generate for run, team and per-player streams (Game.rollFrom, ServerGame.rollFor)   [pure]
 packages/rules/src/towers/refit.ts        planRefit / planBuildConfig: tower refit + build-template rules; Game applies the plan (spend, model, fx)      [pure]
 packages/rules/src/combat/blast.ts        planBlast(): hostile area-blast rules (falloff, cover via injected clearShot, tower suppression)              [pure]
+packages/rules/src/combat/killFeel.ts     killFeel(): hitstop / shake / flash / kill cue per kill source (drone, tower, effect), chain and setting scale [pure]
 packages/game/src/ui/hudModel.ts         hintFor / lootTargetInfo / runHud: HUD view-model pieces from plain data                                       [pure]
 apps/client/src/ui/hud/                Hud.tsx parts: widgets (SegBar, Key, Num, fmtClock), Radar, Feedback (crosshair, hitmarker, numbers, bars), Panels
 packages/protocol/src/events.ts          ReplicatedEvent union + parseEvent (structural validation); ClientGame.applyEvent switches on it exhaustively (moved to packages/protocol in v2)

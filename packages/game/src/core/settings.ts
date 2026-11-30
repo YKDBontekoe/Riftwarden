@@ -51,6 +51,8 @@ export interface Settings {
   wheelSwap: boolean;
   /** M7: camera shake strength (0 = off). */
   shake: number;
+  /** Kill weight (0-1): scales kill hitstop and kill shake (rules/combat/killFeel.ts). */
+  killFeel: number;
   /** M7: reduce motion (no FOV kicks, roll, chromatic aberration, viewmodel bob). */
   reduceMotion: boolean;
   /** M7: colour accessibility for rarity / team colours. */
@@ -143,6 +145,7 @@ export const DEFAULT_SETTINGS: Settings = {
   damageNumbers: 'all',
   wheelSwap: true,
   shake: 1,
+  killFeel: 1,
   reduceMotion: false,
   colorblind: 'off',
   ...PRESETS.high,
@@ -225,6 +228,7 @@ export function sanitizeSettings(raw: unknown, version = VERSION): Settings {
     damageNumbers: pick(r.damageNumbers, ['all', 'personal', 'off'] as const, DEFAULT_SETTINGS.damageNumbers),
     wheelSwap: r.wheelSwap !== false,
     shake: clampNum(r.shake, 0, 1.5, 1),
+    killFeel: clampNum(r.killFeel, 0, 1, 1),
     reduceMotion: r.reduceMotion === true,
     colorblind: pick(r.colorblind, ['off', 'deuteranopia', 'tritanopia'] as const, 'off'),
     particles: v1 ? preset.particles : pick(r.particles, ['low', 'medium', 'high'] as const, preset.particles),

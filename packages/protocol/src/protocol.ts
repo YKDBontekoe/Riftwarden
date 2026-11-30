@@ -7,7 +7,8 @@
  * rewards, online profiles); clients send intents (movement state, shot claims, actions) which
  * the server validates. Messages are validated structurally here before any game code sees them.
  */
-export const PROTOCOL_VERSION = 14;
+// v15: compact lane-anchored procedural arenas (same seed, different layout: both sides must run the same generator).
+export const PROTOCOL_VERSION = 15;
 export const MAX_PLAYERS = 4;
 export const MAX_MESSAGE_BYTES = 64 * 1024;
 /** Authoritative simulation and snapshot rates (Hz). */

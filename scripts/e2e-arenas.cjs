@@ -60,7 +60,7 @@ async function deploy(p, seed) {
   }
 
   if (want('B')) {
-    check('B1 generated arena is large (half >= 84)', s0.half >= 84, `half ${s0.half}`);
+    check('B1 generated arena is compact but larger than the classic one (half 66-76)', s0.half >= 66 && s0.half <= 76, `half ${s0.half}`);
     check('B2 forced seed used + mazing + navigator', s0.seed === 424242 && s0.mazing && s0.nav);
     check('B3 forward rifts rendered', s0.rifts >= 4 && s0.anchors === s0.rifts, `${s0.rifts} rifts`);
     // The drone stands on the floor at the spawn (collider exists) after settling.

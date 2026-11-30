@@ -126,6 +126,41 @@ const fs = require('node:fs/promises');
     await p.waitForFunction(() => document.querySelectorAll('.ehp').length === 0);
     check('hidden burrowers do not leave floating health bars', true);
 
+    // Kill feel (rules/combat/killFeel.ts): drone kills stop hostile time and shake; tower kills only mark the spot;
+    // the Kill impact setting scales the stop.
+    const kills = await ev(p, () => {
+      const R = window.__rift, g = R.game, pl = g.player;
+      const near = () => {
+        const e = R.dev.spawn('walker');
+        e.pos.set(pl.position.x + 5, 0, pl.position.z + 5);
+        e.root.position.copyFrom(e.pos);
+        R.advance(1 / 60);
+        return e;
+      };
+      const settle = () => { R.advance(0.5); pl.trauma = 0; };
+      const killWith = (src) => {
+        settle();
+        const e = near();
+        const flashes = [];
+        const burst = g.fx.burst.bind(g.fx);
+        g.fx.burst = (kind, ...rest) => { if (kind === 'flash') flashes.push(rest[3]); return burst(kind, ...rest); };
+        g.damageEnemy(src, e, e.maxHp * 50, e.center(), false);
+        g.fx.burst = burst;
+        return { dead: !e.alive, stop: g.hitstopT, scale: g.hitstopScale, trauma: pl.trauma, flash: flashes[0] ?? 0 };
+      };
+      const drone = killWith('player');
+      const tower = killWith('turret');
+      const saved = g.settings.killFeel;
+      g.settings.killFeel = 0.5;
+      const half = killWith('player');
+      g.settings.killFeel = saved;
+      settle();
+      return { drone, tower, half };
+    });
+    check('drone kill: hitstop slows hostile time and shakes the camera', kills.drone.dead && kills.drone.stop > 0.05 && kills.drone.scale < 0.2 && kills.drone.trauma > 0.05 && kills.drone.flash > kills.tower.flash, JSON.stringify(kills.drone));
+    check('tower kill near the drone: a marker flash, no hitstop or shake', kills.tower.dead && kills.tower.stop === 0 && kills.tower.trauma === 0 && kills.tower.flash > 0, JSON.stringify(kills.tower));
+    check('Kill impact setting scales the hitstop', kills.half.stop > 0 && kills.half.stop < kills.drone.stop, JSON.stringify(kills.half));
+
     // Advance both simulation and particle rendering for an honest close-up of the burst.
     await ev(p, () => {
       const R = window.__rift, g = R.game;

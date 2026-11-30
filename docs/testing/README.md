@@ -43,7 +43,7 @@ collectErrors); do not copy helpers.
 | `e2e-runmap` | Run map, hubs, resume, Rift War, survival mode (`?test&map`) |
 | `e2e-riftlevels`, `e2e-progression` | Rift Levels, unlock track, mastery, spikes, seasons; Warden XP and the lattice |
 | `e2e-range` | Firing range + DPS meter |
-| `e2e-polish`, `e2e-feel-polish`, `e2e-render-lifecycle` | Presentation, feel, scene lifecycle |
+| `e2e-polish`, `e2e-feel-polish`, `e2e-render-lifecycle` | Presentation, feel (incl. kill feel: drone vs tower kills, Kill impact setting), scene lifecycle |
 | `e2e-mobile`, `e2e-pwa` | Touch controls (emulated phone); installability/offline/update (production build) |
 | `e2e-desktop-mouse` | HQ movement, mouse look, pause, focus loss and arena firing through a simulated native mouse backend; real AppKit still needs a Mac |
 | `e2e-accounts`, `e2e-sync` | Passkeys and offline sync (need the stack) |

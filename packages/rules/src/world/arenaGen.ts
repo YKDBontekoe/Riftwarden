@@ -3,10 +3,10 @@
  * run seed). The output is a plain `ArenaLayout`, so collision, visuals, placement and dynamics read it exactly
  * like the classic hand-built arena. Structure:
  *
- *  - perimeter + four gate tunnels at the wall midpoints (shared with the classic arena), half size 84-100 m;
+ *  - perimeter + four gate tunnels at the wall midpoints (shared with the classic arena), half size 64-74 m;
  *  - a reactor plaza at the centre that stays open (bulkheads as in the classic arena), the player spawn south of it;
- *  - districts of platforms (with ramps), partition blocks, cover pillars and wall machinery, placed by rejection
- *    sampling with walkable gaps between them;
+ *  - lane districts across each approach, then lane-anchored overlooks and cover pockets (`arenaPockets.ts`) and
+ *    wall machinery, placed by rejection sampling with walkable gaps between them;
  *  - lanes (`routes`) traced on the nav grid from each tunnel, forward rifts per gate sector 34-62 m from the
  *    reactor, plasma vents on the lanes, reserved footprints for gate mouths and rifts.
  *
@@ -15,16 +15,18 @@
 import { mulberry32 } from '../combat/damage';
 import { type ArenaLayout, type Box, type GateId, LAYOUT_CONST, perimeterBoxes, type Ramp, type Rift, type Route, southDoorBox } from './layout';
 import { barrierX, barrierZ, containerYard, maze, orient, overpass, type Piece, transferGallery, redoubt, serpentine, skyway, withWings } from './districts';
+import { AXIS, laneScatterStage, overlookStage } from './arenaPockets';
 import { NavGrid } from './navgrid';
 import { BIOMES, biomeForSeed } from './biomes';
 
 export const GEN = {
-  halfMin: 84,
-  halfMax: 100,
+  // Compact on purpose: fights stay near the lanes and the drone crosses a sector in seconds (was 84-100).
+  halfMin: 66,
+  halfMax: 76,
   plaza: 19,
   gap: 4.2,
-  riftMin: 34,
-  riftMax: 62,
+  riftMin: 26,
+  riftMax: 46,
 };
 
 const GATE_DIR: Record<GateId, { x: number; z: number }> = {
@@ -82,14 +84,12 @@ interface Gen {
   keepOut: Rect[];
   free: (rect: Rect, pad?: number) => boolean;
   freePiece: (piece: Piece, pad?: number) => boolean;
-  tryPlace: (make: () => Piece | null, attempts?: number) => boolean;
-  spot: (margin: number) => { x: number; z: number };
   placeOriented: (make: () => Omit<Piece, 'rect'>, k: number, cx: number, cz: number, pad?: number) => boolean;
 }
 
 /** Lane districts, the bastion ring, outer winged districts and off-lane set pieces. */
 function districtStage(g: Gen): void {
-  const { r, rand, pick, H, placed, freePiece, spot, placeOriented } = g;
+  const { r, rand, pick, H, placed, freePiece, placeOriented } = g;
   // Lane districts: every gate's approach gets its own set piece straddling the straight line to the reactor
   // (a maze, a serpentine chicane, a container yard or an overpass with a bridge), so lanes wind and differ.
   const kinds = ['maze', 'serpentine', 'containers', 'overpass'] as const;
@@ -100,10 +100,11 @@ function districtStage(g: Gen): void {
     [order[i], order[j]] = [order[j], order[i]];
   }
   const makeDistrict = (kind: DistrictKind): Omit<Piece, 'rect'> => {
-    if (kind === 'maze') return maze(r, 4 + Math.floor(r() * 3), 3 + Math.floor(r() * 2), rand(8, 10));
-    if (kind === 'serpentine') return serpentine(r, rand(28, 38), 3 + Math.floor(r() * 3), rand(7.5, 9.5), rand(7, 8.5));
-    if (kind === 'containers') return containerYard(r, 3 + Math.floor(r() * 2), 3 + Math.floor(r() * 2));
-    return overpass(r, rand(16, 22), pick([4, 5]));
+    // Sized for the compact arena: a district must fit between the plaza and the gate mouth (about 15-25 m deep).
+    if (kind === 'maze') return maze(r, 4 + Math.floor(r() * 2), 2 + Math.floor(r() * 2), rand(7.5, 8.5));
+    if (kind === 'serpentine') return serpentine(r, rand(24, 30), 2 + Math.floor(r() * 2), rand(7, 8), rand(7, 8.5));
+    if (kind === 'containers') return containerYard(r, 3 + Math.floor(r() * 2), 2 + Math.floor(r() * 2));
+    return overpass(r, rand(14, 18), pick([4, 5]));
   };
   /** Place one winged district across a gate's approach, in [lo, hi] metres from the reactor. */
   const laneDistrict = (gate: GateId, kind: DistrictKind, band: [number, number]): boolean => {
@@ -111,7 +112,7 @@ function districtStage(g: Gen): void {
     const d = GATE_DIR[gate];
     for (let attempt = 0; attempt < 36; attempt++) {
       // Wings reach most of the way across the quadrant (shorter on later attempts if they do not fit).
-      const wing = Math.max(8, rand(30, 48) * (1 - attempt / 48));
+      const wing = Math.max(8, rand(30, 48) * (H / 92) * (1 - attempt / 48));
       const proto = withWings(makeDistrict(kind), wing, 0, r);
       const probe = orient(proto, k, 0, 0);
       const ext = (k % 2 === 0 ? probe.rect.z1 - probe.rect.z0 : probe.rect.x1 - probe.rect.x0) / 2;
@@ -136,17 +137,19 @@ function districtStage(g: Gen): void {
   const span: Record<GateId, [number, number]> = { north: [0, 0], east: [0, 0], west: [0, 0], south: [0, 0] };
   const ringKind: Record<GateId, DistrictKind> = { north: 'maze', east: 'maze', west: 'maze', south: 'maze' };
   gates.forEach((gate, gi) => {
-    const kind = order[gi % order.length];
+    let kind = order[gi % order.length];
     ringKind[gate] = kind;
     const k = GATE_K[gate];
     const d = GATE_DIR[gate];
     let done = false;
-    for (let attempt = 0; attempt < 30 && !done; attempt++) {
+    for (let attempt = 0; attempt < 45 && !done; attempt++) {
+      // The compact arena is tight: after 30 misses fall back to the next kind (a yard or maze usually fits).
+      if (attempt === 30) ringKind[gate] = kind = order[(gi + 1) % order.length];
       const proto = makeDistrict(kind);
       const probe = orient(proto, k, 0, 0);
       const ext = (k % 2 === 0 ? probe.rect.z1 - probe.rect.z0 : probe.rect.x1 - probe.rect.x0) / 2;
-      const lo = GEN.plaza + ext + 4;
-      const hi = Math.min(H * 0.58, H - 19 - ext);
+      const lo = GEN.plaza + ext + 3;
+      const hi = Math.min(H * 0.66, H - 17 - ext);
       if (hi <= lo) continue;
       const along = rand(lo, hi);
       // Offset the district mouth so the ground approach turns below the upper crossing.
@@ -194,89 +197,29 @@ function districtStage(g: Gen): void {
     laneDistrict(gate, second, [ringAt[gate] + 14, H]);
   });
 
-  // Off-lane districts: redoubts (tower nests), extra yards and the odd second maze.
+  // Lane-side set pieces: redoubts (tower nests) and a yard beside an approach, never out in the far corners.
+  const beside = (margin: number) => {
+    const gate = pick(gates);
+    const d = AXIS[gate];
+    const along = rand(GEN.plaza + 6, H - 22);
+    const lateral = (r() < 0.5 ? -1 : 1) * rand(margin + 6, margin + 16);
+    return { x: d.x * along + d.z * lateral, z: d.z * along + d.x * lateral };
+  };
   for (let n = 0, want = 2 + Math.floor(r() * 2); n < want; n++) {
     for (let attempt = 0; attempt < 25; attempt++) {
-      const c = spot(20);
-      if (placeOriented(() => redoubt(r, rand(8, 11)), Math.floor(r() * 4), c.x, c.z)) break;
+      const c = beside(11);
+      if (placeOriented(() => redoubt(r, rand(6.5, 8)), Math.floor(r() * 4), c.x, c.z)) break;
     }
   }
-  for (let n = 0, want = 1 + Math.floor(r() * 2); n < want; n++) {
-    for (let attempt = 0; attempt < 25; attempt++) {
-      const c = spot(18);
-      if (placeOriented(() => containerYard(r, 2 + Math.floor(r() * 2), 2 + Math.floor(r() * 2)), Math.floor(r() * 4), c.x, c.z)) break;
-    }
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const c = beside(10);
+    if (placeOriented(() => containerYard(r, 2 + Math.floor(r() * 2), 2), Math.floor(r() * 4), c.x, c.z)) break;
   }
-  if (r() < 0.6) {
-    for (let attempt = 0; attempt < 25; attempt++) {
-      const c = spot(22);
-      if (placeOriented(() => maze(r, 3, 3, rand(6.5, 7.5), 0.3), Math.floor(r() * 4), c.x, c.z)) break;
-    }
-  }
-
 }
 
-/** Platforms with ramps, partition blocks, cover pillars and wall machinery. */
-function scatterStage(g: Gen): void {
-  const { r, rand, pick, H, placed, keepOut, tryPlace, spot } = g;
-  // Platforms with one ramp each (sniper decks / tower plateaus).
-  const nPlat = 4 + Math.floor(r() * 4);
-  for (let n = 0; n < nPlat; n++) {
-    tryPlace(() => {
-      const w = rand(10, 18);
-      const d = rand(8, 14);
-      const h = pick([3, 4, 4, 5]);
-      const c = spot(12);
-      const p: Box = { min: [c.x - w / 2, 0, c.z - d / 2], max: [c.x + w / 2, h, c.z + d / 2], kind: 'platform' };
-      const side = Math.floor(r() * 4);
-      const len = h * 2.8 + 1;
-      const rw = 4;
-      let ramp: Ramp;
-      if (side < 2) {
-        const x0 = side === 0 ? p.min[0] + 1 : p.max[0] - 1 - rw;
-        const south = r() < 0.5;
-        ramp = south
-          ? { x0, x1: x0 + rw, z0: p.min[2] - len, z1: p.min[2], axis: 'z', hMin: 0, hMax: h }
-          : { x0, x1: x0 + rw, z0: p.max[2], z1: p.max[2] + len, axis: 'z', hMin: h, hMax: 0 };
-      } else {
-        const z0 = side === 2 ? p.min[2] + 1 : p.max[2] - 1 - rw;
-        const west = r() < 0.5;
-        ramp = west
-          ? { x0: p.min[0] - len, x1: p.min[0], z0, z1: z0 + rw, axis: 'x', hMin: 0, hMax: h }
-          : { x0: p.max[0], x1: p.max[0] + len, z0, z1: z0 + rw, axis: 'x', hMin: h, hMax: 0 };
-      }
-      const rect = { x0: Math.min(p.min[0], ramp.x0), z0: Math.min(p.min[2], ramp.z0), x1: Math.max(p.max[0], ramp.x1), z1: Math.max(p.max[2], ramp.z1) };
-      return { rect, boxes: [p], ramps: [ramp], tag: 'platform' };
-    });
-  }
-
-  // Partition blocks (cooling plants): long walls that shape lanes and chokepoints.
-  const nBlock = 7 + Math.floor(r() * 6);
-  for (let n = 0; n < nBlock; n++) {
-    tryPlace(() => {
-      const long = rand(6, 14);
-      const short = rand(3, 6);
-      const alongX = r() < 0.5;
-      const w = alongX ? long : short;
-      const d = alongX ? short : long;
-      const c = spot(8);
-      const h = rand(3.6, 5.4);
-      const b: Box = { min: [c.x - w / 2, 0, c.z - d / 2], max: [c.x + w / 2, h, c.z + d / 2], kind: 'block' };
-      return { rect: { x0: b.min[0], z0: b.min[2], x1: b.max[0], z1: b.max[2] }, boxes: [b], ramps: [], tag: 'block' };
-    });
-  }
-
-  // Cover pillars.
-  const nPillar = 10 + Math.floor(r() * 10);
-  for (let n = 0; n < nPillar; n++) {
-    tryPlace(() => {
-      const c = spot(6);
-      const s = 2.5;
-      const b: Box = { min: [c.x - s / 2, 0, c.z - s / 2], max: [c.x + s / 2, rand(3.8, 7), c.z + s / 2], kind: 'block' };
-      return { rect: { x0: b.min[0], z0: b.min[2], x1: b.max[0], z1: b.max[2] }, boxes: [b], ramps: [], tag: 'block' };
-    }, 20);
-  }
-
+/** Wall machinery (cover and decks near the lanes come from `laneScatterStage`). */
+function machineStage(g: Gen): void {
+  const { r, rand, H, placed, keepOut } = g;
   // Wall machinery (south wall along x, east/west walls along z: the builder dresses those faces).
   const nMach = 4 + Math.floor(r() * 5);
   for (let n = 0; n < nMach; n++) {
@@ -317,11 +260,12 @@ function skywayStage(g: Gen): void {
       const B = decks[j];
       if (A.max[1] !== B.max[1]) continue;
       const h = A.max[1];
-      const tall = (p: Piece) => p.boxes.some((b) => b !== A && b !== B && b.kind !== 'bridge' && b.max[1] > h - 0.7);
+      // Per box, not per piece: winged districts and the bastion ring have bounding rects over most of a quadrant.
+      const blocks = (p: Piece, rect: Rect) => p.boxes.some((b) => b !== A && b !== B && b.kind !== 'bridge' && b.max[1] > h - 0.7 && overlaps(rect, rectOf(b), 0.6));
       const tryDeck = (deck: Box[], rect: Rect): boolean => {
         const len = Math.max(rect.x1 - rect.x0, rect.z1 - rect.z0);
         if (len < 6 || len > 40) return false;
-        if (placed.some((p) => tall(p) && overlaps(rect, p.rect, 0.6))) return false;
+        if (placed.some((p) => overlaps(rect, p.rect, 0.6) && blocks(p, rect))) return false;
         if (placed.some((p) => p.ramps.some((q) => overlaps(rect, { x0: q.x0, z0: q.z0, x1: q.x1, z1: q.z1 }, 0.5)))) return false;
         if (keepOut.slice(0, 2).some((k) => overlaps(rect, k, 0))) return false;
         placed.push({ rect, boxes: deck, ramps: [], tag: 'skyway' });
@@ -388,17 +332,6 @@ function build(seed: number): ArenaLayout {
     if (rects.some((a) => keepOut.some((k) => overlaps(a, k, 0)))) return false;
     return placed.every((p) => !overlaps(piece.rect, p.rect, pad) || !pieceHits(p, rects, pad));
   };
-  const tryPlace = (make: () => Piece | null, attempts = 40): boolean => {
-    for (let i = 0; i < attempts; i++) {
-      const c = make();
-      if (c && free(c.rect)) {
-        placed.push(c);
-        return true;
-      }
-    }
-    return false;
-  };
-  const spot = (margin: number) => ({ x: rand(-H + margin, H - margin), z: rand(-H + margin, H - margin) });
 
   const placeOriented = (make: () => Omit<Piece, 'rect'>, k: number, cx: number, cz: number, pad = GEN.gap): boolean => {
     const piece = orient(make(), k, cx, cz);
@@ -407,7 +340,7 @@ function build(seed: number): ArenaLayout {
     return true;
   };
 
-  const g: Gen = { r, rand, pick, H, placed, keepOut, free, freePiece, tryPlace, spot, placeOriented };
+  const g: Gen = { r, rand, pick, H, placed, keepOut, free, freePiece, placeOriented };
   // Opposing galleries have diagonal ramp entries and clear shots across the plaza.
   const galleryRand = mulberry32(seed ^ 0x543a1c);
   for (const side of [-1, 1]) {
@@ -415,8 +348,11 @@ function build(seed: number): ArenaLayout {
     const height = 4.5 + galleryRand() * 1.3;
     placed.push(orient(transferGallery(span, height), side > 0 ? 0 : 2, side * 17.3, 0));
   }
+  const pg = { H, plaza: GEN.plaza, placed, free };
+  const corridors = overlookStage(pg, seed);
   districtStage(g);
-  scatterStage(g);
+  laneScatterStage(pg, seed, corridors);
+  machineStage(g);
   skywayStage(g);
   // Bulkheads near the reactor, as in the classic arena (footprints reserved).
   const barriers: Box[] = [
@@ -450,7 +386,7 @@ function build(seed: number): ArenaLayout {
       mazing: true,
       rifts: [],
       biome: biomeForSeed(seed),
-      features: placed.map((p) => p.tag).filter((t) => !['platform', 'block', 'machine'].includes(t)),
+      features: placed.map((p) => p.tag).filter((t) => !['platform', 'block', 'machine', 'barricade'].includes(t)),
       ...sectorName(seed),
     };
   };
@@ -486,21 +422,25 @@ function build(seed: number): ArenaLayout {
 
   // Forward rifts: two per gate sector in open ground, reachable, away from lanes' first metres.
   const rifts: Rift[] = [];
-  for (const gate of Object.keys(GATE_DIR) as GateId[]) {
-    const d = GATE_DIR[gate];
-    const gateAng = Math.atan2(d.x, d.z);
-    for (let n = 0, tries = 0; n < 2 && tries < 80; tries++) {
-      const ang = gateAng + rand(-0.62, 0.62);
-      const dist = rand(GEN.riftMin, Math.min(GEN.riftMax, H - 16));
-      const x = Math.sin(ang) * dist;
-      const z = Math.cos(ang) * dist;
-      let ok = true;
-      for (let a = 0; a < 8 && ok; a++) ok = nav.walkable(x + Math.cos(a) * 3.5, z + Math.sin(a) * 3.5);
-      if (!ok || !Number.isFinite(nav.costAt(x, z))) continue;
-      if (rifts.some((q) => Math.hypot(q.x - x, q.z - z) < 18)) continue;
-      if (Math.hypot(x - playerSpawn.x, z - playerSpawn.z) < 22) continue;
-      rifts.push({ gate, x, z });
-      n++;
+  // Two passes: the compact arena can crowd a sector, so the second widens the cone and the spacing.
+  for (const [cone, spacing] of [[0.62, 15], [0.95, 11]] as const) {
+    for (const gate of Object.keys(GATE_DIR) as GateId[]) {
+      const d = GATE_DIR[gate];
+      const gateAng = Math.atan2(d.x, d.z);
+      const want = 2 - rifts.filter((q) => q.gate === gate).length;
+      for (let n = 0, tries = 0; n < want && tries < 200; tries++) {
+        const ang = gateAng + rand(-cone, cone);
+        const dist = rand(GEN.riftMin, Math.min(GEN.riftMax, H - 16));
+        const x = Math.sin(ang) * dist;
+        const z = Math.cos(ang) * dist;
+        let ok = true;
+        for (let a = 0; a < 8 && ok; a++) ok = nav.walkable(x + Math.cos(a) * 3.5, z + Math.sin(a) * 3.5);
+        if (!ok || !Number.isFinite(nav.costAt(x, z))) continue;
+        if (rifts.some((q) => Math.hypot(q.x - x, q.z - z) < spacing)) continue;
+        if (Math.hypot(x - playerSpawn.x, z - playerSpawn.z) < 22) continue;
+        rifts.push({ gate, x, z });
+        n++;
+      }
     }
   }
   base.rifts = rifts;
