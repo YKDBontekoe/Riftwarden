@@ -14,7 +14,7 @@ import { type Scene } from '@babylonjs/core/scene';
 import type { Enemy } from '../enemies/EnemyManager';
 import type { Player } from '../player/Player';
 import { unlit } from '../visuals/materials';
-import { canvas, ringSprite, rng, toTexture } from '../visuals/textures';
+import { cachedCanvases, canvas, ringSprite, rng, toTexture } from '../visuals/textures';
 
 export const HAZARD = {
   frostSlow: 0.65,
@@ -181,6 +181,17 @@ export const HAZARD_COLOR: Record<HazardKind, Color3> = { frost: new Color3(0.6,
 
 /** Slag pool material: dark cooled crust broken into plates by glowing seams, fading out at the rim. */
 function slagMaterial(scene: Scene): PBRMaterial {
+  const [c] = cachedCanvases('slagPool', slagCanvas);
+  const t = toTexture('slagPool', c, scene, { aniso: 4 });
+  t.hasAlpha = true;
+  const m = unlit(scene, 'hazSlag', [2.4, 1.6, 1.2], { tex: t, opacity: t, zOffset: -3 });
+  m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND;
+  m.useAlphaFromAlbedoTexture = false;
+  return m;
+}
+
+/** Cooling slag crust with glowing Voronoi seams (deterministic: cached across scenes). */
+function slagCanvas(): HTMLCanvasElement[] {
   const N = 512;
   const { c, ctx } = canvas(N);
   const img = ctx.createImageData(N, N);
@@ -207,10 +218,5 @@ function slagMaterial(scene: Scene): PBRMaterial {
       img.data[i + 3] = edge * 255;
     }
   ctx.putImageData(img, 0, 0);
-  const t = toTexture('slagPool', c, scene, { aniso: 4 });
-  t.hasAlpha = true;
-  const m = unlit(scene, 'hazSlag', [2.4, 1.6, 1.2], { tex: t, opacity: t, zOffset: -3 });
-  m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND;
-  m.useAlphaFromAlbedoTexture = false;
-  return m;
+  return [c];
 }

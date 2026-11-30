@@ -17,8 +17,11 @@ Cross-cutting limitations. System-specific gaps are listed under "Not done yet" 
   drops SSR/SSAO/shadows/MSAA. Lit materials take the scene's lights up to 12 (`visuals/lightLimits.ts`); before that
   cap, the glTF loader raised them to 14 at timing-dependent moments, so large surfaces (floor, walls) now run more
   light loops than some did before and also pick up explosion flashes.
-- Loot templates for an item base first dropped mid-fight still compile their shaders on that drop (the remaining
-  mid-fight compiles in `scripts/bench-perf.cjs`, see `docs/systems/performance.md`).
+- Scene builds block the main thread in one piece (the loading screen's sweep keeps moving on the compositor, the stage
+  list does not advance during the build); real-GPU load times are unmeasured.
+- A rare+ weapon drop still builds its own rolled model on that frame (40-60 ms of CPU plus its glow materials, shared
+  per energy colour, which is a continuous hue roll); every base template and finish is prebuilt
+  (`LootField.prebuild`, `docs/systems/performance.md`).
 - No real-device check of mobile (iOS Safari fullscreen/orientation, Android install banner, phone frame rates).
 
 ## Engine and browser behaviour

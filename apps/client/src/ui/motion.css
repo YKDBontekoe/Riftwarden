@@ -107,6 +107,13 @@ html[data-ui-motion='on'] .load-screen .ls-map { animation: ds-in-right 0.55s va
 html[data-ui-motion='on'] .load-screen .ds-bar > i { transition: width 0.5s var(--ds-ease-out); }
 html[data-ui-motion='on'] .load-screen .ls-stages li { transition: color 0.3s ease-out; }
 html[data-ui-motion='on'] .load-screen .ls-stages li .ds-up { animation: ds-in-fade 0.3s ease-out both; }
+/* Alive while a scene builds: transform/opacity only, so the compositor runs them while the main thread is blocked. */
+html[data-ui-motion='on'] .load-screen .ls-sweep { opacity: 1; will-change: transform; animation: ls-sweep 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+html[data-ui-motion='on'] .load-screen .ls-stages li.now .ds-dia { will-change: transform, opacity; animation: ls-now 1.1s ease-in-out infinite; }
+@keyframes ls-sweep { from { transform: translateX(-100%); } to { transform: translateX(560%); } }
+@keyframes ls-now { 50% { transform: rotate(45deg) scale(1.5); opacity: 0.5; } }
+html[data-ui-motion='on'][data-motion='reduced'] .load-screen .ls-sweep, html[data-ui-motion='on'][data-motion='reduced'] .load-screen .ls-stages li.now .ds-dia { animation-duration: 3s; }
+@media (prefers-reduced-motion: reduce) { html[data-ui-motion='on'] .load-screen .ls-sweep { animation-duration: 3s; } html[data-ui-motion='on'] .load-screen .ls-stages li.now .ds-dia { animation: none; } }
 
 /* ---- terminals: the glass frame settles in under the blur ---- */
 html[data-ui-motion='on'] .terminal-screen > :is(.term-top, .ds-top) { animation: ds-in-down 0.32s var(--ds-ease-out) both; }

@@ -6,6 +6,7 @@ import { startPrefsSync } from './core/prefsSync';
 import { refreshAccount } from './account/store';
 import havokWasmUrl from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url';
 import { createEngine } from './core/engine';
+import { preloadShaders } from './core/shaderPreload';
 import { createRoot } from 'react-dom/client';
 import { Flow } from './core/Flow';
 import { debugApi } from './core/debugApi';
@@ -36,6 +37,7 @@ export async function boot(): Promise<void> {
   const firstStart = withOsPreferences(isTouchDevice() ? mobileDefaults() : structuredClone(DEFAULT_SETTINGS), { reducedMotion: media('(prefers-reduced-motion: reduce)'), moreContrast: media('(prefers-contrast: more)') });
   const settings = loadSettings(firstStart);
   const { engine, backend } = await createEngine(canvas, settings.renderer);
+  preloadShaders(backend);
   const [havok] = await Promise.all([
     HavokPhysics({ locateFile: () => havokWasmUrl }),
     Promise.race([loadSurfaceSources(), new Promise((resolve) => setTimeout(resolve, 1800))]),

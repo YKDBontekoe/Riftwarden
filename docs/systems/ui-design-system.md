@@ -57,6 +57,10 @@ once.
   preview canvases inside a closing terminal go blank in its ghost; the loading progress bar animates `width`, which
   pauses during a scene build.
 
+- **Loading activity**: the loading screen's progress sweep (`.ls-sweep`) and the current stage's pulsing diamond
+  animate `transform` / `opacity` only, so they keep moving on the compositor while a scene build blocks the main
+  thread; gated like the other motion (`data-ui-motion`), slower under reduced motion.
+
 ## Settings and convenience features
 
 - **Settings fields** (`core/settings.ts`, optional + sanitized, no version bump): `sensitivityY` (vertical look speed

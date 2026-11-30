@@ -3,9 +3,9 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { type Scene } from '@babylonjs/core/scene';
-import { surfaceGrain } from '../visuals/surfaceSources';
+import { surfaceGrain, surfaceSourcesReady } from '../visuals/surfaceSources';
 import { freshMaterial } from '../visuals/freshMaterial';
-import { canvas, fbm, heightToNormal, rng, toTexture, vnoise } from '../visuals/textures';
+import { cachedCanvases, canvas, fbm, heightToNormal, rng, toTexture, vnoise } from '../visuals/textures';
 import type { Finish } from '@riftwarden/rules/weapons/build';
 
 /**
@@ -44,6 +44,19 @@ const SEAMS_U = [0.07, 0.31, 0.49, 0.78];
 
 /** Brushed and lightly worn finish shared by the viewmodel and the workshop preview. */
 function micro(scene: Scene, finish: 'paint' | 'metal' | 'polymer' | 'equipment'): Micro {
+  const chipped = finish === 'equipment';
+  const [ac, oc, nc] = cachedCanvases(`wpnMicro:${finish}:${surfaceSourcesReady() ? 1 : 0}`, () => microCanvases(finish));
+  const normal = toTexture(`wpn${finish}Nrm`, nc, scene, { srgb: false });
+  normal.level = finish === 'polymer' ? .32 : chipped ? .36 : .22;
+  return {
+    albedo: toTexture(`wpn${finish}Alb`, ac, scene),
+    orm: toTexture(`wpn${finish}Orm`, oc, scene, { srgb: false }),
+    normal,
+  };
+}
+
+/** Albedo, ORM and normal canvases of a weapon micro-surface (deterministic: cached across scenes). */
+function microCanvases(finish: 'paint' | 'metal' | 'polymer' | 'equipment'): HTMLCanvasElement[] {
   const size = 256;
   const chipped = finish === 'equipment';
   const coated = finish === 'paint' || chipped;
@@ -105,13 +118,7 @@ function micro(scene: Scene, finish: 'paint' | 'metal' | 'polymer' | 'equipment'
   }
   a.putImageData(albedo, 0, 0);
   o.putImageData(orm, 0, 0);
-  const normal = toTexture(`wpn${finish}Nrm`, heightToNormal(height, size, 2.2), scene, { srgb: false });
-  normal.level = finish === 'polymer' ? .32 : chipped ? .36 : .22;
-  return {
-    albedo: toTexture(`wpn${finish}Alb`, ac, scene),
-    orm: toTexture(`wpn${finish}Orm`, oc, scene, { srgb: false }),
-    normal,
-  };
+  return [ac, oc, heightToNormal(height, size, 2.2)];
 }
 
 function markingMaterial(scene: Scene): PBRMaterial {

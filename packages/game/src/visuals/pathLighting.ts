@@ -1,4 +1,5 @@
 import { Constants } from '@babylonjs/core/Engines/constants';
+import { GROUND_LAYER } from './groundLayers';
 import { shaderLanguageFor } from './wgsl';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
@@ -108,7 +109,7 @@ export function createPathLight(
   data.indices = indices;
   data.applyToMesh(mesh);
   mesh.isPickable = false;
-  mesh.alphaIndex = 2;
+  mesh.alphaIndex = GROUND_LAYER.pathLight;
   mesh.freezeWorldMatrix();
 
   const material = new ShaderMaterial(name, scene, 'rwPath', {

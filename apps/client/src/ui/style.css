@@ -1795,6 +1795,8 @@ button.inv-slot { position: relative; }
 .ls-art-cryo { background-image: url('../assets/cryo-excavation.webp'); }
 .ls-art-foundry { background-image: url('../assets/molten-foundry.webp'); }
 .load-screen { overflow: hidden; }
+.load-screen .ls-progress { position: relative; display: block; overflow: hidden; }
+.load-screen .ls-sweep { position: absolute; top: 0; bottom: 0; left: 0; width: 18%; opacity: 0; background: linear-gradient(90deg, transparent, rgba(255, 196, 140, 0.9), transparent); transform: translateX(-100%); pointer-events: none; }
 .ls-mapframe { position: absolute; inset: 0; width: 100%; height: 100%; padding: 26px 26px 40px; box-sizing: border-box; background: rgba(6, 9, 12, 0.35); }
 .ls-tip span { animation: fadein 0.5s ease-out; }
 .load-screen.ds-scr .ls-map .lm { width: 100%; height: 100%; }

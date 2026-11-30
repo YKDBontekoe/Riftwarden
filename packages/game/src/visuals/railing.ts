@@ -1,5 +1,4 @@
 import type { Material } from '@babylonjs/core/Materials/material';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Box, Ramp } from '@riftwarden/rules/world/layout';
 
 /**
@@ -8,7 +7,7 @@ import type { Box, Ramp } from '@riftwarden/rules/world/layout';
  * Visual only, no collider (the drone flies over decks; towers sit inside the edge).
  */
 export interface RailHost {
-  box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, mat: Material, surface: string | null): Mesh;
+  box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, mat: Material, surface: string | null): void;
 }
 
 /** Edge spans [start, end] along each side that are not taken by a landing ramp. Pure. */

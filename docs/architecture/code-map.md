@@ -265,6 +265,7 @@ packages/game/src/weapons/model.ts       buildWeaponModel(build, installed): cha
 packages/game/src/weapons/animator.ts    WeaponAnimator: springs for recoil/sway/sprint/dash/jump/land, heat/charge visuals
 packages/game/src/fx/WeaponFx.ts         plasma bolts, rail trails, continuous beam, arc lightning (camera-facing ribbons)
 apps/client/src/home/WeaponPreview.ts  HQ 3D inspection: small dedicated engine on its own canvas (studio env, ArcRotate)
+apps/client/src/core/shaderPreload.ts  PERF: prefetch the shader chunks every scene uses while Havok and the fonts load
 apps/client/src/ui/WeaponViewer.tsx    React wrapper for WeaponPreview (created/disposed with the terminal)
 packages/rules/src/combat/damage.ts       rollDamage / applyDamage / mulberry32     [pure]
 packages/rules/src/combat/stats.ts        CombatStats + StatModifier stacking         [pure]
@@ -289,6 +290,9 @@ tests/                     Vitest suites for the [pure] modules
 packages/game/src/world/triangleBvh.ts, world/fastPick.ts   PERF: static triangle BVH for ray picks on merged level shells (Babylon-identical results) [BVH pure]
 packages/game/src/world/pickCandidates.ts   PERF: metadataPicker (Babylon picking over metadata-tagged meshes only), skipPointerPicking
 packages/game/src/visuals/freshMaterial.ts, visuals/warmPools.ts   PERF: material creation without scene-wide dirty scans; shader warm-up of pooled meshes, swapped materials (draw path), final-lighting wait
+packages/game/src/visuals/geomBatch.ts   PERF: static level geometry as vertex data (translate / yaw-place / concat) instead of a Mesh per box
+packages/game/src/visuals/coplanar.ts    coplanarFaces: flush same-facing faces of trim boxes (z-fighting check, tests/coplanar.test.ts) [pure]
+packages/game/src/visuals/groundLayers.ts GROUND_LAYER: fixed alphaIndex draw order of blended floor/wall sheets [pure]
 packages/game/src/visuals/lightLimits.ts PERF: glb loads that keep existing materials' light limits; one raise to the portable 12-light maximum
 packages/game/src/enemies/separation.ts   PERF: crowd separation (grid pass identical to the pairwise loop) [pure]
 packages/game/src/core/adaptiveQuality.ts, core/frameStats.ts   PERF: adaptive quality controller, F3 1% / 0.1% lows [pure]

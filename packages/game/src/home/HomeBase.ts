@@ -9,7 +9,7 @@ import { levelForXp } from '@riftwarden/rules/progression/level';
 import { freePoints } from '@riftwarden/rules/progression/skilltree';
 import { placeScan } from '../visuals/scannedProps';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { configureProps, footprintClear, placeProps, setPropShadowSink } from '../visuals/propLibrary';
+import { configureProps, footprintTester, placeProps, setPropShadowSink } from '../visuals/propLibrary';
 import { clutterCandidates, pickClutter } from './hqClutter';
 import { applyScanDetail } from '../visuals/scanDetail';
 import { music } from '../audio/Music';
@@ -294,7 +294,8 @@ export class HomeBase {
       nx: w.axis === 'x' ? side : 0, nz: w.axis === 'x' ? 0 : side,
     }))), GRIME.hq);
     for (const m of scene.meshes) m.computeWorldMatrix(true); // the occupancy picks run before the first frame
-    placeProps(new TransformNode('hqClutter', scene), pickClutter(clutterCandidates(consoles), (c) => footprintClear(scene, c.x, c.z, c.hx, c.hz, c.top)));
+    const clear = footprintTester(scene);
+    placeProps(new TransformNode('hqClutter', scene), pickClutter(clutterCandidates(consoles), (c) => clear(c.x, c.z, c.hx, c.hz, c.top)));
     builder.finish();
     // M7: player-built modules and every placed object (incremental, own colliders).
     this.layer = new ExpansionLayer(scene, this.kit, ctx, () => this.player?.position ?? Vector3.Zero(), high);

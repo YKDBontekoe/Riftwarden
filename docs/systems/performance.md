@@ -88,6 +88,34 @@ decision: [ADR 0003](../decisions/0003-frame-pacing-adaptive-quality.md).
 - Never set `visibility` on an `InstancedMesh` (no effect, and Babylon logs a warning each time). Any per-frame Babylon
   warning is a leak: `Logger` prepends every message to one cache string (`Logger._LogCache`).
 
+## Loading (startup, HQ and arena builds)
+
+Scene builds are synchronous: the loading screen cannot repaint while `Game` / `HomeBase` construct, so build time is
+time the screen looks frozen. Measured on the cloud container's CPU (SwiftShader; GPU-side readiness there is not
+representative), procedural sector seed 777:
+
+- **Geometry batching** (`visuals/geomBatch.ts`): the arena's ~7000 bevelled trim boxes (`ArenaBuilder.box`) and
+  ~1000 floor plates (`ArenaFloor.plate`, gutter grates alone ~700) are built as world-space vertex data per material
+  group and concatenated once in `merge()`, instead of a `Mesh` each merged right after. Same vertices, normals and
+  indices (only 45-degree bevel strips may pick the other box-projection axis: float ties). Hosts' `box()` returns
+  nothing now.
+- **Procedural canvases cached per page** (`textures.ts` `cachedCanvases`): deterministic generators (weapon micro
+  surfaces, slag pools, contact-grime masks, smoke and flame flipbooks) run once; later scenes only upload. Keys
+  cover every input (`surfaceSourcesReady()` for generators that read the detail atlas). Never draw into a cached
+  canvas.
+- Arena build (`flow.lastTransition.buildMs`, three deploys): 7.8 / 7.2 / 6.9 s -> 6.3 / 4.7 / 4.2 s.
+- **HQ clutter placement** (`propLibrary.ts` `footprintTester`): nine scene picks per candidate scanned every HQ
+  mesh; the tester collects solid meshes and bounds once and ray-tests only those reaching the footprint (same
+  answers on all 202 candidates, 1.87 -> 1.07 s for all of them, ~0.25 s of a real HQ build).
+- **Shader prefetch** (`apps/client/src/core/shaderPreload.ts`): Babylon imports each shader chunk on first use, so
+  the HQ's first compile waited on a request waterfall (31 chunks). The shaders every scene uses (PBR, standard,
+  particles, shadows, post chain; GLSL or WGSL by backend) are imported right after the engine is created, in
+  parallel with Havok and the fonts: requested at ~0.3 s instead of after `Flow` exists (~4 s here). Same chunk
+  files, no duplicates.
+- **Loading screen stays alive** (`LoadingScreen.tsx`, `motion.css`): a sweep across the progress bar and a pulse on
+  the current stage animate only `transform` / `opacity`, which Chrome runs on the compositor thread, so they keep
+  moving while a build blocks the main thread (nothing else on the screen can).
+
 ## Simulation scaling
 
 - Enemy separation (`enemies/separation.ts` [pure]): uniform grid above 48 bodies, same pairs in the same order as
@@ -139,4 +167,6 @@ decision: [ADR 0003](../decisions/0003-frame-pacing-adaptive-quality.md).
   (send far machines less often) need a protocol change (`PROTOCOL_VERSION`, owner approval); the gateway has no
   WebSocket compression.
 - Real-GPU frame times, GPU cost of the high preset and adaptive quality's feel are unmeasured (SwiftShader only).
+- Scene builds still block the main thread in one piece (~4-6 s CPU here for an arena): splitting `Game` construction
+  into yielding steps would let the stage list advance during the build. Real-GPU load times are unmeasured.
 - Loot: epic+ rims and the rolled model of a rare+ weapon still build on that drop (one per frame at most); every base template, the common-rare rims and every finish's materials are prebuilt (`LootField.prebuild`).

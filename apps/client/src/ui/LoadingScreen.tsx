@@ -75,7 +75,12 @@ export function LoadingScreen() {
           <span className="ds-grow" />
           <span className="ls-tip ds-meta"><b style={{ color: 'var(--ds-ink)' }}>Tip: </b><span key={tipN}>{pickTip(kind === 'arena' ? 'arena' : 'hq', tipN, bindings)}</span></span>
         </div>
-        <Bar value={Math.min(1, (stage + 0.5) / labels.length)} color="#ff8a3d" height={3} />
+        {/* The sweep is a compositor animation (transform only): it keeps moving while a scene build blocks the
+            main thread, when nothing else on this screen can repaint. */}
+        <span className="ls-progress">
+          <Bar value={Math.min(1, (stage + 0.5) / labels.length)} color="#ff8a3d" height={3} />
+          <i className="ls-sweep" aria-hidden="true" />
+        </span>
       </div>
       <div className="ds-grain" />
     </div>

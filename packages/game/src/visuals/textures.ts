@@ -102,6 +102,20 @@ export function canvasHeight(ctx: CanvasRenderingContext2D, size: number): Float
   return h;
 }
 
+const canvasCache = new Map<string, HTMLCanvasElement[]>();
+
+/**
+ * Deterministic procedural canvases, generated once per page and shared by every scene (only the GPU upload repeats).
+ * Generators cost 50-400 ms of noise math each and ran again on every arena and HQ build. The key must cover every
+ * input (include `surfaceSourcesReady()` for generators that read `surfaceGrain`). Never draw into a returned canvas;
+ * a DynamicTexture made from it does not own it, so disposing a scene leaves it intact.
+ */
+export function cachedCanvases(key: string, make: () => HTMLCanvasElement[]): HTMLCanvasElement[] {
+  let c = canvasCache.get(key);
+  if (!c) canvasCache.set(key, (c = make()));
+  return c;
+}
+
 export function toTexture(name: string, c: HTMLCanvasElement, scene: Scene, opts: { srgb?: boolean; aniso?: number } = {}): DynamicTexture {
   const tex = new DynamicTexture(name, c, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
   tex.update(false);
@@ -626,6 +640,11 @@ export const SMOKE_CELL = 128;
 export const SMOKE_FRAMES = 16;
 
 export function plumeSprite(scene: Scene, fire = false): DynamicTexture {
+  const [c] = cachedCanvases(`plume:${fire ? 1 : 0}`, () => [plumeCanvas(fire)]);
+  return spriteTex(fire ? 'flameSprite' : 'smokeFlipbook', c, scene);
+}
+
+function plumeCanvas(fire: boolean): HTMLCanvasElement {
   const cell = fire ? 192 : SMOKE_CELL;
   const atlas = fire ? 1 : 4;
   const size = cell * atlas;
@@ -660,7 +679,7 @@ export function plumeSprite(scene: Scene, fire = false): DynamicTexture {
     }
   }
   ctx.putImageData(img, 0, 0);
-  return spriteTex(fire ? 'flameSprite' : 'smokeFlipbook', c, scene);
+  return c;
 }
 
 /** A bright spark head and tapering trail for velocity-aligned billboards. */
