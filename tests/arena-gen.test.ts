@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arenaStats, generateArena, sectorName } from '@riftwarden/rules/world/arenaGen';
+import { arenaStats, GEN, generateArena, sectorName } from '@riftwarden/rules/world/arenaGen';
 import { distToBoxXZ } from '@riftwarden/rules/world/geometry';
 import { ARENA, type GateId } from '@riftwarden/rules/world/layout';
 import { KIT } from '@riftwarden/rules/player/movement';
@@ -19,13 +19,15 @@ describe('procedural arenas', () => {
     expect(sectorName(1234).name).not.toBe('');
   });
 
-  it('is much larger than the classic arena and dense with structures', () => {
+  it('is larger than the classic arena but compact, with structures', () => {
     for (const seed of [1, 2, 3, 77, 4242]) {
       const L = generateArena(seed);
-      expect(L.half).toBeGreaterThanOrEqual(84);
-      expect(L.half).toBeGreaterThan(ARENA.half * 1.8);
+      expect(L.half).toBeGreaterThanOrEqual(GEN.halfMin);
+      expect(L.half).toBeLessThanOrEqual(GEN.halfMax);
+      expect(L.half).toBeGreaterThan(ARENA.half * 1.3);
       expect(L.mazing).toBe(true);
-      expect(arenaStats(L).structures).toBeGreaterThan(20);
+      // Fewer, purposeful pieces than the old uniform scatter (which placed 40+ blocks and pillars anywhere).
+      expect(arenaStats(L).structures).toBeGreaterThanOrEqual(15);
       expect(arenaStats(L).platforms).toBeGreaterThanOrEqual(3);
     }
   });
@@ -58,16 +60,63 @@ describe('procedural arenas', () => {
   });
 });
 
+describe('lane-anchored cover', () => {
+  const segDist = (px: number, pz: number, a: { x: number; z: number }, b: { x: number; z: number }) => {
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (pz - a.z) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(px - (a.x + t * dx), pz - (a.z + t * dz));
+  };
+  const laneDist = (L: ReturnType<typeof generateArena>, x: number, z: number) => {
+    let d = Infinity;
+    for (const r of Object.values(L.routes)) for (let i = 1; i < r.points.length; i++) d = Math.min(d, segDist(x, z, r.points[i - 1], r.points[i]));
+    return d;
+  };
+
+  it('keeps cover and decks near the lanes instead of filling the far corners', () => {
+    let far = 0;
+    let total = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const L = generateArena(seed * 131);
+      for (const b of L.boxes) {
+        if (b.kind !== 'block' && b.kind !== 'platform') continue;
+        total++;
+        if (laneDist(L, (b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2) > 25) far++;
+      }
+    }
+    // The old uniform scatter left about half of all solids more than 25 m from any lane.
+    expect(far / total).toBeLessThan(0.2);
+  });
+
+  it('gives every lane cover within reach (pocket blocks, decks or district walls)', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const L = generateArena(seed * 977);
+      for (const g of GATES) {
+        const cover = ['block', 'platform', 'barrier', 'container'];
+        const near = L.boxes.filter((b) => cover.includes(b.kind ?? '') && laneDist(L, (b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2) < 12);
+        const pts = L.routes[g].points;
+        const own = near.filter((b) => pts.some((p, i) => i > 0 && segDist((b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2, pts[i - 1], p) < 12));
+        expect(own.length).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+});
+
 describe('districts', () => {
   it('every sector has lane districts, a bastion ring and set pieces; lanes wind', () => {
     let detour = 0;
     let n = 0;
+    let districtSum = 0;
     const seen = new Set<string>();
     for (let seed = 100; seed < 130; seed++) {
       const L = generateArena(seed);
       const f = L.features ?? [];
       expect(f).toContain('ring');
-      expect(f.filter((t) => ['maze', 'serpentine', 'containers', 'overpass'].includes(t)).length).toBeGreaterThanOrEqual(3);
+      // One bridge lane per sector runs under a skyway between paired overlooks instead of through a district.
+      expect(f).toContain('skyway');
+      const districts = f.filter((t) => ['maze', 'serpentine', 'containers', 'overpass'].includes(t)).length;
+      expect(districts).toBeGreaterThanOrEqual(2);
+      districtSum += districts;
       for (const t of f) seen.add(t);
       for (const g of L.initialGates) {
         const p = L.routes[g].points;
@@ -79,6 +128,7 @@ describe('districts', () => {
     }
     // Lanes are on average clearly longer than the straight line from the tunnel to the reactor.
     expect(detour / n).toBeGreaterThan(1.1);
+    expect(districtSum / 30).toBeGreaterThanOrEqual(2.9);
     for (const t of ['maze', 'serpentine', 'containers', 'overpass', 'redoubt', 'skyway']) expect(seen.has(t)).toBe(true);
   });
 

@@ -364,6 +364,7 @@ export class Director {
         this.g.towerKillBonus();
       }
       this.bus.emit(mkHit('kill', true));
+      this.g.killFeedback(e, r.source.kind, !!r.crit);
       this.g.onEnemyKilled(e);
     }
     const sign = affinitySign(aff);

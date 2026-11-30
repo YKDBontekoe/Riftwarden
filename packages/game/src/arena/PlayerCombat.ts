@@ -16,6 +16,7 @@ import type { ExplosionStyle } from '../fx/explosionStyles';
 import { trackSeeker, type WeaponFx } from '../fx/WeaponFx';
 import { MOVE, type Player } from '../player/Player';
 import { hasLost, LIMB_IDS } from '@riftwarden/rules/enemies/limbs';
+import { killFeel, type KillSource } from '@riftwarden/rules/combat/killFeel';
 import { UP } from '@riftwarden/rules/roguelite/upgrades';
 import { uiEvents } from '../ui/store';
 import { arenaDeckWetness } from '../visuals/textures';
@@ -53,6 +54,8 @@ export interface CombatHost {
   /** Take a fraction (0..1) of each ability's full cooldown off the drone firing right now. */
   refundCooldowns(fraction: number): void;
   hitstop(seconds: number, scale: number): void;
+  /** Player kill-feel setting (0..1): scales hitstop and kill shake. */
+  readonly killFeelScale: number;
   panFor(at: Vector3): { pan: number; volume: number };
   /** A weapon kill by the drone firing right now (weapon-family mastery XP). */
   masteryKill(e: Enemy): void;
@@ -75,6 +78,9 @@ function explosionStyleFor(element: WeaponDef['element']): ExplosionStyle {
 const KILL_LIGHT = new Color3(1.6, 1.5, 1.35);
 
 export type DamageSource = 'player' | 'turret';
+
+/** Elites, bosses, HVTs and big chassis land heavier. */
+const isHeavy = (e: Enemy): boolean => e.elite || e.def.role === 'boss' || e.def.role === 'hvt' || e.def.hp >= 150;
 
 /**
  * The player's weapon in the arena: hitscan resolution, legacy damage entry (crit, situational upgrades,
@@ -326,28 +332,44 @@ export class PlayerCombat {
   }
 
   /**
-   * A kill by the current drone's weapon: hitstop (heavier for elites / big chassis), kill chain (kills within
-   * `KILL_CHAIN_WINDOW` s stack) and a dash refund, so aggressive play keeps the drone fast.
+   * A kill by the current drone's weapon: kill chain (kills within `KILL_CHAIN_WINDOW` s stack), mastery and a dash
+   * refund, so aggressive play keeps the drone fast. The on-screen weight is `killFeedback` (called by the director
+   * for every kill, whatever its source).
    */
   kill(e: Enemy): void {
-    const heavy = e.elite || e.def.role === 'boss' || e.def.role === 'hvt' || e.def.hp >= 150;
-    this.h.hitstop(heavy ? 0.1 : 0.045, heavy ? 0.04 : 0.2);
+    const heavy = isHeavy(e);
     this.h.masteryKill(e);
     const p = this.h.player;
     p.refundDash(MOVE.killDashRefund * (heavy ? 2 : 1));
     p.chain = this.h.runTime - p.chainAt <= KILL_CHAIN_WINDOW ? p.chain + 1 : 1;
     p.chainAt = this.h.runTime;
     if (p.chain >= 2) uiEvents.emit('chain', p.chain);
-    if (heavy) p.addTrauma(0.2);
     // Unique gear: kill rewards.
     const gear = this.h.uniques();
     if (gear.has('u_mantle')) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.04);
     if (gear.has('u_tailwind')) p.refundDash(0.5);
     if (gear.has('u_slipknot') && p.moveState === 'slide') this.h.refundCooldowns(0.1);
-    // Kill flash: a white star and a short light where the machine dies.
+  }
+
+  /**
+   * How hard a kill lands (rules/combat/killFeel.ts): hitstop, shake, flash and kill light. Drone weapon kills get
+   * the full weight (the chain is predicted: `kill()` updates it after the director returns); tower and effect
+   * kills get a light marker near the drone only.
+   */
+  killFeedback(e: Enemy, source: KillSource, crit: boolean): void {
+    const h = this.h;
+    const p = h.player;
+    const heavy = isHeavy(e);
     const c = e.center(KILL_AT);
-    this.h.fx.burst('flash', c, 1, undefined, heavy ? 0.7 : 0.45);
-    this.h.fx.flashLight(c, heavy ? 5 : 2.8, 0.07, KILL_LIGHT);
+    const chain = h.runTime - p.chainAt <= KILL_CHAIN_WINDOW ? p.chain + 1 : 1;
+    const f = killFeel({ source, heavy, crit, chain, dist: Vector3.Distance(p.eye, c), intensity: h.killFeelScale });
+    if (f.hitstop > 0) h.hitstop(f.hitstop, f.scale);
+    if (f.trauma > 0) p.addTrauma(f.trauma);
+    if (f.flash > 0) h.fx.burst('flash', c, 1, undefined, f.flash);
+    if (f.light > 0) h.fx.flashLight(c, f.light, 0.07, KILL_LIGHT);
+    // Drone kills already play the kill cue in `feedback`; remote kills get a quieter one of their own.
+    if (source !== 'drone' && f.volume > 0) sfx.play('kill', { at: c, volume: f.volume });
+    if (f.stinger) sfx.play('crit', { at: c, volume: 0.8 });
   }
 
   /** Status weight per hit of the weapon in hand (hits per second incl. pellets). */

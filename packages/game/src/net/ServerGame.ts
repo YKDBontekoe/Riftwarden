@@ -7,6 +7,7 @@ import { SCATTER_PELLETS } from '../combat/Weapon';
 import { type AbstractEngine as Engine } from '@babylonjs/core/Engines/abstractEngine';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { mulberry32 } from '@riftwarden/rules/combat/damage';
+import type { SourceKind } from '@riftwarden/rules/combat/events';
 import { DAMAGE_PACE } from '@riftwarden/rules/combat/heat';
 import { BASE_STATS, type CombatStats, computeStats, STAT_DEFS, type StatModifier } from '@riftwarden/rules/combat/stats';
 import { type ArenaConfig, Game } from '../core/Game';
@@ -1111,6 +1112,11 @@ export class ServerGame extends Game {
     a.conds.note('kill', this.clock);
     // Inside `as(a)`: the recorder routes the personal UI event to the shooter only.
     if (a.run.collect({ mastery: { [family]: got } })) uiEvents.emit('mastery', { family, xp: got });
+  }
+
+  /** Only the shooter's own kills mark the world on the server (tower kills would flood every client with flashes). */
+  override killFeedback(e: Enemy, source: SourceKind, crit: boolean): void {
+    if (source === 'weapon') super.killFeedback(e, source, crit);
   }
 
   override onEnemyKilled(e: Enemy): void {

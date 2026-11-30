@@ -17,6 +17,9 @@ Cross-cutting limitations. System-specific gaps are listed under "Not done yet" 
   drops SSR/SSAO/shadows/MSAA. Lit materials take the scene's lights up to 12 (`visuals/lightLimits.ts`); before that
   cap, the glTF loader raised them to 14 at timing-dependent moments, so large surfaces (floor, walls) now run more
   light loops than some did before and also pick up explosion flashes.
+- Kill feel (hitstop, kill shake, flashes; `rules/combat/killFeel.ts`) and the compact arena layout were raised and
+  shaped without a real-GPU play session: at real frame rates the stop may read too long or too short. Tune with
+  Settings > Accessibility > Kill impact, then move the numbers in `KILL_FEEL`.
 - Scene builds block the main thread in one piece (the loading screen's sweep keeps moving on the compositor, the stage
   list does not advance during the build); real-GPU load times are unmeasured.
 - A rare+ weapon drop still builds its own rolled model on that frame (40-60 ms of CPU plus its glow materials, shared

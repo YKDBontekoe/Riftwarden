@@ -280,6 +280,7 @@ export function SettingsPanel({ flow, compact, page, onTab }: { flow: Flow; comp
               <Seg label="Reduce motion" help="Removes FOV kicks, camera roll and shake, lens aberration and most weapon bob" value={s.reduceMotion ? 'on' : 'off'} options={[['off', 'Off'], ['on', 'On']]} onChange={(v) => update({ reduceMotion: v === 'on' })} />
               <Seg label="Reduce flashing" help="Warnings hold steady instead of blinking; full-screen hit and kill flashes are hidden" value={s.reduceFlashing ? 'on' : 'off'} options={[['off', 'Off'], ['on', 'On']]} onChange={(v) => update({ reduceFlashing: v === 'on' })} />
               <Slider label="Camera shake" help="Explosions, hits and the ultimate" min={0} max={1.5} step={0.05} value={s.shake} def={D.shake} fmt={pct} onChange={(v) => update({ shake: v })} />
+              <Slider label="Kill impact" help="Freeze-frame and shake when your shots destroy a machine" min={0} max={1} step={0.05} value={s.killFeel} def={D.killFeel} fmt={pct} onChange={(v) => update({ killFeel: v })} />
             </>
           )}
           {tab === 'account' && <AccountPanel />}

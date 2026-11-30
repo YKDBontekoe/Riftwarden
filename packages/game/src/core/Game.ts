@@ -26,6 +26,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { treeModifiers, treeRules } from '@riftwarden/rules/progression/skilltree';
 import { listenFromCamera, sfx } from '../audio/Sfx';
 import { mulberry32 } from '@riftwarden/rules/combat/damage';
+import type { SourceKind } from '@riftwarden/rules/combat/events';
 import { Director } from '../combat/Director';
 import { hashRunSeed, type OfferContext, type UpgradeDef, upgradeDef } from '@riftwarden/rules/roguelite/upgrades';
 import { configCost, DEFAULT_CONFIG, partDef, STARTER_TECH, type TowerConfig, type TowerSlot } from '@riftwarden/rules/towers/components';
@@ -1640,6 +1641,7 @@ export class Game {
       get player() { return g.player; }, // prettier-ignore
       get stats() { return g.stats; }, // prettier-ignore
       get runTime() { return g.runTime; }, // prettier-ignore
+      get killFeelScale() { return g.settings.killFeel; }, // prettier-ignore
       signature: () => this.weaponSignature(),
       heat: () => this.weaponHeat(),
       droneSpeed: () => this.droneSpeed(),
@@ -1797,6 +1799,11 @@ export class Game {
   /** Current drone speed (m/s); dashes count as fast. The co-op server reports the shooter's. */
   protected droneSpeed(): number {
     return this.player.dashing ? 40 : this.player.speed;
+  }
+
+  /** Kill weight on screen for any kill (Director.deal); drone weapon kills land hardest. */
+  killFeedback(e: Enemy, source: SourceKind, crit: boolean): void {
+    this.combat.killFeedback(e, source === 'weapon' ? 'drone' : source === 'tower' ? 'tower' : 'effect', crit);
   }
 
   onEnemyKilled(e: Enemy): void {

@@ -23,6 +23,10 @@ score. Pipeline and licence rules: [ADR 0004](../decisions/0004-cc0-asset-pipeli
 - `graphite` (machinery casings, braces, housings, trims) takes the biome's worn painted steel (`*-casing`: outpost
   green, cryo grey plate, foundry rusted). A low-frequency stain / wear field (`yardMacro`, darker toward the walls)
   multiplies the ground through the lightmap slot (`useLightmapAsShadowmap`), so the tiled scan never reads as a carpet.
+- `deck` (walkable tops: platform decks, ramps, bridge decks; a fresh `deckPlate` PBR outdoors, `graphite` indoors)
+  takes bare steel plate (`shared-steel`, foundry `foundry-patch`) with a PBR correction (`SET_PBR`: metal 0.45,
+  roughness x1.25) so it keeps a sheen without mirroring the dusk sky. Decks used the casing scan before, which read
+  as brown cardboard tiles on every walkable surface.
 - High quality turns on parallax occlusion (`depth` per surface) from the height in the normal alpha.
 - The maps share the palette's ARM layout, so swapping never changes shader defines. A replaced procedural map is
   disposed only when it is not in `P.wear` and no other material uses it: `P.wear` backs graphite, white trims,

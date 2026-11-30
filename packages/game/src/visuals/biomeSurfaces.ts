@@ -132,8 +132,10 @@ const SET_PBR: Partial<Record<SurfaceSetId, { metal: number; rough: number }>> =
   'cryo-metal': { metal: 1, rough: 1.9 },
   'foundry-casing': { metal: 0.6, rough: 1 },
   'foundry-patch': { metal: 0.4, rough: 1.3 },
+  // Bare plate scan used as walkable deck: keep some sheen, not a mirror of the dusk sky.
+  'shared-steel': { metal: 0.45, rough: 1.25 },
 };
-export const BIOME_SURFACES: Record<BiomeId, { ground: SurfaceLook & { tile: number }; masonry: SurfaceLook; cladding: SurfaceLook; casing: SurfaceLook; rust: SurfaceLook }> = {
+export const BIOME_SURFACES: Record<BiomeId, { ground: SurfaceLook & { tile: number }; masonry: SurfaceLook; cladding: SurfaceLook; casing: SurfaceLook; rust: SurfaceLook; deck: SurfaceLook }> = {
   outpost: {
     ground: { set: 'outpost-ground', tint: [0.92, 0.9, 0.87], normal: 1, tile: 7, depth: 0.045 },
     masonry: { set: 'outpost-masonry', tint: [0.8, 0.82, 0.84], normal: 0.9, depth: 0.03 },
@@ -141,6 +143,7 @@ export const BIOME_SURFACES: Record<BiomeId, { ground: SurfaceLook & { tile: num
     // Weathered grey steel: the green paint covered every gantry, ramp and roof and read as a toy set.
     casing: { set: 'foundry-casing', tint: [0.62, 0.64, 0.66], normal: 0.8 },
     rust: { set: 'foundry-casing', tint: [0.85, 0.8, 0.75], normal: 0.8 },
+    deck: { set: 'shared-steel', tint: [0.86, 0.88, 0.9], normal: 1 },
   },
   cryo: {
     ground: { set: 'cryo-ground', tint: [0.93, 0.97, 1.04], normal: 0.9, tile: 6, depth: 0.04 },
@@ -148,6 +151,7 @@ export const BIOME_SURFACES: Record<BiomeId, { ground: SurfaceLook & { tile: num
     cladding: { set: 'cryo-metal', tint: [0.95, 1, 1.05], normal: 0.7 },
     casing: { set: 'cryo-casing', tint: [0.6, 0.64, 0.7], normal: 0.8 },
     rust: { set: 'foundry-casing', tint: [0.75, 0.78, 0.84], normal: 0.8 },
+    deck: { set: 'shared-steel', tint: [0.82, 0.9, 1.02], normal: 1 },
   },
   foundry: {
     ground: { set: 'foundry-ground', tint: [0.78, 0.72, 0.68], normal: 1.1, tile: 5, depth: 0.05 },
@@ -155,6 +159,7 @@ export const BIOME_SURFACES: Record<BiomeId, { ground: SurfaceLook & { tile: num
     cladding: { set: 'foundry-metal', tint: [0.78, 0.74, 0.72], normal: 0.8 },
     casing: { set: 'foundry-casing', tint: [0.72, 0.66, 0.62], normal: 0.9 },
     rust: { set: 'foundry-casing', tint: [0.9, 0.8, 0.72], normal: 0.9 },
+    deck: { set: 'foundry-patch', tint: [0.86, 0.8, 0.76], normal: 1 },
   },
 };
 
@@ -217,6 +222,8 @@ export function applyBiomeSurfaces(scene: Scene, P: Palette, biome: BiomeId, spa
   apply(P.rust, scene, look.rust, 1, high, keep);
   // Machinery casings, braces, housings and trims (the dark "graphite" paint) get worn painted steel.
   apply(P.graphite, scene, look.casing, 1, high, keep);
+  // Walkable tops get plain steel plate (decks, ramps), so standing surfaces read apart from machinery.
+  if (P.deck !== P.graphite) apply(P.deck, scene, look.deck, 1, high, keep);
   // Macro variation across the whole yard (stains, wet and worn patches, darker ground near the walls), so the
   // tiled scan never reads as one uniform carpet. Multiplies the lighting through the lightmap slot.
   const macro = yardMacro(scene, biome, span);
