@@ -24,7 +24,7 @@ import { type PhysicsEngine as PhysicsEngineV2 } from '@babylonjs/core/Physics/v
 import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin';
 import { Scene } from '@babylonjs/core/scene';
 import { treeModifiers, treeRules } from '@riftwarden/rules/progression/skilltree';
-import { sfx } from '../audio/Sfx';
+import { listenFromCamera, sfx } from '../audio/Sfx';
 import { mulberry32 } from '@riftwarden/rules/combat/damage';
 import { Director } from '../combat/Director';
 import { hashRunSeed, type OfferContext, type UpgradeDef, upgradeDef } from '@riftwarden/rules/roguelite/upgrades';
@@ -805,7 +805,7 @@ export class Game {
     this.setEffectLoad(this.effectLoad);
     this.post.setOptions({ bloom: s.bloom, reduceMotion: s.reduceMotion });
     sfx.setVolume(s.volume);
-    sfx.setMusicVolume(s.musicVolume);
+    sfx.setMix(s);
     saveSettings(s);
   }
 
@@ -1457,6 +1457,8 @@ export class Game {
     const flash = this.updateSky(dt);
     this.hurtFx = Math.max(this.player.hurtFlash, this.player.alive ? 0 : 0.8);
     this.mood.update(dt, this.moodInput());
+    listenFromCamera(this.player.camera);
+    listenFromCamera(this.player.camera);
     music.update(dt, { scene: 'arena', phase: this.waves.phase, alive: this.enemies.active.length, tension: this.mood.cur.tension, chain: this.player.chain, ...this.moodInput() });
     this.motionFx();
     this.post.update(dt, k, this.hurtFx, flash);

@@ -44,8 +44,9 @@ Cross-cutting limitations. System-specific gaps are listed under "Not done yet" 
 - Arc Conductor arcs stay untyped (`none`) damage.
 - A run closed mid-node is recorded as `interrupted` (secured rewards kept, unsecured lost); only map runs closed after a
   completed node resume, and online runs never resume.
-- The only audio is four CC0 music loops (`docs/systems/cc0-art-music.md`): there are no sound effects, so hits,
-  alerts and warnings are visual only. The loops were chosen by licence and metadata, not by ear, so the owner should audition and swap them in `assets-src/cc0.sources.json`.
+- Sound effects are CC0 samples (`docs/systems/cc0-art-music.md`), but the gameplay hooks are not in yet: until the
+  combat and warning passes land, hits, alerts and warnings are visual only. The music loops and effect samples were
+  chosen by licence, metadata and duration, not by ear, so the owner should audition and swap them in `assets-src/cc0.sources.json`.
 
 ## Trust
 

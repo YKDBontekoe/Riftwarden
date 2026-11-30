@@ -23,8 +23,8 @@ skip unless `RIFT_TEST_DATABASE_URL` is set. Boundary tests: `architecture.test.
 `asset-manifest.test.ts` pins every third-party CC0 file to `assets/cc0/manifest.json` (licence, hash, budget); re-run
 `node scripts/fetch-cc0.mjs` after changing `assets-src/cc0.sources.json`. `coplanar.test.ts` builds the classic arena and five procedural sectors headless (Havok via the worker's `loadHavok`)
 and fails on flush faces of different materials (z-fighting; [`render-stability.md`](../systems/render-stability.md)).
-`prop-plan.test.ts` and `music.test.ts`
-cover the prop planner, HQ clutter and the adaptive score.
+`prop-plan.test.ts`, `music.test.ts` and `sfx-plan.test.ts`
+cover the prop planner, HQ clutter, the adaptive score and the effect voice budget.
 `input.test.ts` covers browser pointer lock and the macOS native-capture lifecycle; real macOS input still requires a device check.
 The desktop Rust crate has a credentialed CORS preflight test: `cargo test --manifest-path apps/client/src-tauri/Cargo.toml --locked` (requires platform Tauri build dependencies).
 

@@ -31,7 +31,7 @@ import { PhysicsRaycastResult } from '@babylonjs/core/Physics/physicsRaycastResu
 import { type PhysicsEngine as PhysicsEngineV2 } from '@babylonjs/core/Physics/v2/physicsEngine';
 import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin';
 import { Scene } from '@babylonjs/core/scene';
-import { sfx } from '../audio/Sfx';
+import { listenFromCamera, sfx } from '../audio/Sfx';
 import type { Input } from '../core/Input';
 import { keyLabel, type Settings } from '../core/settings';
 import { HQ_MOVE, Player } from '../player/Player';
@@ -610,7 +610,7 @@ export class HomeBase {
     this.player.shakeScale = s.shake;
     this.post?.setOptions({ bloom: s.bloom, reduceMotion: s.reduceMotion });
     sfx.setVolume(s.volume);
-    sfx.setMusicVolume(s.musicVolume);
+    sfx.setMix(s);
   }
 
   /** Give the player control (pointer lock); falls back to the pause overlay. */
@@ -676,7 +676,7 @@ export class HomeBase {
       if (!this.target) this.focus.setTarget(null);
     }
     this.focus.update(dt, this.reduceMotion);
-    music.update(dt, { scene: 'hq' });
+    listenFromCamera(this.player.camera); music.update(dt, { scene: 'hq' });
     this.ambient.update(dt);
     this.layer.update(dt);
     this.animateOthers(dt);

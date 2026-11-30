@@ -158,7 +158,7 @@ alpha-blended, no depth write, z-offset under decals. Removes the clean CG line 
 
 ## Music (`audio/musicPlan.ts` [pure], `audio/Music.ts`)
 
-The music is the game's only audio: there are no sound effects, no ambience beds and no synthesised layers or stingers.
+The score is CC0 loops only (no synthesised layers or stingers). Sound effects are separate CC0 samples (next section).
 
 - Four CC0 loops: HQ (Airy, SRG774), prep (Pulse, SRG774), combat (Fight or Flee, Tsorthan Grove), boss
   (Hunter-class Lifeform, vitalezzz). `musicTarget` gives one track weight per state (boss wins in combat) and an
@@ -188,7 +188,35 @@ The music is the game's only audio: there are no sound effects, no ambience beds
   alive. Music state HQ -> prep -> combat checked through `__rift.music.state`; screenshot reviews of the three
   biomes and the HQ rooms (SwiftShader, not representative of GPU colour).
 
+## Sound effects (`audio/sfxPlan.ts` [pure], `audio/SfxBank.ts`, `audio/Sfx.ts`)
+
+The synthesised effect bank was removed in #54 (it sounded bad); effects are now real CC0 samples. State: the
+foundation is in (pipeline, engine, settings); **gameplay hooks come next** (combat, then warnings/UI/enemy cues), so
+nothing calls `sfx.play` yet.
+
+- **Sources**: `sfx` entries in `assets-src/cc0.sources.json` (OpenGameArt zips whose page lists CC0 only: 60 CC0
+  Sci-Fi SFX, 75 CC0 breaking/falling/hit, 51 UI sound effects; kenney.nl is not reachable from the cloud container's
+  proxy). `fetch-cc0.mjs` licence-checks the page, extracts the member, trims leading silence, loudnorms to -20 LUFS,
+  mono 44.1 kHz, 64 kbit/s MP3 -> `assets/cc0/sfx/<id>.mp3` (~100 KB for the first 20). The service worker treats
+  `.mp3` as lazy cache-on-first-use.
+- **Cues** (`CUES` in `sfxPlan.ts`): per cue the sample variants, bus (`sfx` / `ui`), gain, pitch spread, priority,
+  voice cap, cooldown and audible range. `VoiceBudget.request` returns the sample, gain (distance falloff) and rate, or
+  null (cooldown, range, voice cap); at `MAX_VOICES` (24) a higher-priority cue steals the quietest lower one. Samples
+  are loudness-matched, so a cue's `gain` alone sets its place in the mix.
+- **Engine**: `sfx.play(cue, { at?, volume? })` (no-op before the audio gesture or while muted). Positional plays go
+  through an HRTF `PannerNode` (distance falloff is the plan's; `rolloffFactor` 0); `listenFromCamera(camera)` moves
+  the listener once per frame (Game and HomeBase). The UI bus bypasses the tactical lowpass. `SfxBank` fetches and
+  decodes every sample after the first audio gesture (a failed file is just silent).
+- **Settings**: `sfxVolume` (0.8) and `uiVolume` (0.7) next to master and music; optional fields, `sanitizeSettings`
+  fills older saves, no save bump.
+- **Tests**: `tests/sfx-plan.test.ts` (7: every cue file exists and none is orphaned, injected-random variant and
+  pitch, cooldown, per-cue cap and louder-steals, global priority stealing and retirement, range cull and falloff,
+  settings defaults).
+
 ## Not done yet
+
+- Effect samples were picked by duration and pack metadata, not auditioned: swap them in `assets-src/cc0.sources.json`
+  (`sfx` section) and re-run `node scripts/fetch-cc0.mjs`.
 
 - Real-GPU look check of the new exposure / fill levels (tuned on SwiftShader captures).
 - Loops were picked by licence and metadata, not auditioned; swap in `assets-src/cc0.sources.json`.

@@ -310,5 +310,167 @@
       "id": "foundry-sky",
       "polyhaven": "industrial_sunset"
     }
+  ],
+  "sfx": [
+    {
+      "id": "shot-plasma-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_02a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_02a.ogg"
+    },
+    {
+      "id": "shot-plasma-2",
+      "title": "60 CC0 Sci-Fi SFX: sfx_02b.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_02b.ogg"
+    },
+    {
+      "id": "shot-plasma-3",
+      "title": "60 CC0 Sci-Fi SFX: sfx_02c.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_02c.ogg"
+    },
+    {
+      "id": "shot-rail-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_01a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_01a.ogg"
+    },
+    {
+      "id": "shot-launcher-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_08a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_08a.ogg"
+    },
+    {
+      "id": "hit-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_07a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_07a.ogg"
+    },
+    {
+      "id": "hit-2",
+      "title": "60 CC0 Sci-Fi SFX: sfx_07b.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_07b.ogg"
+    },
+    {
+      "id": "hit-3",
+      "title": "60 CC0 Sci-Fi SFX: sfx_07c.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_07c.ogg"
+    },
+    {
+      "id": "crit-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_09a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_09a.ogg"
+    },
+    {
+      "id": "kill-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_13a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_13a.ogg"
+    },
+    {
+      "id": "shield-hit-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_10a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_10a.ogg"
+    },
+    {
+      "id": "impact-metal-1",
+      "title": "75 CC0 breaking / falling / hit sfx: bfh1_metal_hit_01.ogg",
+      "author": "frances",
+      "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+      "zip": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
+      "member": "bfh1_metal_hit_01.ogg"
+    },
+    {
+      "id": "impact-metal-2",
+      "title": "75 CC0 breaking / falling / hit sfx: bfh1_metal_hit_02.ogg",
+      "author": "frances",
+      "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+      "zip": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
+      "member": "bfh1_metal_hit_02.ogg"
+    },
+    {
+      "id": "explosion-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_06.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_06.ogg"
+    },
+    {
+      "id": "alert-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_16a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_16a.ogg"
+    },
+    {
+      "id": "warning-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_18b.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_18b.ogg"
+    },
+    {
+      "id": "ui-click-1",
+      "title": "51 UI sound effects: click1.wav",
+      "author": "Kenney Vleugels (uploaded by gopherapps)",
+      "page": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+      "zip": "https://opengameart.org/sites/default/files/UI_SFX_Set.zip",
+      "member": "click1.wav"
+    },
+    {
+      "id": "ui-hover-1",
+      "title": "51 UI sound effects: rollover1.wav",
+      "author": "Kenney Vleugels (uploaded by gopherapps)",
+      "page": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+      "zip": "https://opengameart.org/sites/default/files/UI_SFX_Set.zip",
+      "member": "rollover1.wav"
+    },
+    {
+      "id": "ui-confirm-1",
+      "title": "51 UI sound effects: switch1.wav",
+      "author": "Kenney Vleugels (uploaded by gopherapps)",
+      "page": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+      "zip": "https://opengameart.org/sites/default/files/UI_SFX_Set.zip",
+      "member": "switch1.wav"
+    },
+    {
+      "id": "ui-deny-1",
+      "title": "51 UI sound effects: switch2.wav",
+      "author": "Kenney Vleugels (uploaded by gopherapps)",
+      "page": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+      "zip": "https://opengameart.org/sites/default/files/UI_SFX_Set.zip",
+      "member": "switch2.wav"
+    }
   ]
 }

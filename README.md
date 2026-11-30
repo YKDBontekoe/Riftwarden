@@ -133,6 +133,6 @@ All keys can be rebound in Settings > Controls. In co-op the team panel shows ea
 - **Tactical mode:** limited energy pool, slows hostile simulation to 22% while the player and turrets run at full speed.
 - **Waves:** 3 hand-designed waves, then a deterministic endless generator (count/health/damage scaling, more gates, rush swarms, Bulwark elites). Prep phase, combat, clear rewards, reactor repair, defeat and restart.
 - **UI:** React HUD and menus, settings (sensitivity, FOV, graphics quality, volume) persisted in versioned localStorage.
-- **Audio:** procedural WebAudio sound effects (no asset files), positional panning, low-pass during tactical mode.
+- **Audio:** CC0 music loops and sampled sound effects (WebAudio), positional panning, low-pass during tactical mode.
 
 Contributor and agent rules: [AGENTS.md](AGENTS.md). Architecture, system notes, testing and known limitations: [docs/](docs/README.md).

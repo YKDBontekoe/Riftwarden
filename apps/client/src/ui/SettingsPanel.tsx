@@ -220,6 +220,8 @@ export function SettingsPanel({ flow, compact, page, onTab }: { flow: Flow; comp
               <Slider label="Master volume" help="All audio" testId="vol-master" min={0} max={1} step={0.05} value={s.volume} def={D.volume} fmt={pct} onChange={(v) => update({ volume: v })} />
               <Seg label="Mute" help="Silence the music and keep the volume" value={s.muted ? 'on' : 'off'} options={[['off', 'Sound on'], ['on', 'Muted']]} onChange={(v) => update({ muted: v === 'on' })} />
               <Slider label="Music" help="Soundtrack: calmer in the HQ, heavier in combat and boss fights" testId="vol-music" min={0} max={1} step={0.05} value={s.musicVolume} def={D.musicVolume} fmt={pct} onChange={(v) => update({ musicVolume: v })} />
+              <Slider label="Effects" help="Weapons, impacts and warnings" testId="vol-sfx" min={0} max={1} step={0.05} value={s.sfxVolume} def={D.sfxVolume} fmt={pct} onChange={(v) => update({ sfxVolume: v })} />
+              <Slider label="Interface" help="Menu clicks and confirmations" testId="vol-ui" min={0} max={1} step={0.05} value={s.uiVolume} def={D.uiVolume} fmt={pct} onChange={(v) => update({ uiVolume: v })} />
               <Seg label="Mute in background" help="Fade the sound out while the game is in another tab or window" value={s.muteInBackground ? 'on' : 'off'} options={[['off', 'Off'], ['on', 'On']]} onChange={(v) => update({ muteInBackground: v === 'on' })} />
             </>
           )}
@@ -298,7 +300,7 @@ function resetTab(tab: Tab): Partial<Settings> {
   const d = DEFAULT_SETTINGS;
   switch (tab) {
     case 'display': return { quality: d.quality, ...PRESETS[d.quality], fov: d.fov, renderer: d.renderer, adaptiveTarget: d.adaptiveTarget };
-    case 'audio': return { volume: d.volume, musicVolume: d.musicVolume, muted: d.muted, muteInBackground: d.muteInBackground };
+    case 'audio': return { volume: d.volume, musicVolume: d.musicVolume, sfxVolume: d.sfxVolume, uiVolume: d.uiVolume, muted: d.muted, muteInBackground: d.muteInBackground };
     case 'controls': return { keys2: {}, sensitivity: d.sensitivity, sensitivityY: d.sensitivityY, autoSprint: d.autoSprint, invertY: d.invertY, touchControls: d.touchControls, touchLook: d.touchLook, touchOpacity: d.touchOpacity, haptics: d.haptics, wheelSwap: d.wheelSwap, keys: { ...d.keys } };
     case 'interface': return { uiScale: d.uiScale, reticle: d.reticle, reticleSize: d.reticleSize, aimFeedback: d.aimFeedback, damageNumbers: d.damageNumbers, showFps: d.showFps, lootFilter: d.lootFilter, reticleColor: d.reticleColor, reticleOpacity: d.reticleOpacity, hudBacking: d.hudBacking };
     case 'access': return { colorblind: d.colorblind, reduceMotion: d.reduceMotion, shake: d.shake, reduceFlashing: d.reduceFlashing };
