@@ -630,6 +630,19 @@
       "sha256": "8904b26860e980cb8b9abf8c3cebf475bd95f0a868cc2c1b8e10362aef238921"
     },
     {
+      "id": "ability-use-1",
+      "kind": "sfx",
+      "title": "60 CC0 Sci-Fi SFX: sfx_14a.ogg",
+      "author": "number99",
+      "source": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "seconds": 0.44,
+      "file": "sfx/ability-use-1.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 3805,
+      "sha256": "57bb00f9c3fc92695b6b8e7b209fc67266e871241b8f51e0613aeadb0a32898d"
+    },
+    {
       "id": "alert-1",
       "kind": "sfx",
       "title": "60 CC0 Sci-Fi SFX: sfx_16a.ogg",
@@ -643,6 +656,32 @@
       "sha256": "6e4e8af59c5fa9c0d2446b5123ae6d7d9d74dabe64881e651d16dbe9f46a3cea"
     },
     {
+      "id": "beam-tick-1",
+      "kind": "sfx",
+      "title": "60 CC0 Sci-Fi SFX: sfx_20a.ogg",
+      "author": "number99",
+      "source": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "seconds": 0.24,
+      "file": "sfx/beam-tick-1.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 2133,
+      "sha256": "932ecfff4e4bb970b8d2b86656b678aecbf203734b05518f3506662dcf2ef3f3"
+    },
+    {
+      "id": "beam-tick-2",
+      "kind": "sfx",
+      "title": "60 CC0 Sci-Fi SFX: sfx_20b.ogg",
+      "author": "number99",
+      "source": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "seconds": 0.24,
+      "file": "sfx/beam-tick-2.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 2133,
+      "sha256": "413c3552afc9bea621d7db02abcabcc4e0a7a548efd8e68b9ae0a568558abdc4"
+    },
+    {
       "id": "crit-1",
       "kind": "sfx",
       "title": "60 CC0 Sci-Fi SFX: sfx_09a.ogg",
@@ -654,6 +693,19 @@
       "retrieved": "2026-11-30",
       "bytes": 1506,
       "sha256": "2615f98616afc9d4caf79bd63a4ae98102332e3afd9101a7c6f6730aaeaf7dfb"
+    },
+    {
+      "id": "dash-1",
+      "kind": "sfx",
+      "title": "60 CC0 Sci-Fi SFX: sfx_15a.ogg",
+      "author": "number99",
+      "source": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "seconds": 0.37,
+      "file": "sfx/dash-1.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 3178,
+      "sha256": "d5108345ef9f3ba16f6b2de8a7ab5e5a1f016561f06a11d5abb2b73609054f62"
     },
     {
       "id": "explosion-1",
@@ -747,6 +799,45 @@
       "sha256": "fe47491bcdd2edd829692ba6492f64ccb5f2f801e0d37fccab3cc9c4d0c60500"
     },
     {
+      "id": "overheat-1",
+      "kind": "sfx",
+      "title": "60 CC0 Sci-Fi SFX: sfx_05a.ogg",
+      "author": "number99",
+      "source": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "seconds": 0.42,
+      "file": "sfx/overheat-1.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 3596,
+      "sha256": "cb466549a32db47b69464fe6be918d8cc813fda52f0864804694836d9359303d"
+    },
+    {
+      "id": "part-off-1",
+      "kind": "sfx",
+      "title": "75 CC0 breaking / falling / hit sfx: bfh1_metal_falling_01.ogg",
+      "author": "frances",
+      "source": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+      "seconds": 1.12,
+      "file": "sfx/part-off-1.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 9239,
+      "sha256": "c5b52b84a7135717f46f95d02b8e08f74a6bcd5197f104ea176f4897eb02724e"
+    },
+    {
+      "id": "part-off-2",
+      "kind": "sfx",
+      "title": "75 CC0 breaking / falling / hit sfx: bfh1_metal_falling_02.ogg",
+      "author": "frances",
+      "source": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+      "seconds": 0.76,
+      "file": "sfx/part-off-2.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 6313,
+      "sha256": "54d4129b384822b7aa5a051a3b20eb78a6065973cb81d4b65262f14b2ad2fc99"
+    },
+    {
       "id": "shield-hit-1",
       "kind": "sfx",
       "title": "60 CC0 Sci-Fi SFX: sfx_10a.ogg",
@@ -825,6 +916,45 @@
       "sha256": "01eac91be36d38ec679b0ce63e57edaf90b91e0c7a190f67ee9fe524fbae73d8"
     },
     {
+      "id": "shot-swarm-1",
+      "kind": "sfx",
+      "title": "60 CC0 Sci-Fi SFX: sfx_03a.ogg",
+      "author": "number99",
+      "source": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "seconds": 0.52,
+      "file": "sfx/shot-swarm-1.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 4432,
+      "sha256": "77dcf51270b641f1a3355a61ff165ba795e30f920e8045f9f38b12e55fefc490"
+    },
+    {
+      "id": "shot-turret-1",
+      "kind": "sfx",
+      "title": "60 CC0 Sci-Fi SFX: sfx_02d.ogg",
+      "author": "number99",
+      "source": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "seconds": 0.39,
+      "file": "sfx/shot-turret-1.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 3387,
+      "sha256": "9a3637537a5f23285511156039eeec30028b76a7ac8360595d12ff8a41657e0f"
+    },
+    {
+      "id": "shot-turret-2",
+      "kind": "sfx",
+      "title": "60 CC0 Sci-Fi SFX: sfx_04a.ogg",
+      "author": "number99",
+      "source": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "seconds": 0.42,
+      "file": "sfx/shot-turret-2.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 3596,
+      "sha256": "0bd3e3b0147d8537163879761d0b4f12b075307d6544f4cbfea98c6f6b1588c2"
+    },
+    {
       "id": "ui-click-1",
       "kind": "sfx",
       "title": "51 UI sound effects: click1.wav",
@@ -888,6 +1018,19 @@
       "retrieved": "2026-11-30",
       "bytes": 16135,
       "sha256": "933bda3f919ffaa9939acdb1da7ec323ec13d53d8cc7e5c8a7f181271046f060"
+    },
+    {
+      "id": "weapon-switch-1",
+      "kind": "sfx",
+      "title": "51 UI sound effects: click3.wav",
+      "author": "Kenney Vleugels (uploaded by gopherapps)",
+      "source": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+      "seconds": 0.13,
+      "file": "sfx/weapon-switch-1.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 1297,
+      "sha256": "63a92016c03709d694354da1a17efa2589a7ed336381de944b290fe510db81af"
     },
     {
       "id": "cast-concrete",

@@ -1,6 +1,7 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { type Scene } from '@babylonjs/core/scene';
+import { sfx } from '../audio/Sfx';
 import { rollDamage } from '@riftwarden/rules/combat/damage';
 import { elementPayload, procWeight } from '@riftwarden/rules/combat/elements';
 import type { Director } from '../combat/Director';
@@ -238,6 +239,7 @@ export class PlayerCombat {
     if (out.target === 'surface' && out.normal) {
       const pos = p.add(out.normal.scale(0.03));
       fx.impact(pos, out.normal, out.surface, family === 'beam');
+      sfx.play('impactMetal', { at: pos, volume: family === 'beam' ? 0.5 : 1 });
       if (family === 'rail') {
         fx.burst('sparks', pos, Math.round(8 + 10 * power), out.normal, 0.7);
         fx.ring(pos, 1.6 * power + 0.6, 0.25, weapon.rig.energyBase.scale(0.5), false);
@@ -309,6 +311,7 @@ export class PlayerCombat {
     const beam = family === 'beam';
     if (kind === 'crit') h.fx.burst('crit', point, beam ? 3 : 10);
     else if (kind === 'hit' && !beam) h.fx.burst('enemySpark', point, 6);
+    sfx.play(kind === 'kill' ? 'kill' : kind === 'crit' ? 'crit' : kind === 'shield' ? 'shieldHit' : 'hit', { at: point, volume: beam ? 0.5 : 1 });
   }
 
   /**
@@ -461,6 +464,7 @@ export function rocketFx(wfx: WeaponFx, fx: Effects, from: Vector3, out: ShotOut
   const v = Math.max(10, speed);
   wfx.bolt(from, to, v, 0.55, out.target !== 'none' ? () => {
     fx.explode(to, { scale: 0.45 + splash * 0.16, debris: 2, color, style });
+    sfx.play('explosion', { at: to });
     fx.ring(to, splash, 0.3, color.scale(0.6), true);
     if (o.cluster) {
       for (let i = 0; i < 3; i++) {

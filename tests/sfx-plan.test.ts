@@ -96,3 +96,14 @@ describe('effect volume settings', () => {
 });
 
 type SfxCueName = keyof typeof CUES;
+
+describe('weapon shot cues', () => {
+  it('maps every weapon family to a cue that exists', async () => {
+    const { shotCue } = await import('@riftwarden/game/audio/sfxPlan');
+    for (const f of ['plasma', 'rail', 'beam', 'swarm', 'launcher', 'flamer', 'arc', 'scatter']) expect(CUES[shotCue(f)], f).toBeDefined();
+    expect(shotCue('rail')).toBe('shotRail');
+    expect(shotCue('launcher')).toBe('shotLauncher');
+    expect(shotCue('swarm')).toBe('shotSwarm');
+    expect(shotCue('plasma')).toBe('shotPlasma');
+  });
+});

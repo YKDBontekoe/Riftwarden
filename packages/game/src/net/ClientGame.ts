@@ -18,6 +18,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { trackSeeker } from '../fx/WeaponFx';
 import { sfx } from '../audio/Sfx';
+import { shotCue } from '../audio/sfxPlan';
 import { type ArenaConfig, Game } from '../core/Game';
 import type { Input } from '../core/Input';
 import type { Settings } from '../core/settings';
@@ -1114,6 +1115,7 @@ export class ClientGame extends Game {
     const to = vec(ev[3]);
     r.rig.muzzle.computeWorldMatrix(true);
     const from = r.rig.muzzle.getAbsolutePosition().clone();
+    sfx.play(shotCue(family), { at: from });
     if (family === 'launcher') {
       rocketFx(this.wfx, this.fx, from, { point: to, normal: null, target: 'surface', enemyId: null }, LAUNCHER.boltSpeed, { splash: LAUNCHER.splash, cluster: false, element: 'thermal', color: REMOTE_ROCKET });
       return;

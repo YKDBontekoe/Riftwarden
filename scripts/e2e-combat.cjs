@@ -1,4 +1,4 @@
-// Combat kit browser suite (A two weapons ... L combat controls and cues) against a running dev server.
+// Combat kit browser suite (A two weapons ... L combat controls and cues, M sound hooks) against a running dev server.
 // Usage: pnpm dev (port 5173), then: node scripts/e2e-combat.cjs [A]
 const H = require('./lib/harness.cjs');
 const { check, S, ev, stats } = H;
@@ -122,6 +122,7 @@ async function deploy(p) {
         const g = R.game;
         const e = R.dev.spawn('walker');
         window.__w = e;
+        for (const k of Object.keys(R.sfx.requested)) delete R.sfx.requested[k];
         const i = R.flow.input;
         // Face the reactor: open ground between the drop point and the plaza.
         { const pp = g.player.position; R.look(Math.atan2(-pp.x, -pp.z), 0); R.advance(1 / 60); }
@@ -154,12 +155,13 @@ async function deploy(p) {
         }
         i.simulateMouse(0, false);
         R.advance(1 / 60);
-        return { lost: e.limbsLost, alive: e.alive, cannonShown: e.walker.cannon.isEnabled(), frames, hp: Math.round(e.hp), max: e.maxHp };
+        return { lost: e.limbsLost, alive: e.alive, cannonShown: e.walker.cannon.isEnabled(), frames, hp: Math.round(e.hp), max: e.maxHp, sfx: { ...R.sfx.requested } };
       });
       await p.clock.runFor(32);
       const label = await p.$('.limb-label').then((h) => (h ? h.textContent() : null)).catch(() => null);
       await p.clock.resume();
       check('B1 firing at a walker cannon knocks it off while the walker lives', (b1.lost & 1) === 1 && b1.alive && !b1.cannonShown, JSON.stringify(b1));
+      check('B4 shooting plays the shot cue, enemy hits and the part loss', (b1.sfx.shotPlasma ?? 0) > 3 && ((b1.sfx.hit ?? 0) + (b1.sfx.crit ?? 0) + (b1.sfx.shieldHit ?? 0)) > 0 && (b1.sfx.partOff ?? 0) === 1, JSON.stringify(b1.sfx));
       check('B2 the HUD calls out the severed part', !!label && /CANNON/.test(label), String(label));
       const b3 = await ev(p, () => {
         const R = window.__rift;
@@ -1104,6 +1106,28 @@ async function deploy(p) {
       });
       check('L6 incoming damage follows the turn and a hull hit replaces the shield marker from the same direction', Math.abs(shieldAngle - Math.PI / 2) < 0.001 && Math.abs(direction.angle) < 0.001 && direction.hull === 1 && direction.shield === 0, JSON.stringify(direction));
       await p.clock.resume();
+    }
+    if (want('M')) {
+      // Sound hooks: gameplay requests the right cues (counted before the audio gate, so this runs headless).
+      await deploy(p);
+      const m1 = await ev(p, () => {
+        const R = window.__rift;
+        const q = R.sfx.requested;
+        const i = R.flow.input;
+        const shots = q.shotPlasma ?? 0;
+        const dashes = q.dash ?? 0;
+        i.simulateMouse(0, true);
+        R.advance(0.4);
+        i.simulateMouse(0, false);
+        R.advance(1 / 60);
+        const fired = (q.shotPlasma ?? 0) - shots;
+        i.simulateKey('ShiftLeft', true);
+        R.advance(1 / 60);
+        i.simulateKey('ShiftLeft', false);
+        R.advance(0.2);
+        return { fired, dash: (q.dash ?? 0) - dashes, shotsFired: R.game.weapon.shotsFired };
+      });
+      check('M1 holding fire plays the plasma shot cue and a dash plays the dash cue', m1.fired > 2 && m1.dash === 1, JSON.stringify(m1));
     }
     const bad = errs.filter((e) => !/Error compiling effect/.test(e));
     check('Z no page/console errors', bad.length === 0, bad.slice(0, 3).join(' | '));

@@ -1,4 +1,5 @@
 import '../babylonSideEffects';
+import { sfx } from '../audio/Sfx';
 import { Ray } from '@babylonjs/core/Culling/ray.core';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -145,6 +146,7 @@ export class Abilities {
   }
 
   reportBlocked(slot: AbilitySlot, why: string): void {
+    sfx.play('uiDeny');
     if (why === 'Not available right now' || !this.h.canAct()) return;
     const now = performance.now();
     if (now < this.nextDeniedAt) return;
@@ -197,6 +199,7 @@ export class Abilities {
     if (slot === 'ultimate') this.ult = 0;
     else this.cd[slot] = abilityCooldown(d, st);
     this.used++;
+    sfx.play('abilityUse');
     return true;
   }
 

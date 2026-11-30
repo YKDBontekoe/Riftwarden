@@ -29,6 +29,8 @@ export class Sfx {
   private readonly budget = new VoiceBudget();
   private readonly playing = new Map<number, AudioBufferSourceNode>();
   private listener = { x: 0, y: 0, z: 0 };
+  /** Plays requested per cue, counted before the audio gate (tests and the debug API can assert on gameplay hooks headless). */
+  readonly requested: Partial<Record<SfxCue, number>> = {};
   private volume = 0.7;
   private muted = false;
   private background = false;
@@ -114,6 +116,7 @@ export class Sfx {
 
   /** Play a cue. Silent (and cheap) before audio is unlocked, while a cue is on cooldown or the voice budget is full. */
   play(cue: SfxCue, opts: PlayOpts = {}): void {
+    this.requested[cue] = (this.requested[cue] ?? 0) + 1;
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running' || this.outputLevel === 0) return;
     const bus = CUES[cue].bus === 'ui' ? this.uiBus : this.sfxBus;

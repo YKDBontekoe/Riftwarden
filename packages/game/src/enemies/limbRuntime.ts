@@ -1,4 +1,5 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { sfx } from '../audio/Sfx';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { type TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Effects } from '../fx/Effects';
@@ -52,6 +53,7 @@ export function detachLimb(e: LimbBody, l: LimbId, fx: Effects): void {
   const node = limbNode(rig, l);
   node.computeWorldMatrix(true);
   const at = TMP.copyFrom(node.getAbsolutePosition());
+  sfx.play('partOff', { at });
   fx.shatter(node, at, 0.9, l === 'head' ? 5 : 7, 0.8);
   node.setEnabled(false);
   fx.burst('sparks', at, 22, undefined, 1.1);

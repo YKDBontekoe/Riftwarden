@@ -44,8 +44,12 @@ Music and sound effects: [OpenGameArt](https://opengameart.org) pages whose only
 | music | `music/combat.mp3` | [Fight or Flee (loop)](https://opengameart.org/content/fight-or-flee) | Tsorthan Grove | CC0-1.0 |
 | music | `music/hq.mp3` | [Airy (Dark Sci-Fi Audio Pack)](https://opengameart.org/content/dark-sci-fi-audio-pack) | SRG774 | CC0-1.0 |
 | music | `music/prep.mp3` | [Pulse (Dark Sci-Fi Audio Pack)](https://opengameart.org/content/dark-sci-fi-audio-pack) | SRG774 | CC0-1.0 |
+| sfx | `sfx/ability-use-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_14a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/alert-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_16a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
+| sfx | `sfx/beam-tick-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_20a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
+| sfx | `sfx/beam-tick-2.mp3` | [60 CC0 Sci-Fi SFX: sfx_20b.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/crit-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_09a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
+| sfx | `sfx/dash-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_15a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/explosion-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_06.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/hit-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_07a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/hit-2.mp3` | [60 CC0 Sci-Fi SFX: sfx_07b.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
@@ -53,17 +57,24 @@ Music and sound effects: [OpenGameArt](https://opengameart.org) pages whose only
 | sfx | `sfx/impact-metal-1.mp3` | [75 CC0 breaking / falling / hit sfx: bfh1_metal_hit_01.ogg](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | frances | CC0-1.0 |
 | sfx | `sfx/impact-metal-2.mp3` | [75 CC0 breaking / falling / hit sfx: bfh1_metal_hit_02.ogg](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | frances | CC0-1.0 |
 | sfx | `sfx/kill-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_13a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
+| sfx | `sfx/overheat-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_05a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
+| sfx | `sfx/part-off-1.mp3` | [75 CC0 breaking / falling / hit sfx: bfh1_metal_falling_01.ogg](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | frances | CC0-1.0 |
+| sfx | `sfx/part-off-2.mp3` | [75 CC0 breaking / falling / hit sfx: bfh1_metal_falling_02.ogg](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | frances | CC0-1.0 |
 | sfx | `sfx/shield-hit-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_10a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/shot-launcher-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_08a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/shot-plasma-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_02a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/shot-plasma-2.mp3` | [60 CC0 Sci-Fi SFX: sfx_02b.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/shot-plasma-3.mp3` | [60 CC0 Sci-Fi SFX: sfx_02c.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/shot-rail-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_01a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
+| sfx | `sfx/shot-swarm-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_03a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
+| sfx | `sfx/shot-turret-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_02d.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
+| sfx | `sfx/shot-turret-2.mp3` | [60 CC0 Sci-Fi SFX: sfx_04a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/ui-click-1.mp3` | [51 UI sound effects: click1.wav](https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks) | Kenney Vleugels (uploaded by gopherapps) | CC0-1.0 |
 | sfx | `sfx/ui-confirm-1.mp3` | [51 UI sound effects: switch1.wav](https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks) | Kenney Vleugels (uploaded by gopherapps) | CC0-1.0 |
 | sfx | `sfx/ui-deny-1.mp3` | [51 UI sound effects: switch2.wav](https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks) | Kenney Vleugels (uploaded by gopherapps) | CC0-1.0 |
 | sfx | `sfx/ui-hover-1.mp3` | [51 UI sound effects: rollover1.wav](https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks) | Kenney Vleugels (uploaded by gopherapps) | CC0-1.0 |
 | sfx | `sfx/warning-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_18b.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
+| sfx | `sfx/weapon-switch-1.mp3` | [51 UI sound effects: click3.wav](https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks) | Kenney Vleugels (uploaded by gopherapps) | CC0-1.0 |
 | texture | `textures/cast-concrete-detail.webp` | [Concrete](https://polyhaven.com/a/concrete) | Rob Tuytel | CC0-1.0 |
 | texture | `sets/cryo-casing-albedo.webp` | [Metal Plate 02 (albedo, 1k)](https://polyhaven.com/a/metal_plate_02) | Rob Tuytel | CC0-1.0 |
 | texture | `sets/cryo-casing-arm.webp` | [Metal Plate 02 (arm, 1k)](https://polyhaven.com/a/metal_plate_02) | Rob Tuytel | CC0-1.0 |

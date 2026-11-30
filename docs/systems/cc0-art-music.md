@@ -191,8 +191,7 @@ The score is CC0 loops only (no synthesised layers or stingers). Sound effects a
 ## Sound effects (`audio/sfxPlan.ts` [pure], `audio/SfxBank.ts`, `audio/Sfx.ts`)
 
 The synthesised effect bank was removed in #54 (it sounded bad); effects are now real CC0 samples. State: the
-foundation is in (pipeline, engine, settings); **gameplay hooks come next** (combat, then warnings/UI/enemy cues), so
-nothing calls `sfx.play` yet.
+foundation (pipeline, engine, settings) and the **combat hooks** are in; warnings, UI and enemy cues come next.
 
 - **Sources**: `sfx` entries in `assets-src/cc0.sources.json` (OpenGameArt zips whose page lists CC0 only: 60 CC0
   Sci-Fi SFX, 75 CC0 breaking/falling/hit, 51 UI sound effects; kenney.nl is not reachable from the cloud container's
@@ -207,11 +206,21 @@ nothing calls `sfx.play` yet.
   through an HRTF `PannerNode` (distance falloff is the plan's; `rolloffFactor` 0); `listenFromCamera(camera)` moves
   the listener once per frame (Game and HomeBase). The UI bus bypasses the tactical lowpass. `SfxBank` fetches and
   decodes every sample after the first audio gesture (a failed file is just silent).
+- **Combat hooks** (`sfx.play(cue, { at })`, positional at the source): own and remote shots (`Weapon.fireShot` and the
+  beam / flamer tick, `shotCue(family)` in `sfxPlan.ts`, `ClientGame.remoteShot` at the replica's muzzle), overheat, weapon
+  swap, enemy hit / crit / kill / shield hit (`PlayerCombat` hit feedback, quieter for beam ticks), surface impacts and
+  rocket detonations (`PlayerCombat`), tower shots (`Director` `towerAttack`), ability use / blocked (`Abilities`), dash
+  (`Game`), ground pound (`Movement.blast`) and a shot-off part (`limbRuntime.detachLimb`). Server-side headless code
+  calls the same functions but has no context, so it is silent. `sfx.requested` counts plays per cue before the audio
+  gate (`__rift.sfx.requested`), which the browser checks use.
 - **Settings**: `sfxVolume` (0.8) and `uiVolume` (0.7) next to master and music; optional fields, `sanitizeSettings`
   fills older saves, no save bump.
 - **Tests**: `tests/sfx-plan.test.ts` (7: every cue file exists and none is orphaned, injected-random variant and
   pitch, cooldown, per-cue cap and louder-steals, global priority stealing and retirement, range cull and falloff,
-  settings defaults).
+  settings defaults, `shotCue` mapping). e2e-combat B4 (the shoot-off plays shot, hit and part-loss cues) and M1 (holding
+  fire plays the shot cue, a dash plays the dash cue); e2e-combat 56/56.
+- **Not yet**: slide / grapple / ultimate-specific cues, beam and flamer loops (a short tick cue is used), deployable
+  and enemy-fire sounds (PR 3).
 
 ## Not done yet
 

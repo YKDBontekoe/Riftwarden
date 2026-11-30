@@ -27,6 +27,14 @@ export const CUES = {
   shotPlasma: { files: ['shot-plasma-1', 'shot-plasma-2', 'shot-plasma-3'], bus: 'sfx', gain: 0.55, pitchSpread: 0.06, priority: 2, maxVoices: 4, cooldown: 0.03, range: 60 },
   shotRail: { files: ['shot-rail-1'], bus: 'sfx', gain: 0.8, pitchSpread: 0.05, priority: 3, maxVoices: 2, cooldown: 0.08, range: 80 },
   shotLauncher: { files: ['shot-launcher-1'], bus: 'sfx', gain: 0.8, pitchSpread: 0.05, priority: 3, maxVoices: 2, cooldown: 0.1, range: 80 },
+  shotSwarm: { files: ['shot-swarm-1'], bus: 'sfx', gain: 0.7, pitchSpread: 0.06, priority: 3, maxVoices: 2, cooldown: 0.08, range: 70 },
+  shotTurret: { files: ['shot-turret-1', 'shot-turret-2'], bus: 'sfx', gain: 0.4, pitchSpread: 0.08, priority: 1, maxVoices: 3, cooldown: 0.07, range: 55 },
+  beamTick: { files: ['beam-tick-1', 'beam-tick-2'], bus: 'sfx', gain: 0.3, pitchSpread: 0.05, priority: 1, maxVoices: 1, cooldown: 0.16, range: 50 },
+  overheat: { files: ['overheat-1'], bus: 'sfx', gain: 0.6, pitchSpread: 0.03, priority: 4, maxVoices: 1, cooldown: 0.5, range: 40 },
+  weaponSwitch: { files: ['weapon-switch-1'], bus: 'sfx', gain: 0.5, pitchSpread: 0.04, priority: 2, maxVoices: 1, cooldown: 0.08, range: 40 },
+  abilityUse: { files: ['ability-use-1'], bus: 'sfx', gain: 0.7, pitchSpread: 0.05, priority: 4, maxVoices: 2, cooldown: 0.1, range: 70 },
+  dash: { files: ['dash-1'], bus: 'sfx', gain: 0.5, pitchSpread: 0.08, priority: 2, maxVoices: 2, cooldown: 0.1, range: 40 },
+  partOff: { files: ['part-off-1', 'part-off-2'], bus: 'sfx', gain: 0.6, pitchSpread: 0.08, priority: 3, maxVoices: 2, cooldown: 0.08, range: 50 },
   hit: { files: ['hit-1', 'hit-2', 'hit-3'], bus: 'sfx', gain: 0.5, pitchSpread: 0.1, priority: 2, maxVoices: 5, cooldown: 0.025, range: 45 },
   crit: { files: ['crit-1'], bus: 'sfx', gain: 0.6, pitchSpread: 0.04, priority: 4, maxVoices: 2, cooldown: 0.05, range: 60 },
   kill: { files: ['kill-1'], bus: 'sfx', gain: 0.7, pitchSpread: 0.08, priority: 4, maxVoices: 3, cooldown: 0.04, range: 60 },
@@ -45,6 +53,18 @@ export type SfxCue = keyof typeof CUES;
 export const SFX_CUES = Object.keys(CUES) as SfxCue[];
 /** Every sample id the cues can play (the bank loads exactly these). */
 export const SFX_FILES: readonly string[] = [...new Set(SFX_CUES.flatMap((c) => CUES[c].files))];
+
+/** The cue for a weapon family's shot (own weapon and replicated remote shots share it). */
+export function shotCue(family: string): SfxCue {
+  switch (family) {
+    case 'rail': return 'shotRail';
+    case 'launcher': return 'shotLauncher';
+    case 'swarm': return 'shotSwarm';
+    case 'beam':
+    case 'flamer': return 'beamTick';
+    default: return 'shotPlasma';
+  }
+}
 
 /** Voices alive at once across all cues. */
 export const MAX_VOICES = 24;

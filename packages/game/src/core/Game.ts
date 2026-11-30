@@ -1400,6 +1400,7 @@ export class Game {
     this.hunt?.update(dt, this.enemies.nav, this.player.alive ? [this.player.position] : []);
     if (this.player.dashedThisFrame) {
       this.player.dashedThisFrame = false;
+      sfx.play('dash');
       this.director.bus.emit({ type: 'dash', chain: this.director.bus.newChain(), source: { kind: 'weapon', id: 'dash' }, value: 1 });
     }
     this.movement.update();

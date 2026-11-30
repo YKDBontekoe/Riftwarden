@@ -471,6 +471,94 @@
       "page": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
       "zip": "https://opengameart.org/sites/default/files/UI_SFX_Set.zip",
       "member": "switch2.wav"
+    },
+    {
+      "id": "shot-swarm-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_03a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_03a.ogg"
+    },
+    {
+      "id": "shot-turret-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_02d.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_02d.ogg"
+    },
+    {
+      "id": "shot-turret-2",
+      "title": "60 CC0 Sci-Fi SFX: sfx_04a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_04a.ogg"
+    },
+    {
+      "id": "beam-tick-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_20a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_20a.ogg"
+    },
+    {
+      "id": "beam-tick-2",
+      "title": "60 CC0 Sci-Fi SFX: sfx_20b.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_20b.ogg"
+    },
+    {
+      "id": "overheat-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_05a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_05a.ogg"
+    },
+    {
+      "id": "weapon-switch-1",
+      "title": "51 UI sound effects: click3.wav",
+      "author": "Kenney Vleugels (uploaded by gopherapps)",
+      "page": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+      "zip": "https://opengameart.org/sites/default/files/UI_SFX_Set.zip",
+      "member": "click3.wav"
+    },
+    {
+      "id": "ability-use-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_14a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_14a.ogg"
+    },
+    {
+      "id": "dash-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_15a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_15a.ogg"
+    },
+    {
+      "id": "part-off-1",
+      "title": "75 CC0 breaking / falling / hit sfx: bfh1_metal_falling_01.ogg",
+      "author": "frances",
+      "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+      "zip": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
+      "member": "bfh1_metal_falling_01.ogg"
+    },
+    {
+      "id": "part-off-2",
+      "title": "75 CC0 breaking / falling / hit sfx: bfh1_metal_falling_02.ogg",
+      "author": "frances",
+      "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+      "zip": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
+      "member": "bfh1_metal_falling_02.ogg"
     }
   ]
 }

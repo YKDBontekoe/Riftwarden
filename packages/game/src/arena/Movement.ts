@@ -1,3 +1,4 @@
+import { sfx } from '../audio/Sfx';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { type Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -82,6 +83,7 @@ export class Movement {
     const damage = b.damage * this.h.attackerScale;
     const center = at.clone();
     center.y = Math.max(0.6, at.y - 0.4);
+    sfx.play('explosion', { at: center, volume: Math.min(1, 0.5 + fall / 20) });
     const hit = dir.blast(center, b.radius, damage, 'none', { kind: 'effect', id: 'move:pound' }, dir.bus.newChain(), { falloff: 0.45, shock: fall >= 6 });
     const ground = at.clone();
     ground.y = Math.max(0.05, at.y - 0.85);
