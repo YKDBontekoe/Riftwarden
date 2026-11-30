@@ -50,6 +50,8 @@ Music and sound effects: [OpenGameArt](https://opengameart.org) pages whose only
 | sfx | `sfx/beam-tick-2.mp3` | [60 CC0 Sci-Fi SFX: sfx_20b.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/crit-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_09a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/dash-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_15a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
+| sfx | `sfx/enemy-shot-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_04b.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
+| sfx | `sfx/enemy-shot-2.mp3` | [60 CC0 Sci-Fi SFX: sfx_05b.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/explosion-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_06.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/hit-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_07a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/hit-2.mp3` | [60 CC0 Sci-Fi SFX: sfx_07b.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
@@ -57,9 +59,13 @@ Music and sound effects: [OpenGameArt](https://opengameart.org) pages whose only
 | sfx | `sfx/impact-metal-1.mp3` | [75 CC0 breaking / falling / hit sfx: bfh1_metal_hit_01.ogg](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | frances | CC0-1.0 |
 | sfx | `sfx/impact-metal-2.mp3` | [75 CC0 breaking / falling / hit sfx: bfh1_metal_hit_02.ogg](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | frances | CC0-1.0 |
 | sfx | `sfx/kill-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_13a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
+| sfx | `sfx/loot-drop-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_17a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
+| sfx | `sfx/loot-pickup-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_12a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/overheat-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_05a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/part-off-1.mp3` | [75 CC0 breaking / falling / hit sfx: bfh1_metal_falling_01.ogg](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | frances | CC0-1.0 |
 | sfx | `sfx/part-off-2.mp3` | [75 CC0 breaking / falling / hit sfx: bfh1_metal_falling_02.ogg](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | frances | CC0-1.0 |
+| sfx | `sfx/player-hurt-1.mp3` | [75 CC0 breaking / falling / hit sfx: bfh1_hit_01.ogg](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | frances | CC0-1.0 |
+| sfx | `sfx/player-hurt-2.mp3` | [75 CC0 breaking / falling / hit sfx: bfh1_hit_02.ogg](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | frances | CC0-1.0 |
 | sfx | `sfx/shield-hit-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_10a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/shot-launcher-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_08a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |
 | sfx | `sfx/shot-plasma-1.mp3` | [60 CC0 Sci-Fi SFX: sfx_02a.ogg](https://opengameart.org/content/60-cc0-sci-fi-sfx) | number99 | CC0-1.0 |

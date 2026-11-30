@@ -708,6 +708,32 @@
       "sha256": "d5108345ef9f3ba16f6b2de8a7ab5e5a1f016561f06a11d5abb2b73609054f62"
     },
     {
+      "id": "enemy-shot-1",
+      "kind": "sfx",
+      "title": "60 CC0 Sci-Fi SFX: sfx_04b.ogg",
+      "author": "number99",
+      "source": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "seconds": 0.42,
+      "file": "sfx/enemy-shot-1.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 3596,
+      "sha256": "4249bf516404bd3b1b5901c95d37dff7d5819a37e975723c3975cb9f33acdbda"
+    },
+    {
+      "id": "enemy-shot-2",
+      "kind": "sfx",
+      "title": "60 CC0 Sci-Fi SFX: sfx_05b.ogg",
+      "author": "number99",
+      "source": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "seconds": 0.5,
+      "file": "sfx/enemy-shot-2.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 4223,
+      "sha256": "a5c961899a6ac9f6a27655f95f8552bd11d7a48581450b51decac6f35ac3b195"
+    },
+    {
       "id": "explosion-1",
       "kind": "sfx",
       "title": "60 CC0 Sci-Fi SFX: sfx_06.ogg",
@@ -799,6 +825,32 @@
       "sha256": "fe47491bcdd2edd829692ba6492f64ccb5f2f801e0d37fccab3cc9c4d0c60500"
     },
     {
+      "id": "loot-drop-1",
+      "kind": "sfx",
+      "title": "60 CC0 Sci-Fi SFX: sfx_17a.ogg",
+      "author": "number99",
+      "source": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "seconds": 0.47,
+      "file": "sfx/loot-drop-1.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 4014,
+      "sha256": "47a0814a4eef3510506347bcccd26cda85952d43a447d684d03735dbfac66bce"
+    },
+    {
+      "id": "loot-pickup-1",
+      "kind": "sfx",
+      "title": "60 CC0 Sci-Fi SFX: sfx_12a.ogg",
+      "author": "number99",
+      "source": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "seconds": 0.37,
+      "file": "sfx/loot-pickup-1.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 3178,
+      "sha256": "5b4bd4ef7ae2f791ae4337ad95de4e14ea7c3985365391dc762d097f0e705a75"
+    },
+    {
       "id": "overheat-1",
       "kind": "sfx",
       "title": "60 CC0 Sci-Fi SFX: sfx_05a.ogg",
@@ -836,6 +888,32 @@
       "retrieved": "2026-11-30",
       "bytes": 6313,
       "sha256": "54d4129b384822b7aa5a051a3b20eb78a6065973cb81d4b65262f14b2ad2fc99"
+    },
+    {
+      "id": "player-hurt-1",
+      "kind": "sfx",
+      "title": "75 CC0 breaking / falling / hit sfx: bfh1_hit_01.ogg",
+      "author": "frances",
+      "source": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+      "seconds": 0.76,
+      "file": "sfx/player-hurt-1.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 6313,
+      "sha256": "be97ecd0aefb338ebe775bf6c48b9faee3971bbfb56f1cd5748eba8439035e30"
+    },
+    {
+      "id": "player-hurt-2",
+      "kind": "sfx",
+      "title": "75 CC0 breaking / falling / hit sfx: bfh1_hit_02.ogg",
+      "author": "frances",
+      "source": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+      "seconds": 0.81,
+      "file": "sfx/player-hurt-2.mp3",
+      "license": "CC0-1.0",
+      "retrieved": "2026-11-30",
+      "bytes": 6731,
+      "sha256": "fc512ee5eb9fbc660f17b2528939f33de146c8d2011e919aeaa2e9a101f8b3c7"
     },
     {
       "id": "shield-hit-1",

@@ -559,6 +559,54 @@
       "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
       "zip": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
       "member": "bfh1_metal_falling_02.ogg"
+    },
+    {
+      "id": "loot-drop-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_17a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_17a.ogg"
+    },
+    {
+      "id": "loot-pickup-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_12a.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_12a.ogg"
+    },
+    {
+      "id": "player-hurt-1",
+      "title": "75 CC0 breaking / falling / hit sfx: bfh1_hit_01.ogg",
+      "author": "frances",
+      "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+      "zip": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
+      "member": "bfh1_hit_01.ogg"
+    },
+    {
+      "id": "player-hurt-2",
+      "title": "75 CC0 breaking / falling / hit sfx: bfh1_hit_02.ogg",
+      "author": "frances",
+      "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+      "zip": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
+      "member": "bfh1_hit_02.ogg"
+    },
+    {
+      "id": "enemy-shot-1",
+      "title": "60 CC0 Sci-Fi SFX: sfx_04b.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_04b.ogg"
+    },
+    {
+      "id": "enemy-shot-2",
+      "title": "60 CC0 Sci-Fi SFX: sfx_05b.ogg",
+      "author": "number99",
+      "page": "https://opengameart.org/content/60-cc0-sci-fi-sfx",
+      "zip": "https://opengameart.org/sites/default/files/60-sci-fi-sfx_0.zip",
+      "member": "sfx_05b.ogg"
     }
   ]
 }

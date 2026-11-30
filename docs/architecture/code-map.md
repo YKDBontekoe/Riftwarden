@@ -278,7 +278,9 @@ packages/game/src/waves/WaveManager.ts   prep/combat/cleared lifecycle, spawn ca
 packages/game/src/fx/Effects.ts          pooled tracers, debris, enemy projectiles, particle bursts, flash light, styled explosions (+ Fragments, Smolder)
 packages/game/src/audio/Sfx.ts           audio output: AudioContext, master/mute/background, tactical lowpass, music/sfx/ui buses, `play`, listener
 packages/game/src/audio/sfxPlan.ts       effect cues + voice budget (cooldown, caps, priority stealing, falloff) [pure]
+packages/game/src/audio/eventCues.ts     uiEvents (banner, alert, loot, hurt, econ) -> sound cues
 packages/game/src/audio/SfxBank.ts       decoded CC0 effect samples (`assets/cc0/sfx`)
+apps/client/src/ui/uiSounds.ts                menu click / hover sounds via delegated document listeners
 packages/game/src/audio/musicPlan.ts     score decisions: track weights, intensity [pure]
 packages/game/src/audio/Music.ts         score runtime: CC0 loop crossfades
 scripts/fetch-cc0.mjs                    CC0 asset fetch + licence check + conversion (manifest, docs/assets/credits.md)

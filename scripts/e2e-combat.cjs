@@ -1128,6 +1128,23 @@ async function deploy(p) {
         return { fired, dash: (q.dash ?? 0) - dashes, shotsFired: R.game.weapon.shotsFired };
       });
       check('M1 holding fire plays the plasma shot cue and a dash plays the dash cue', m1.fired > 2 && m1.dash === 1, JSON.stringify(m1));
+      // Event-driven cues: a UI button click, a red alert, an epic drop and an enemy bolt.
+      const m2 = await ev(p, () => {
+        const R = window.__rift;
+        const q = R.sfx.requested;
+        const n = (k) => q[k] ?? 0;
+        const before = { click: n('uiClick'), alert: n('alert'), drop: n('lootDrop'), enemy: n('enemyShot'), hurt: n('playerHurt') };
+        const btn = document.createElement('button');
+        document.body.appendChild(btn);
+        btn.click();
+        btn.remove();
+        R.events.emit('alert', { text: 'TEST', tone: 'red' });
+        R.events.emit('loot', { kind: 'drop', name: 'x', rarity: 'epic', level: 1, category: 'weapon', count: 1 });
+        const g = R.game;
+        g.fx.spawnProjectile(g.player.position.clone(), g.player.position.clone(), 1);
+        return { click: n('uiClick') - before.click, alert: n('alert') - before.alert, drop: n('lootDrop') - before.drop, enemy: n('enemyShot') - before.enemy };
+      });
+      check('M2 a button click, a red alert, an epic drop and an enemy bolt each request their cue', m2.click === 1 && m2.alert === 1 && m2.drop === 1 && m2.enemy === 1, JSON.stringify(m2));
     }
     const bad = errs.filter((e) => !/Error compiling effect/.test(e));
     check('Z no page/console errors', bad.length === 0, bad.slice(0, 3).join(' | '));

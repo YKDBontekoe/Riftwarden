@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CUES, distanceGain, MAX_VOICES, SFX_CUES, SFX_FILES, VoiceBudget } from '@riftwarden/game/audio/sfxPlan';
+import { lootCue, toneCue } from '@riftwarden/game/audio/eventCues';
 import { DEFAULT_SETTINGS, sanitizeSettings } from '@riftwarden/game/core/settings';
 
 const dur = () => 0.5;
@@ -105,5 +106,26 @@ describe('weapon shot cues', () => {
     expect(shotCue('launcher')).toBe('shotLauncher');
     expect(shotCue('swarm')).toBe('shotSwarm');
     expect(shotCue('plasma')).toBe('shotPlasma');
+  });
+});
+
+describe('event cues', () => {
+  it('banner tones map to warning cues and quiet tones stay silent', () => {
+    expect(toneCue('red')).toBe('alert');
+    expect(toneCue('orange')).toBe('warning');
+    expect(toneCue('cyan')).toBeNull();
+    expect(toneCue('white')).toBeNull();
+  });
+
+  it('loot sounds scale with rarity and commons drop silently', () => {
+    expect(lootCue('drop', 'common')).toBeNull();
+    expect(lootCue('drop', 'uncommon')).toBeNull();
+    const rare = lootCue('drop', 'rare')!;
+    const exotic = lootCue('drop', 'exotic')!;
+    expect(rare.cue).toBe('lootDrop');
+    expect(exotic.volume).toBeGreaterThan(rare.volume);
+    expect(lootCue('pickup', 'common')?.cue).toBe('lootPickup');
+    expect(lootCue('full', 'rare')?.cue).toBe('uiDeny');
+    expect(lootCue('expired', 'rare')).toBeNull();
   });
 });
