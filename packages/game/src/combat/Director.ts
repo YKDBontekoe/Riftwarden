@@ -361,6 +361,7 @@ export class Director {
       if (r.source.towerId !== undefined) {
         const t = this.g.turrets.byId(r.source.towerId);
         if (t) t.kills++;
+        this.g.towerKillBonus();
       }
       this.bus.emit(mkHit('kill', true));
       this.g.onEnemyKilled(e);

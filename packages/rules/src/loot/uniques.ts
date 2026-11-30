@@ -143,6 +143,50 @@ export const UNIQUES: readonly UniqueDef[] = [
     effect: 'The lance answers faster: +50% ultimate charge and +25% ability power.',
     affixes: ['ucharge', 'apower'], extra: [s('ultChargeMult', 'pct', 0.5), s('abilityPowerMult', 'pct', 0.25)], drops: { sources: ['hvt', 'overseer'], chance: 0.05 },
   },
+  // ---------------------------------------------------------------- launcher and flamer signatures
+  {
+    id: 'cascade_warhead', name: 'Cascade Warhead', baseId: 'launcher_siege', rarity: 'exotic', signature: 'u_cascade', element: 'thermal',
+    flavour: 'The second stage was a mistake. Somebody kept it.',
+    effect: 'Machines the blast destroys detonate again where they fall for 60% of the rocket, once per rocket.',
+    affixes: ['dmg', 'rate', 'heat'], drops: { sources: ['colossus'], chance: 0.05 },
+  },
+  {
+    id: 'breach_charge', name: 'Breach Charge', baseId: 'launcher_tube', rarity: 'legendary', signature: 'u_breach',
+    flavour: 'Shield doctrine assumed nobody would build a shaped charge this small.',
+    effect: 'Direct hits on shielded machines deal +100%; a blast that catches a shielded machine deals +40%.',
+    affixes: ['dmg', 'crit', 'heat'], drops: { sources: ['enforcer', 'crawler'], chance: 0.04 },
+  },
+  {
+    id: 'ashen_verdict', name: 'Ashen Verdict', baseId: 'flamer_inferno', rarity: 'exotic', signature: 'u_ashen', element: 'thermal',
+    flavour: 'Read aloud, slowly, to everything it burns.',
+    effect: 'Hits on burning machines deal +35%; a burning machine the flames destroy erupts: 5 m thermal blast for 60% of the hit.',
+    affixes: ['dmg', 'rate', 'heat'], drops: { sources: ['elite', 'eliteCache'], faction: 'crucible', chance: 0.035 },
+  },
+  {
+    id: 'hoarfrost', name: 'Hoarfrost', baseId: 'flamer_needle', rarity: 'legendary', signature: 'u_hoarfrost', element: 'cryo',
+    flavour: 'A needle of cold. It does not hurt until the fourth second.',
+    effect: 'Hits on chilled or frozen machines deal +50%; the 4th tick in a row on one machine freezes it.',
+    affixes: ['dmg', 'crit', 'rate'], drops: { sources: ['elite', 'eliteCache', 'burrower'], faction: 'rime', chance: 0.035 },
+  },
+  // ---------------------------------------------------------------- gear (movement and towers)
+  {
+    id: 'slipknot', name: 'Slipknot Harness', baseId: 'servo_booster', rarity: 'legendary', gear: 'u_slipknot',
+    flavour: 'You stop thinking about the cooldown when the floor is moving.',
+    effect: 'A kill while sliding refunds 10% of every ability cooldown.',
+    affixes: ['resist', 'tactical'], extra: [s('moveSpeedMult', 'pct', 0.04)], drops: { sources: ['marksman', 'sapper'], faction: 'scrap', chance: 0.035 },
+  },
+  {
+    id: 'impact_standard', name: 'Impact Standard', baseId: 'combat_processor', rarity: 'legendary', gear: 'u_impact',
+    flavour: 'Calibrated for the moment you hit the floor on purpose.',
+    effect: 'A ground pound charges your ultimate by 8% and restores 20% of maximum shield.',
+    affixes: ['dmg', 'shielddelay'], drops: { sources: ['crawler', 'bulwark'], chance: 0.04 },
+  },
+  {
+    id: 'architects_seal', name: "Architect's Seal", baseId: 'tactical_processor', rarity: 'legendary', gear: 'u_seal',
+    flavour: 'Every tower you raise signs for you.',
+    effect: 'Kills by your towers charge your ultimate by 0.5% each.',
+    affixes: ['ucharge', 'tactical'], drops: { sources: ['engineer'], chance: 0.05 },
+  },
 ];
 
 const BY_ID = new Map(UNIQUES.map((u) => [u.id, u]));

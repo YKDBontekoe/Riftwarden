@@ -29,6 +29,10 @@ export const SIGNATURES: readonly SignatureDef[] = [
   { id: 'u_juryrig', name: 'Jury-Rig', text: 'Above 50% heat every hit has a 25% chance to arc to 2 machines for 60% of the hit.', unique: true },
   { id: 'u_hivemother', name: 'Hive Mother', text: 'Kills release two seekers that strike the nearest machines within 14 m for 50% of the killing hit.', unique: true },
   { id: 'u_ninthgate', name: 'Ninth Gate', text: 'Slugs pierce 2 more machines and gain +20% per machine pierced instead of losing 15%.', unique: true },
+  { id: 'u_cascade', name: 'Cascade Warhead', text: 'Machines the blast destroys detonate again where they fall: 60% of the rocket, once per rocket.', unique: true },
+  { id: 'u_breach', name: 'Breach Charge', text: 'Direct hits on shielded machines deal +100%; a blast that catches a shielded machine deals +40%.', unique: true },
+  { id: 'u_ashen', name: 'Ashen Verdict', text: 'Hits on burning machines deal +35%; a burning machine the flames destroy erupts: 5 m thermal blast for 60% of the hit.', unique: true },
+  { id: 'u_hoarfrost', name: 'Hoarfrost', text: 'Hits on chilled or frozen machines deal +50%; the 4th tick in a row on one machine freezes it.', unique: true },
 ];
 
 function hashSeed(s: string): number {

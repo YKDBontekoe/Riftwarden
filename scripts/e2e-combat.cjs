@@ -1,4 +1,4 @@
-// Combat kit browser suite (A two weapons ... L combat controls and cues, M sound hooks) against a running dev server.
+// Combat kit browser suite (A two weapons ... L combat controls and cues, M sound hooks, N new unique gear) against a running dev server.
 // Usage: pnpm dev (port 5173), then: node scripts/e2e-combat.cjs [A]
 const H = require('./lib/harness.cjs');
 const { check, S, ev, stats } = H;
@@ -1145,6 +1145,78 @@ async function deploy(p) {
         return { click: n('uiClick') - before.click, alert: n('alert') - before.alert, drop: n('lootDrop') - before.drop, enemy: n('enemyShot') - before.enemy };
       });
       check('M2 a button click, a red alert, an epic drop and an enemy bolt each request their cue', m2.click === 1 && m2.alert === 1 && m2.drop === 1 && m2.enemy === 1, JSON.stringify(m2));
+    }
+    if (want('N')) {
+      // New unique gear: Impact Standard (a ground pound charges the ultimate and tops up the shield).
+      // Earlier sections may leave a run active: equip from the HQ.
+      if (await ev(p, () => window.__rift.state().location === 'arena')) {
+        await ev(p, () => window.__rift.flow.abandonRun());
+        await H.waitFor(p, () => window.__rift.state().location === 'home' && !window.__rift.state().busy);
+      }
+      await ev(p, () => {
+        const R = window.__rift;
+        const unit = R.makeUnique('impact_standard', 3, 8);
+        R.profile.mutate((d) => {
+          d.items.push(unit);
+          if (d.loadout.processor) d.storage.uids.push(d.loadout.processor);
+          d.loadout.processor = unit.uid;
+          return true;
+        });
+      });
+      await deploy(p);
+      const n1 = await ev(p, () => {
+        const R = window.__rift;
+        const g = R.game;
+        R.advance(0.3);
+        const had = g.equippedUniques().has('u_impact');
+        g.abilities.ult = 0;
+        g.player.maxShield = 100;
+        g.player.shield = 0;
+        g.groundPound(g.player.position.clone(), 10);
+        return { had, ult: g.abilities.ult, shield: g.player.shield, maxShield: g.player.maxShield };
+      });
+      check('N1 Impact Standard: a ground pound charges the ultimate 8% and restores 20% shield', n1.had && Math.abs(n1.ult - 0.08) < 1e-6 && Math.abs(n1.shield - n1.maxShield * 0.2) < 1e-3, JSON.stringify(n1));
+    }
+    if (want('N')) {
+      // Cascade Warhead: a machine the first blast destroys goes off again; a machine only the second blast reaches dies too.
+      await ev(p, () => window.__rift.flow.abandonRun());
+      await H.waitFor(p, () => window.__rift.state().location === 'home' && !window.__rift.state().busy);
+      await ev(p, () => {
+        const R = window.__rift;
+        const unit = R.makeUnique('cascade_warhead', 3, 8);
+        R.profile.mutate((d) => {
+          d.items.push(unit);
+          if (d.loadout.weapon) d.storage.uids.push(d.loadout.weapon);
+          d.loadout.weapon = unit.uid;
+          return true;
+        });
+      });
+      await deploy(p);
+      const n2 = await ev(p, () => {
+        const R = window.__rift;
+        const g = R.game;
+        R.advance(0.3);
+        const sig = g.weaponSlots.item()?.signature ?? null;
+        const o = g.player.position;
+        const point = new R.V3(o.x + 10, 0.6, o.z);
+        const mk = (dx) => {
+          const e = R.dev.spawn('walker');
+          e.pos.set(point.x + dx, 0, point.z);
+          e.root.position.copyFrom(e.pos);
+          e.hp = 1;
+          e.shield = 0;
+          return e;
+        };
+        const a = mk(3.5); // inside the 4 m blast
+        const b = mk(6.0); // outside it, 2.5 m from a: only the cascade reaches it
+        const c = mk(30); // far control
+        const before = { a: a.alive, b: b.alive };
+        g.combat.detonate(point, null, false, 400, { splash: 4, cluster: false, element: 'thermal' });
+        const afterFirst = { a: a.alive, b: b.alive };
+        R.advance(0.5);
+        return { sig, before, afterFirst, after: { a: a.alive, b: b.alive, c: c.alive } };
+      });
+      check('N2 Cascade Warhead: the second blast reaches a machine the first one could not', n2.sig === 'u_cascade' && n2.before.a && n2.before.b && !n2.afterFirst.a && n2.afterFirst.b && !n2.after.b && n2.after.c, JSON.stringify(n2));
     }
     const bad = errs.filter((e) => !/Error compiling effect/.test(e));
     check('Z no page/console errors', bad.length === 0, bad.slice(0, 3).join(' | '));

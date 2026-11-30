@@ -1647,6 +1647,7 @@ export class Game {
       chargeUlt: (f) => {
         this.abilities.ult = Math.min(1, this.abilities.ult + f);
       },
+      refundCooldowns: (f) => this.abilities.refundCooldowns(f),
       hitstop: (s, k) => this.hitstop(s, k),
       panFor: (p) => this.panFor(p),
       masteryKill: (e) => {
@@ -1727,6 +1728,16 @@ export class Game {
   /** A ground pound landed (co-op clients forward it to the server instead). */
   groundPound(at: Vector3, fall: number): void {
     this.movement.blast(at, fall);
+    // Impact Standard: the landing charges the ultimate and tops up the shield.
+    if (this.equippedUniques().has('u_impact')) {
+      this.abilities.ult = Math.min(1, this.abilities.ult + 0.08);
+      this.player.shield = Math.min(this.player.maxShield, this.player.shield + this.player.maxShield * 0.2);
+    }
+  }
+
+  /** A tower of the drone's kill landed: Architect's Seal charges the ultimate. */
+  towerKillBonus(): void {
+    if (this.equippedUniques().has('u_seal')) this.abilities.ult = Math.min(1, this.abilities.ult + 0.005);
   }
 
   /** HUD row for the holstered weapon. */

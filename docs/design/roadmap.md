@@ -16,6 +16,7 @@
 - **Game.ts refactor (done):** PlayerCombat + shotTrace, LootPickups, TowerControl, wave lifecycle out of the constructor.
 - **Combat kit (done):** second weapon slot (save v9), shoot-off parts, abilities + ultimates as loot (save v10, protocol v9), movement kit (protocol v10), TTK pass, hit feedback, deployables + ability modifiers + co-op ability fixes, wheel swap.
 - **Elements (done):** six damage types on weapons and tower cores, faction/boss affinities, corrode, void pierce.
+- **M11 loot depth, parts 2-4 (done):** Launcher and Flamer families, four sets, conditional affixes, build-aware upgrade score, seven more uniques (22 total). Next: tower parts as loot, pinnacle keys, async trading.
 - **M11 loot depth, part 1 (done):** Drone Swarm family, Ascended tier + rift shards (ascension at the workshop), 15 hand-made uniques with target farming. Next: the rest of M11.
 - **Branching run map (done):** endless seeded acts, eight node kinds, node modifiers, act bosses + chests, curses/blessings, hub stations, carry + tower refund, node banking, resume, map records + codex, co-op map votes with server-side travel (protocol v11).
 

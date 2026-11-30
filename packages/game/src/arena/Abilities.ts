@@ -203,6 +203,14 @@ export class Abilities {
     return true;
   }
 
+  /** Take `fraction` of each ability's full cooldown off (Slipknot Harness). */
+  refundCooldowns(fraction: number): void {
+    for (const slot of ['ability', 'ability2'] as const) {
+      const d = this.def(slot);
+      if (d && this.cd[slot] > 0) this.cd[slot] = Math.max(0, this.cd[slot] - abilityCooldown(d, this.h.stats) * fraction);
+    }
+  }
+
   /** Co-op replica: the server ran the ability; mirror its cooldown / timers locally (HUD, overdrive heat). */
   mirrorUse(slot: AbilitySlot): void {
     const d = this.def(slot);

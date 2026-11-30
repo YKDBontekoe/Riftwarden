@@ -50,6 +50,8 @@ export interface CombatHost {
   uniques(): ReadonlySet<string>;
   /** Add a fraction (0..1) of a full ultimate charge to the drone firing right now. */
   chargeUlt(fraction: number): void;
+  /** Take a fraction (0..1) of each ability's full cooldown off the drone firing right now. */
+  refundCooldowns(fraction: number): void;
   hitstop(seconds: number, scale: number): void;
   panFor(at: Vector3): { pan: number; volume: number };
   /** A weapon kill by the drone firing right now (weapon-family mastery XP). */
@@ -85,6 +87,8 @@ export class PlayerCombat {
   private beamFxT = 0;
   private sigHits = 0;
   private uHits = 0;
+  private frostKey = -1;
+  private frostTicks = 0;
 
   constructor(private h: CombatHost) {}
 
@@ -165,10 +169,16 @@ export class PlayerCombat {
     const h = this.h;
     const d = h.director;
     const near = h.enemies.active.filter((e) => e.alive && e !== direct && Vector3.Distance(e.center(TMP_C), point) <= o.splash * 1.6 + e.def.bodyR);
+    const sig = h.signature();
+    // Cascade Warhead needs where each machine stood; Breach Charge needs who had a shield before the blast strips it.
+    const stood = sig === 'u_cascade' ? [direct, ...near].filter((e): e is Enemy => !!e?.alive).map((e) => ({ e, at: e.center(new Vector3()) })) : [];
+    const shielded = sig === 'u_breach' && near.some((e) => e.shield > 0);
     if (direct?.alive) h.damageEnemy('player', direct, dmg, point, weak, undefined, 'launcher');
     const src = { kind: 'weapon' as const, id: 'launcher' };
     const apply = elementPayload(o.element, dmg * 0.6, this.procWeight(), Math.random());
-    d.blast(point, o.splash, dmg * 0.75, o.element, src, d.bus.newChain(), { falloff: 0.55, exclude: direct, family: 'splash', apply });
+    d.blast(point, o.splash, dmg * 0.75 * (shielded ? 1.4 : 1), o.element, src, d.bus.newChain(), { falloff: 0.55, exclude: direct, family: 'splash', apply });
+    // Cascade Warhead: what the first blast destroyed goes off again (direct blasts only: no further chain).
+    for (const f of stood.filter((x) => !x.e.alive).slice(0, 3)) d.later(0.18, () => d.blast(f.at, o.splash * 0.7, dmg * 0.6, o.element, src, d.bus.newChain(), { falloff: 0.5, family: 'splash' }));
     if (o.cluster) {
       for (let i = 0; i < 3; i++) {
         const a = (i / 3) * Math.PI * 2 + Math.random();
@@ -283,9 +293,10 @@ export class PlayerCombat {
       const sig = family !== 'arc' ? h.signature() : null;
       if (sig === 'overdrive' && h.heat() > 0.7) base *= 1.35;
       if (sig === 'phase' && (e.shield > 0 || e.armor > 0 || e.kind === 'enforcer' || e.kind === 'crawler')) base *= 1.8;
-      if (family !== 'arc') base *= uniqueHitMult(sig, h.uniques(), { weak: weakpoint, chilled: isChilled(e.status, 1), heat: h.heat(), dist: Vector3.Distance(h.player.eye, e.pos) });
+      if (family !== 'arc') base *= uniqueHitMult(sig, h.uniques(), { weak: weakpoint, chilled: isChilled(e.status, 1), heat: h.heat(), dist: Vector3.Distance(h.player.eye, e.pos), shielded: e.shield > 0, burning: isBurning(e.status), direct: family === 'launcher' });
     }
     const wasFrozen = isFrozen(e.status);
+    const wasBurning = isBurning(e.status);
     const roll = rollDamage(base, crit, weakpoint, Math.random, 'energy', source);
     const partsBefore = e.limbsLost;
     // Arc Conductor: a player hit may jump to the nearest other enemy (no chains of arcs).
@@ -302,7 +313,7 @@ export class PlayerCombat {
     }
     if (family !== 'arc') {
       this.signatureAfterHit(e, point, roll.amount, roll.crit, res);
-      this.uniqueAfterHit(e, point, roll.amount, roll.crit, weakpoint, wasFrozen, res);
+      this.uniqueAfterHit(e, point, roll.amount, roll.crit, weakpoint, wasFrozen, wasBurning, res);
     }
     const kind = res.kind;
     if (res.killed && family !== 'arc') this.kill(e);
@@ -332,6 +343,7 @@ export class PlayerCombat {
     const gear = this.h.uniques();
     if (gear.has('u_mantle')) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.04);
     if (gear.has('u_tailwind')) p.refundDash(0.5);
+    if (gear.has('u_slipknot') && p.moveState === 'slide') this.h.refundCooldowns(0.1);
     // Kill flash: a white star and a short light where the machine dies.
     const c = e.center(KILL_AT);
     this.h.fx.burst('flash', c, 1, undefined, heavy ? 0.7 : 0.45);
@@ -373,7 +385,7 @@ export class PlayerCombat {
   }
 
   /** Unique mechanics that react to a landed weapon hit (weapon signatures + equipped gear). */
-  private uniqueAfterHit(e: Enemy, point: Vector3, amount: number, crit: boolean, weak: boolean, wasFrozen: boolean, res: { dealt: number; killed: boolean }): void {
+  private uniqueAfterHit(e: Enemy, point: Vector3, amount: number, crit: boolean, weak: boolean, wasFrozen: boolean, wasBurning: boolean, res: { dealt: number; killed: boolean }): void {
     const { director: d, player } = this.h;
     const sig = this.h.signature();
     const gear = this.h.uniques();
@@ -393,6 +405,19 @@ export class PlayerCombat {
     } else if (sig === 'u_rimebreath' && res.killed && wasFrozen) {
       d.blast(point, 4, amount * 0.8, 'cryo', src, d.bus.newChain(), { falloff: 0.35, exclude: e, apply: { chill: 40 } });
       d.explosionFx(point, 4, 'cryo');
+    } else if (sig === 'u_ashen' && res.killed && wasBurning) {
+      d.blast(point, 5, amount * 0.6, 'thermal', src, d.bus.newChain(), { falloff: 0.4, exclude: e });
+      d.explosionFx(point, 5, 'thermal');
+    } else if (sig === 'u_hoarfrost') {
+      // Consecutive ticks on one machine: the 4th freezes it. A kill or a new target starts the count over.
+      const key = e.id * 1024 + (e.gen & 1023);
+      this.frostTicks = key === this.frostKey && !res.killed ? this.frostTicks + 1 : 1;
+      this.frostKey = res.killed ? -1 : key;
+      if (this.frostTicks >= 4 && e.alive) {
+        this.frostTicks = 0;
+        d.inflict(e, { chill: 60 }, src, d.bus.newChain(), point);
+        this.h.fx.ring(point, 2, 0.3, new Color3(0.6, 1.6, 3.0), false);
+      }
     } else if (sig === 'u_hivemother' && res.killed) {
       const near = d.enemiesNear(point, 14).filter((o) => o !== e).sort((a, b) => Vector3.DistanceSquared(a.pos, point) - Vector3.DistanceSquared(b.pos, point)).slice(0, 2);
       for (const o of near) {
@@ -429,8 +454,11 @@ export class PlayerCombat {
  * Damage multiplier of unique mechanics on one weapon hit (pure): Heartbreaker weakpoints, Rime Warden's Breath on
  * chilled targets, Colossus Reactor Heart above 60% heat, Marksman's Monocle beyond 30 m.
  */
-export function uniqueHitMult(sig: string | null, gear: ReadonlySet<string>, c: { weak: boolean; chilled: boolean; heat: number; dist: number }): number {
+export function uniqueHitMult(sig: string | null, gear: ReadonlySet<string>, c: { weak: boolean; chilled: boolean; heat: number; dist: number; shielded?: boolean; burning?: boolean; direct?: boolean }): number {
   let k = 1;
+  if (sig === 'u_breach' && c.shielded && c.direct) k *= 2;
+  if (sig === 'u_ashen' && c.burning) k *= 1.35;
+  if (sig === 'u_hoarfrost' && c.chilled) k *= 1.5;
   if (sig === 'u_heartbreaker' && c.weak) k *= 1.7;
   if (sig === 'u_rimebreath' && c.chilled) k *= 1.4;
   if (gear.has('u_reactorheart') && c.heat > 0.6) k *= 1.3;
