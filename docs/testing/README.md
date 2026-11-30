@@ -55,7 +55,7 @@ construction-and-coop (`.github/workflows/ci.yml`).
 
 - e2e-m1 **Z** "no runtime errors": SwiftShader failed to compile a hit-flash PBR variant (uniform limit); the cause
   is fixed (see "Fixed" below), the filter in e2e-runmap is still in place.
-- e2e-m2 **C8/C9** fail on the pre-existing code; A2/A6/D8/F1 are intermittent random-loot checks; H stops at
+- e2e-m2 **C8/C9** fail on the pre-existing code, and so does **C11** (inventory in combat; also on `fbeac95`); A2/A6/D8/F1 are intermittent random-loot checks (F1 can also abort the suite when the rolled item cannot be equipped, `EQUIP NOW` disabled; scenario F run alone ends in a 90 s wait on both commits); H stops at
   `deploy(p, 2)` since the v11 progression restart.
 - e2e-m3 **H1** is stale since the v11 restart (reads a weapon the wipe removed).
 - Fixed (2026-11): the 13-14 light PBR variants SwiftShader cannot compile came from Babylon's glTF loader raising
