@@ -4,6 +4,7 @@ import { getTier, type ThreatTier } from '../progression/tiers';
 import { damageMultiplier, expand, type Group, HAND_WAVES, hpMultiplier, type SpawnEntry, type WaveDef } from '../waves/waves';
 import { PACE, prepTime } from '../waves/pace';
 import { surgeCount, surgeTime, surgeWindow } from '../waves/surges';
+import { applyNamed, namedWave } from './named';
 import type { GateId } from '../world/layout';
 import { type BossId, bossScaling } from './bosses';
 import { ELITE_MODS, type EliteModId, eliteHpMult, rollMods } from './elites';
@@ -330,7 +331,9 @@ export class SurvivalPlanner {
     const base = { number: n, hpMult: hp, damageMult: dmg, speedMult: t.speedMult, prepTime: prepTime(n), clearReward: Math.round((60 + Math.min(n, 2000) * 15) * (this.segment && n >= this.segment.from && n <= this.segment.to ? this.segment.cores : 1)), plan };
     if (n <= HAND_WAVES.length && !plan.event && !plan.boss) return { ...base, spawns: expand(HAND_WAVES[n - 1], t.countMult) };
     const r = mulberry32(h32(this.seed >>> 0, n, 0xc0de));
-    return { ...base, spawns: composeSpawns(n, plan, t, r, this.faction) };
+    const spawns = composeSpawns(n, plan, t, r, this.faction);
+    if (namedWave(this.seed, n, plan)) applyNamed(spawns, this.seed, n, t.maxMods);
+    return { ...base, spawns };
   }
 }
 

@@ -45,6 +45,8 @@ Cross-cutting limitations. System-specific gaps are listed under "Not done yet" 
 - Item names are not regenerated after affix rerolls. Weapon attachments are not swappable.
 - Only weapons have sockets (gear sockets were removed in save v3).
 - Arc Conductor arcs stay untyped (`none`) damage.
+- Junk commons turn into salvage only in solo runs; co-op drops keep every common. Co-op replicas show a named elite's
+  modifier name, not its title (the banners do carry the title).
 - A run closed mid-node is recorded as `interrupted` (secured rewards kept, unsecured lost); only map runs closed after a
   completed node resume, and online runs never resume.
 - Sound effects are CC0 samples (`docs/systems/cc0-art-music.md`); combat, warnings, loot, hull hits, UI clicks and

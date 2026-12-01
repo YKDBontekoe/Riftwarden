@@ -63,6 +63,7 @@ import { equipmentModifiers, weaponDefFor } from '@riftwarden/rules/loot/equipme
 import { flatScale, generateItem, hashSeed } from '@riftwarden/rules/loot/generate';
 import { convertsToSalvage, LootField, type Pickup } from '../loot/LootField';
 import { rarity } from '@riftwarden/rules/loot/rarity';
+import { isJunkDrop } from '@riftwarden/rules/loot/lifetime';
 import { scrapValue } from '@riftwarden/rules/loot/economy';
 import { RUN_INCOME } from '@riftwarden/rules/economy/config';
 import { RunInventory } from '@riftwarden/rules/loot/runInventory';
@@ -566,7 +567,8 @@ export class Game {
       dmg *= b.damage;
     }
     // The gate (or the forward rift the enemy came out of) flares.
-    this.arenaVisuals.gateSpawned(s.gate, this.enemies.spawn(s.kind, s.gate, this.layout, hp, dmg, w.speedMult, { mods: s.mods, tag: s.tag, encounter: s.encounter, ctx: this.enemyCtx }).path[0]);
+    this.arenaVisuals.gateSpawned(s.gate, this.enemies.spawn(s.kind, s.gate, this.layout, hp, dmg, w.speedMult, { mods: s.mods, tag: s.tag, encounter: s.encounter, name: s.name, ctx: this.enemyCtx }).path[0]);
+    if (s.tag === 'named') uiEvents.emit('banner', { title: (s.name ?? 'NAMED ELITE').toUpperCase(), sub: 'Named elite inbound · guaranteed cache', tone: 'red' });
   }
 
   /** Sustained weapon DPS of the current run loadout (gear only; node intel on the run map). */
@@ -924,10 +926,22 @@ export class Game {
   dropLoot(source: DropSourceId, at: Vector3, wave = this.waves.number): Pickup[] {
     const out: Pickup[] = [];
     for (const item of this.rollItems(source, wave)) {
+      if (this.salvageJunk(item, wave)) continue;
       const p = this.spawnPickup(item, at, wave);
       if (p) out.push(p);
     }
     return out;
+  }
+
+  /** A junk common (rules/loot/lifetime `isJunkDrop`) goes straight into the run's salvage instead of the world. */
+  private salvageJunk(item: ItemInstance, wave: number): boolean {
+    const v = this.verdicts.of(item, wave);
+    if (!isJunkDrop(rarity(item.rarity).index, { upgrade: v.verdict === 'upgrade', newBest: v.newBest, unique: !!item.uniqueId })) return false;
+    const value = scrapValue(item);
+    this.cfg.run.collect({ salvage: value });
+    uiEvents.emit('salvageGained', value);
+    this.dropsConverted++;
+    return true;
   }
 
   /** Place one generated item in the world (or convert it under the saturation rule). */
@@ -1844,6 +1858,11 @@ export class Game {
     if (boss) at.y = Math.min(at.y, 6);
     if (e.kind in DROP_SOURCES && e.def.role !== 'hvt' && e.tag !== 'summon') this.dropLoot(e.kind as DropSourceId, at);
     if (e.elite) this.dropFrom(this.survival.eliteSource(e), at);
+    // Named mini-boss (rules/survival/named): a guaranteed rare+ cache on top of the elite table.
+    if (e.tag === 'named') {
+      this.dropLoot('named', at);
+      uiEvents.emit('banner', { title: `${e.displayName.toUpperCase()} DESTROYED`, sub: 'Named elite cache dropped', tone: 'orange' });
+    }
     if (boss && this.cfg.pinnacle) this.dropLoot('pinnacle', at);
     // Pinnacle keys: elites on RL 8+ (own stream, like shards, so loot rolls never shift).
     if (e.elite && this.cfg.tier.id >= PINNACLE.minRl && this.shardRand() < PINNACLE.keyChance(e.mods.length) * (this.cfg.seasonRule === 'keyRush' ? 2 : 1) && this.cfg.run.collect({ keys: 1 })) uiEvents.emit('alert', { text: 'PINNACLE KEY · bank it to summon a pinnacle boss', tone: 'orange' });

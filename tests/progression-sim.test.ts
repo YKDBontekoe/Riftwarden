@@ -56,6 +56,7 @@ function simulate(hours: number, seed = 1): SimResult {
       const spawns = [...planner.compose(w).spawns].sort((a, b) => spawnKey(a).localeCompare(spawnKey(b)));
       for (const s of spawns) {
         if (s.tag === 'hvt') sources.push(DROP_SOURCES.hvt);
+        if (s.tag === 'named') sources.push(DROP_SOURCES.named);
         else if (s.kind in DROP_SOURCES) sources.push(DROP_SOURCES[s.kind as keyof typeof DROP_SOURCES]);
         if (s.mods?.length) sources.push({ ...DROP_SOURCES.elite, chance: Math.min(1, 0.3 + 0.12 * s.mods.length), luck: 1.7 + 0.35 * s.mods.length });
       }

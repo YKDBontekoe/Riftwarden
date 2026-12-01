@@ -201,6 +201,7 @@ packages/rules/src/roguelite/upgrades.ts  M5: 36 run upgrades (UP numbers shared
 packages/rules/src/towers/components.ts   M5: tower bases/weapons/cores/modifiers, compatibility, composeTower, costs, tech list      [pure]
 packages/game/src/visuals/towers.ts      M5: procedural modular tower models (one builder, instanced kit)
 apps/client/src/ui/Roguelite.tsx       M5: UpgradePanel, BuildOverview (U), TowerPanel (T), RunBadges;  apps/client/src/ui/TowerTech.tsx: HQ research tab
+packages/rules/src/survival/named.ts      Named mini-bosses: which waves, which spawn, title, modifiers, durability                [pure]
 packages/rules/src/survival/plan.ts       M6: SurvivalPlanner (seeded per run+tier): encounter budgets, themes, events, boss + evolution scheduling, composeSpawns [pure]
 packages/rules/src/survival/elites.ts     M6: elite modifier defs (overcharged/armored/accelerated/volatile), compatibility, rolls  [pure]
 packages/rules/src/survival/events.ts     M6: dynamic event defs (swarm, eliteAssault, instability, hvt) + tuning                  [pure]

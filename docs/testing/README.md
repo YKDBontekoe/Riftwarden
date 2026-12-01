@@ -38,7 +38,7 @@ collectErrors); do not copy helpers.
 | Suite | Covers |
 | --- | --- |
 | `e2e-m1` .. `e2e-m6`, `e2e-m10` | Milestone acceptance (sessions/persistence, loot, weapons, economy, towers/upgrades, survival director, biomes) |
-| `e2e-combat` | Combat kit, elements, loot depth, sound hooks (sections A-N; M = sound requests incl. hostile telegraph cues (M3), straggler marks (M4), crossfire (M5), kill-chain frenzy (M6) and surge callouts (M7), N = new unique gear and Cascade Warhead) |
+| `e2e-combat` | Combat kit, elements, loot depth, sound hooks (sections A-N; M = sound requests incl. hostile telegraph cues (M3), straggler marks (M4), crossfire (M5), kill-chain frenzy (M6), surge callouts (M7), named elites (M8) and junk conversion (M9), N = new unique gear and Cascade Warhead) |
 | `e2e-arenas` | Procedural arenas, loading screen, rifts, breaching |
 | `e2e-runmap` | Run map, hubs, resume, Rift War, survival mode (`?test&map`) |
 | `e2e-riftlevels`, `e2e-progression` | Rift Levels, unlock track, mastery, spikes, seasons; Warden XP and the lattice |
@@ -69,7 +69,10 @@ construction-and-coop (`.github/workflows/ci.yml`).
   this and the base commit); e2e-arenas C2 depends on where the random walker is when the tower drops (6 of 8 runs
   passed on one commit, 7 of 7 on the other, no nav code involved).
 - e2e-m1 A5 (deployment terminal label) and e2e-m6 E4/D5/D6/H2/I1 also fail on `88c0d92`.
-- e2e-m6 B6/B7/C4 fail identically on older commits (fast-pace speeds); C1 is timing-flaky under load.
+- e2e-m6 B6/B7/C4 fail identically on older commits (fast-pace speeds); C1 is timing-flaky under load. I1 (ten-wave
+  bank run) is flaky: it passes or runs out of time depending on the random run. K1 waited for the run notes to be
+  *visible*, but since #51 they sit in the collapsed "Full breakdown" disclosure; it now waits for them attached.
+- e2e-m2 I3 (meshes flat over 3 loot cycles) also fails on `e107958` (mesh count wobbles by ~12 between cycles).
 
 Details and older numbers: [`history.md`](history.md).
 

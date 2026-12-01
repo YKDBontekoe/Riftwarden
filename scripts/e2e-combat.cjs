@@ -1252,6 +1252,41 @@ async function deploy(p) {
         return { alerts: alerts.filter((t) => t.startsWith('SURGE')), phase: w.phase };
       });
       check('M7 a later surge is announced before it arrives', m7.alerts[0] === 'SURGE 2/2 INBOUND', JSON.stringify(m7));
+      // Named mini-boss: arrives with a banner under its own name, and its destruction drops a guaranteed rare+ item.
+      const m8 = await ev(p, () => {
+        const R = window.__rift;
+        const g = R.game;
+        const banners = [];
+        const off = R.events.on('banner', (b) => banners.push(b.title));
+        g.spawnEntry({ time: 0, kind: 'walker', gate: 'north', tag: 'named', name: 'Vex the Unbroken', mods: ['armored'] }, g.waves.wave);
+        const e = g.enemies.active.find((x) => x.tag === 'named');
+        const before = g.loot.pickups.length;
+        g.director.deal({ target: e, amount: 1e9, element: 'none', source: { kind: 'weapon', id: 'plasma' }, chain: g.director.bus.newChain(), point: e.center() });
+        off();
+        const rare = g.loot.pickups.slice(before).filter((pk) => ['rare', 'epic', 'legendary', 'exotic', 'ascended'].includes(pk.item.rarity)).length;
+        return { name: e.displayName, banners, rare, alive: e.alive };
+      });
+      check('M8 a named elite arrives with its banner, and its destruction banners and drops a rare+ item', m8.name === 'Vex the Unbroken' && m8.banners[0] === 'VEX THE UNBROKEN' && m8.banners.includes('VEX THE UNBROKEN DESTROYED') && m8.rare >= 1 && !m8.alive, JSON.stringify(m8));
+      // Junk conversion: a low common that is no upgrade becomes salvage instead of a pickup; an epic still lands.
+      const m9 = await ev(p, () => {
+        const R = window.__rift;
+        const g = R.game;
+        let gained = 0;
+        const off = R.events.on('salvageGained', (v) => { gained += v; });
+        const junk = R.makeItem({ seed: 11, rarity: 'common', category: 'armor', level: 1 });
+        const keep = R.makeItem({ seed: 12, rarity: 'epic', category: 'armor', level: 1 });
+        // The test profile owns little, so every item would be a new best: pin the verdict to "no upgrade".
+        const real = g.verdicts.of.bind(g.verdicts);
+        g.verdicts.of = () => ({ verdict: 'downgrade', newBest: false });
+        const a = g.salvageJunk(junk, g.waves.number);
+        const b = g.salvageJunk(keep, g.waves.number);
+        g.verdicts.of = () => ({ verdict: 'upgrade', newBest: false });
+        const c = g.salvageJunk(junk, g.waves.number);
+        g.verdicts.of = real;
+        off();
+        return { junkConverted: a, epicConverted: b, upgradeConverted: c, gained };
+      });
+      check('M9 a junk common turns into salvage at once; an epic or an upgrade still drops', m9.junkConverted && !m9.epicConverted && !m9.upgradeConverted && m9.gained > 0, JSON.stringify(m9));
     }
     if (want('N')) {
       // New unique gear: Impact Standard (a ground pound charges the ultimate and tops up the shield).

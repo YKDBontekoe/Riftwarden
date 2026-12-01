@@ -73,6 +73,8 @@ export const DROP_SOURCES = {
   engineer: { id: 'engineer', label: 'Support Engineer', chance: 0.22, rolls: 1, levelBonus: 1, luck: 1.35, categories: { reactor: 4, accessory: 3, module: 3, processor: 1.5, shield: 1, weapon: 0.6, armor: 0.6 } },
   /** Elite modifiers improve drops (luck/chance are raised per modifier in Game.eliteSource). */
   elite: { id: 'elite', label: 'Elite', chance: 0.3, rolls: 1, levelBonus: 2, luck: 1.7, minRarity: 'uncommon', categories: ALL },
+  /** Named mini-boss (survival/named.ts): one guaranteed rare+ roll on top of its elite table. */
+  named: { id: 'named', label: 'Named elite', chance: 1, rolls: 1, levelBonus: 3, luck: 2.1, minRarity: 'rare', gate: 1, categories: ALL },
   eliteCache: { id: 'eliteCache', label: 'Elite assault cache', chance: 1, rolls: 2, levelBonus: 3, luck: 2.1, minRarity: 'rare', gate: 1, categories: ALL },
   /** High-value target: categories are re-weighted toward the announced signal at runtime. */
   hvt: { id: 'hvt', label: 'Vault Courier', chance: 1, rolls: 2, levelBonus: 4, luck: 2.4, minRarity: 'rare', gate: 1, categories: ALL },

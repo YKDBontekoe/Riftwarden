@@ -200,7 +200,7 @@ export class Enemy implements Health {
   /** Engineer empowerment (seconds). */
   buffT = 0;
   /** Encounter role from the wave plan. */
-  tag: 'boss' | 'hvt' | 'squad' | 'swarm' | 'summon' | undefined;
+  tag: 'boss' | 'hvt' | 'squad' | 'swarm' | 'summon' | 'named' | undefined;
   /** Boss repeat-encounter index. */
   encounter = 1;
   /** Behaviour state (new archetypes, bosses). */
@@ -400,7 +400,7 @@ export class EnemyManager {
     return e;
   }
 
-  spawn(kind: EnemyKind, gate: GateId, layout: ArenaLayout, hpMult: number, dmgMult: number, speedMult = 1, o: { mods?: EliteModId[]; tag?: Enemy['tag']; encounter?: number; ctx?: EnemyContext | null } = {}): Enemy {
+  spawn(kind: EnemyKind, gate: GateId, layout: ArenaLayout, hpMult: number, dmgMult: number, speedMult = 1, o: { mods?: EliteModId[]; tag?: Enemy['tag']; encounter?: number; name?: string; ctx?: EnemyContext | null } = {}): Enemy {
     const free = this.pool.get(kind);
     const e = free && free.length ? free.pop()! : this.create(kind);
     const def = e.def;
@@ -464,7 +464,7 @@ export class EnemyManager {
     restoreLimbs(e);
     if (e.walker?.shield) e.walker.shield.setEnabled(e.maxShield > 0);
     e.remaining = pathLength(e.path, 1, e.pos);
-    e.displayName = eliteName(def.name, e.mods);
+    e.displayName = o.name ?? eliteName(def.name, e.mods);
     e.ai = { ...(e.ai.rig ? { rig: e.ai.rig } : {}) };
     e.behavior?.spawn(e, o.ctx ?? null, this);
     this.active.push(e);
