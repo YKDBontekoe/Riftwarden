@@ -3,6 +3,8 @@ import type { EnemyKind } from '../data/defs';
 import { getTier, type ThreatTier } from '../progression/tiers';
 import { damageMultiplier, expand, type Group, HAND_WAVES, hpMultiplier, type SpawnEntry, type WaveDef } from '../waves/waves';
 import { PACE, prepTime } from '../waves/pace';
+import { surgeCount, surgeTime, surgeWindow } from '../waves/surges';
+import { applyNamed, namedWave } from './named';
 import type { GateId } from '../world/layout';
 import { type BossId, bossScaling } from './bosses';
 import { ELITE_MODS, type EliteModId, eliteHpMult, rollMods } from './elites';
@@ -329,7 +331,9 @@ export class SurvivalPlanner {
     const base = { number: n, hpMult: hp, damageMult: dmg, speedMult: t.speedMult, prepTime: prepTime(n), clearReward: Math.round((60 + Math.min(n, 2000) * 15) * (this.segment && n >= this.segment.from && n <= this.segment.to ? this.segment.cores : 1)), plan };
     if (n <= HAND_WAVES.length && !plan.event && !plan.boss) return { ...base, spawns: expand(HAND_WAVES[n - 1], t.countMult) };
     const r = mulberry32(h32(this.seed >>> 0, n, 0xc0de));
-    return { ...base, spawns: composeSpawns(n, plan, t, r, this.faction) };
+    const spawns = composeSpawns(n, plan, t, r, this.faction);
+    if (namedWave(this.seed, n, plan)) applyNamed(spawns, this.seed, n, t.maxMods);
+    return { ...base, spawns };
   }
 }
 
@@ -354,7 +358,8 @@ export function composeSpawns(n: number, plan: WavePlan, t: ThreatTier, r: () =>
   const modRoll = { wave: n, weights: faction?.mods };
   const gates = [...plan.gates].sort(() => r() - 0.5);
   const k = Math.max(0, n - 3);
-  const duration = (30 + Math.min(40, k * 2.5)) * (plan.theme === 'swarm' ? 0.7 : 1);
+  const duration = surgeWindow(n, plan.theme === 'swarm');
+  const surges = surgeCount(n);
   const groups: (Group & { mods?: EliteModId[]; tag?: SpawnEntry['tag']; hpMult?: number; encounter?: number })[] = [];
   let budget = plan.budget;
 
@@ -423,7 +428,7 @@ export function composeSpawns(n: number, plan: WavePlan, t: ThreatTier, r: () =>
       const count = Math.min(left, Math.ceil(c / packets));
       left -= count;
       if (count <= 0) break;
-      const start = 1 + (kd === 'engineer' ? 4 : 0) + ((i + r() * 0.6) / packets) * duration;
+      const start = 1 + (kd === 'engineer' ? 4 : 0) + surgeTime((i + r() * 0.6) / packets, duration, surges);
       const gate = gates[(i + Math.floor(r() * gates.length)) % gates.length];
       const interval = swarm ? EVENT_TUNING.swarmInterval * 0.6 : kd === 'rusher' ? 0.45 : Math.max(0.7, 1.8 - k * 0.04);
       // Elite roll per member: split the packet member out as its own group.

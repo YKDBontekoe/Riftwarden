@@ -3,6 +3,7 @@ import type { Game } from '@riftwarden/game/core/Game';
 import { type HitKind, uiEvents } from '@riftwarden/game/ui/store';
 import { useHud } from '../useHud';
 import { Num } from './widgets';
+import { chainTier, frenzyAt } from '@riftwarden/rules/combat/frenzy';
 
 export function Crosshair() {
   const spread = useHud((s) => s.spread);
@@ -160,10 +161,11 @@ export function DamageNumbers({ game }: { game: Game }) {
     const container = host.current;
     if (!container || damageNumbers === 'off') return;
     const reduced = reduceMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    type Live = Num & { total: number; kind: HitKind; pop: number; target?: number; player: boolean };
+    type Live = Num & { total: number; kind: HitKind; pop: number; target?: number; player: boolean; cross: boolean };
     // Element tint (non-kinetic) and affinity mark: ▲ weak (bigger), ▼ resisted (dimmer).
-    const cls = (kind: HitKind, player: boolean, el?: string, aff?: number) =>
-      `dmg ${kind} ${player ? 'own' : 'ally'}${el && el !== 'none' && el !== 'kinetic' ? ` el-${el}` : ''}${aff === 1 ? ' aff-weak' : aff === -1 ? ' aff-resist' : ''}`;
+    // Crossfire (drone + tower on the same machine) adds a mark in front of the number.
+    const cls = (kind: HitKind, player: boolean, el?: string, aff?: number, cross?: boolean) =>
+      `dmg ${kind} ${player ? 'own' : 'ally'}${el && el !== 'none' && el !== 'kinetic' ? ` el-${el}` : ''}${aff === 1 ? ' aff-weak' : aff === -1 ? ' aff-resist' : ''}${cross ? ' cross' : ''}`;
     const live: Live[] = [];
     const pool: HTMLDivElement[] = [];
     const personal = new Map<number, Live>();
@@ -182,7 +184,8 @@ export function DamageNumbers({ game }: { game: Game }) {
       if (merge && merge.t < MERGE_WINDOW) {
         merge.total += e.amount;
         if (KIND_RANK[e.kind] >= KIND_RANK[merge.kind]) merge.kind = e.kind;
-        merge.el.className = cls(merge.kind, e.player, e.el, e.aff);
+        merge.cross ||= !!e.cross;
+        merge.el.className = cls(merge.kind, e.player, e.el, e.aff, merge.cross);
         merge.el.textContent = String(merge.total);
         merge.x = e.x;
         merge.y = e.y;
@@ -197,12 +200,12 @@ export function DamageNumbers({ game }: { game: Game }) {
         drop(live.splice(Math.max(0, ally), 1)[0]);
       }
       const el = pool.pop() ?? document.createElement('div');
-      el.className = cls(e.kind, e.player, e.el, e.aff);
+      el.className = cls(e.kind, e.player, e.el, e.aff, e.cross);
       el.textContent = String(e.amount);
       el.style.display = 'block';
       el.style.opacity = '0';
       if (!el.parentElement) container.appendChild(el);
-      const n: Live = { el, x: e.x, y: e.y, z: e.z, t: 0, dx: (Math.random() - 0.5) * 40, total: e.amount, kind: e.kind, pop: 1, target: e.target, player: e.player };
+      const n: Live = { el, x: e.x, y: e.y, z: e.z, t: 0, dx: (Math.random() - 0.5) * 40, total: e.amount, kind: e.kind, pop: 1, target: e.target, player: e.player, cross: !!e.cross };
       live.push(n);
       if (e.target !== undefined) byTarget.set(e.target, n);
     });
@@ -260,12 +263,15 @@ export function KillChain() {
     };
   }, []);
   if (!st) return null;
-  const tier = st.n >= 12 ? 'max' : st.n >= 6 ? 'hot' : '';
-  const label = st.n >= 12 ? 'OVERDRIVE' : st.n >= 6 ? 'RAMPAGE' : 'CHAIN';
+  // Tiers follow the frenzy payouts (rules/combat/frenzy): every 5th kill vents heat and charges the ultimate.
+  const tier = chainTier(st.n);
+  const label = tier === 'max' ? 'OVERDRIVE' : tier === 'hot' ? 'FRENZY' : 'CHAIN';
+  const paid = frenzyAt(st.n);
   return (
     <div className={`kill-chain ${tier}`}>
       <b key={st.id}>×{st.n}</b>
       <span>{label}</span>
+      {paid && <em key={`p${st.id}`} data-testid="frenzy-payout">{paid.level === 2 ? 'VENTED · ULT +' : 'HEAT −50% · ULT +'}</em>}
     </div>
   );
 }

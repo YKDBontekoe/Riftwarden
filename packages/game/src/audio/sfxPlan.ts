@@ -21,6 +21,8 @@ export interface CueDef {
   cooldown: number;
   /** Positional cues beyond this many metres are skipped (no voice spent). */
   range: number;
+  /** Base playback rate (a sample reused for another cue at a different pitch); default 1. */
+  rate?: number;
 }
 
 export const CUES = {
@@ -33,6 +35,8 @@ export const CUES = {
   overheat: { files: ['overheat-1'], bus: 'sfx', gain: 0.6, pitchSpread: 0.03, priority: 4, maxVoices: 1, cooldown: 0.5, range: 40 },
   weaponSwitch: { files: ['weapon-switch-1'], bus: 'sfx', gain: 0.5, pitchSpread: 0.04, priority: 2, maxVoices: 1, cooldown: 0.08, range: 40 },
   abilityUse: { files: ['ability-use-1'], bus: 'sfx', gain: 0.7, pitchSpread: 0.05, priority: 4, maxVoices: 2, cooldown: 0.1, range: 70 },
+  // Kill-chain frenzy payout (heat vented, ult and dash): the ability sample pitched up.
+  frenzy: { files: ['ability-use-1'], bus: 'sfx', gain: 0.65, pitchSpread: 0.02, priority: 5, maxVoices: 1, cooldown: 0.3, range: Infinity, rate: 1.25 },
   dash: { files: ['dash-1'], bus: 'sfx', gain: 0.5, pitchSpread: 0.08, priority: 2, maxVoices: 2, cooldown: 0.1, range: 40 },
   partOff: { files: ['part-off-1', 'part-off-2'], bus: 'sfx', gain: 0.6, pitchSpread: 0.08, priority: 3, maxVoices: 2, cooldown: 0.08, range: 50 },
   lootDrop: { files: ['loot-drop-1'], bus: 'sfx', gain: 0.6, pitchSpread: 0.05, priority: 3, maxVoices: 2, cooldown: 0.12, range: Infinity },
@@ -41,10 +45,15 @@ export const CUES = {
   enemyShot: { files: ['enemy-shot-1', 'enemy-shot-2'], bus: 'sfx', gain: 0.45, pitchSpread: 0.1, priority: 2, maxVoices: 4, cooldown: 0.06, range: 60 },
   hit: { files: ['hit-1', 'hit-2', 'hit-3'], bus: 'sfx', gain: 0.5, pitchSpread: 0.1, priority: 2, maxVoices: 5, cooldown: 0.025, range: 45 },
   crit: { files: ['crit-1'], bus: 'sfx', gain: 0.6, pitchSpread: 0.04, priority: 4, maxVoices: 2, cooldown: 0.05, range: 60 },
+  // Heavy kills (elites, bosses, big chassis) add a low, slightly slowed blast under the kill cue.
+  heavyKill: { files: ['explosion-1'], bus: 'sfx', gain: 0.85, pitchSpread: 0.05, priority: 5, maxVoices: 2, cooldown: 0.1, range: 90, rate: 0.7 },
   kill: { files: ['kill-1'], bus: 'sfx', gain: 0.7, pitchSpread: 0.08, priority: 4, maxVoices: 3, cooldown: 0.04, range: 60 },
   shieldHit: { files: ['shield-hit-1'], bus: 'sfx', gain: 0.5, pitchSpread: 0.08, priority: 2, maxVoices: 3, cooldown: 0.04, range: 45 },
   impactMetal: { files: ['impact-metal-1', 'impact-metal-2'], bus: 'sfx', gain: 0.45, pitchSpread: 0.12, priority: 1, maxVoices: 3, cooldown: 0.05, range: 40 },
   explosion: { files: ['explosion-1'], bus: 'sfx', gain: 0.9, pitchSpread: 0.08, priority: 5, maxVoices: 3, cooldown: 0.06, range: 120 },
+  // Hostile ground attacks (telegraph rings): a warning when one arms on or near the drone, a deep thump when it lands.
+  incoming: { files: ['warning-1'], bus: 'sfx', gain: 0.42, pitchSpread: 0.03, priority: 5, maxVoices: 1, cooldown: 0.4, range: Infinity, rate: 1.3 },
+  hostileBlast: { files: ['explosion-1'], bus: 'sfx', gain: 0.8, pitchSpread: 0.07, priority: 4, maxVoices: 3, cooldown: 0.07, range: 90, rate: 0.8 },
   alert: { files: ['alert-1'], bus: 'sfx', gain: 0.6, pitchSpread: 0, priority: 6, maxVoices: 1, cooldown: 1.5, range: Infinity },
   warning: { files: ['warning-1'], bus: 'sfx', gain: 0.6, pitchSpread: 0, priority: 6, maxVoices: 1, cooldown: 1.5, range: Infinity },
   uiClick: { files: ['ui-click-1'], bus: 'ui', gain: 0.6, pitchSpread: 0.03, priority: 3, maxVoices: 2, cooldown: 0.03, range: Infinity },
@@ -68,6 +77,31 @@ export function shotCue(family: string): SfxCue {
     case 'flamer': return 'beamTick';
     default: return 'shotPlasma';
   }
+}
+
+/** Hostile telegraph audio (see `telegraphWarning`, `landVolume`). */
+export const HOSTILE_AUDIO = {
+  /** Metres outside a telegraph's ring that still warn. */
+  warnMargin: 5,
+  /** Telegraphs shorter than this (s) are too fast to react to and only thump on landing. */
+  minWarn: 0.35,
+} as const;
+
+/**
+ * Volume (0 = none) of the "incoming" warning when a ground telegraph arms `dist` metres from the drone: full inside
+ * the ring, fading to 40% at the warning margin, silent beyond it. Ground attacks used to arm silently, so a strike
+ * behind the player was only noticed when it hit.
+ */
+export function telegraphWarning(dist: number, radius: number, duration: number): number {
+  if (!(duration >= HOSTILE_AUDIO.minWarn) || !Number.isFinite(dist)) return 0;
+  const edge = dist - Math.max(0, radius);
+  if (edge > HOSTILE_AUDIO.warnMargin) return 0;
+  return edge <= 0 ? 1 : 1 - (0.6 * edge) / HOSTILE_AUDIO.warnMargin;
+}
+
+/** Landing thump volume by blast radius: small charges stay below boss stomps. */
+export function landVolume(radius: number): number {
+  return Math.min(1, Math.max(0.5, 0.45 + (Number.isFinite(radius) ? radius : 0) / 10));
 }
 
 /** Voices alive at once across all cues. */
@@ -143,7 +177,7 @@ export class VoiceBudget {
     if (steal !== null) this.voices = this.voices.filter((v) => v.id !== steal);
 
     const file = def.files[Math.min(def.files.length - 1, Math.floor(rand() * def.files.length))]!;
-    const rate = 1 + (rand() * 2 - 1) * def.pitchSpread;
+    const rate = (def.rate ?? 1) * (1 + (rand() * 2 - 1) * def.pitchSpread);
     const id = this.next++;
     this.voices.push({ id, cue: req.cue, priority: def.priority, gain, end: now + req.duration(file) / rate });
     this.lastPlay.set(req.cue, now);

@@ -28,6 +28,15 @@ export function isExpired(droppedWave: number, clearedWave: number): boolean {
   return clearedWave >= expiresAfterWave(droppedWave);
 }
 
+/**
+ * Junk: a common enemy or wave drop that would neither raise the build score nor beat anything owned becomes salvage at
+ * once (its scrap value, no pickup to walk to). Commons are ~60% of all drops and after the first hour almost none
+ * matter; uncommons and up always land (sockets, affixes). See docs/systems/loot-equipment.md "Junk conversion".
+ */
+export function isJunkDrop(rarityIndex: number, f: { upgrade: boolean; newBest: boolean; unique: boolean }): boolean {
+  return rarityIndex === 0 && !f.upgrade && !f.newBest && !f.unique;
+}
+
 /** Whether a new drop of this rarity becomes salvage instead of a pickup. */
 export function convertsToSalvage(count: number, r: RarityId): boolean {
   if (count >= HARD_LIMIT) return true;

@@ -3,6 +3,27 @@
 > Moved verbatim from the old root `CLAUDE.md` (2026-11). Quoted section names (e.g. "Loot depth", "Run map") refer to other files in this folder (index: [README.md](README.md)). Test counts are the numbers recorded when the work landed, not current totals.
 
 - **Survival director** (`survival/plan.ts`): `SurvivalPlanner(seed, tier)` decides per wave `{theme, event, boss, evolution, gates, budget}` sequentially from wave 1 (memoised), so plans depend on history (boss gaps, event cooldowns/repeat gaps, theme repetition) and are reproducible: seed = `(cfg.seed ?? hash(run id)) ^ 0x6d2b79f5` (`__rift.planFor(seed, tier, n)` mirrors it). Waves 1-3 stay hand-designed unless an event/boss is forced. `compose(n)` spends `waveBudget(n, tier)` (linear + mild quadratic x tier `budgetMult`) over the theme's kind mix using `ENEMY_COST`, with unlock waves (`ENEMY_UNLOCK`, pulled earlier by tier `unlockShift`), elite rolls (`eliteChance`, `maxModsFor`, elite cap), and a spawn cap (`spawnCap`, max 120, divided by the tier count multiplier): **surplus budget becomes per-spawn hpMult, never more entities**. Health/damage multipliers are the old `hpMultiplier`/`damageMultiplier` x tier (finite to wave 1e6; `safeWave`). `WaveManager` takes a `compose` callback (legacy `getWave` remains for old tests); `jumpTo`/`recompose` serve dev tools.
+- **Surges** (`waves/surges.ts`): planned waves spawn their packets in surges, not a flat trickle. The spawn window is
+  `26 + min(20, 1.6 * (n - 3))` s before `PACE.spawnTempo` (x0.7 on swarm waves; was `30 + min(40, 2.5k)`), split into
+  2 surges (3 from wave 16) with 32% of the window as breathers between them (`surgeTime` maps a packet's even slot into
+  the surges). Pure timing: `composeSpawns` draws the same random numbers, so kinds, tags, mods, hpMult and gates per
+  seed are unchanged (checked over 40 seeds x RL 1/5/12 x 40 waves); only spawn times and order move. Over 60 seeds,
+  waves 6-30: last spawn 40.2 -> 30.1 s, densest 5 s holds 34% of a wave (was 25%), longest lull 6.9 s (was 5.1 s).
+  The elite-assault squad lands at 40% of the window, inside the first breather. Bot playtest (procedural seed 1234,
+  10 waves, 3 runs each; the wave seed is random per run): 393 -> 374 s mean (416/390/374 -> 372/374/376), within the
+  bot's run-to-run noise; the bot aims through walls, so it does not show the straggler marks' effect.
+- **Surge callouts** (`surgeCalls` in `waves/surges.ts`, `WaveManager` hook `onSurge`): a pause of 3 s or more in a
+  wave's spawn schedule starts a new surge; each one after the first is announced 2 s ahead with an orange alert
+  "SURGE i/n INBOUND" (and its warning cue). Derived from spawn times only, so hand waves with gaps announce too.
+  Alerts are broadcast UI events, so co-op replicas show them. Tests: `tests/wave-surges.test.ts`, e2e-combat M7.
+- **Named mini-bosses** (`survival/named.ts`, applied in `SurvivalPlanner.compose`): from wave 6 one planned wave in
+  three (hash of seed and wave; never boss or event waves) promotes the middle plain spawn of its heaviest eligible kind
+  (bulwark, enforcer, crawler, burrower, marksman, walker) to a named elite: a generated title ("Vex the Unbroken"),
+  2 modifiers (3 from wave 15 where the tier allows it), x3 durability on top of the modifiers' own, `tag: 'named'`.
+  Arrival: red banner with the title; destruction: orange banner and the `named` drop source (1 guaranteed rare+ roll,
+  on top of the elite table). Own hash stream: rolls and compositions of every other spawn are unchanged. The progression
+  sim counts the `named` source (all pacing targets hold). Co-op: banners replicate; replicas show the modifier name
+  ("Armored Bulwark") over the elite instead of the title. Tests: `tests/named-elites.test.ts`, e2e-combat M8.
 - **Bosses** are scheduled from `tier.bossFirstWave`, min gap `max(4, 7 - n/25)` with rising probability (forced after the window), never on evolution waves, alternating towards the less-met boss; repeat encounters get `bossScaling(k)` (log HP, faster cadence, extra summons, variants). Boss waves = boss + 45% escort budget. Warned in the prep phase (banner, alarm, HUD INCOMING chip).
 - **Enemies**: `EnemyManager` is generic now: M0 kinds keep their inline logic; others register a `Behavior {create, spawn, update, damageMod, death, dying, release, hud}` (state in `e.ai`). `damage()` resolves behaviour modifiers (directional shields use `HitInfo.from`, phase immunity, boss weakpoints), then elite plating, for every source. `death()` may return seconds: the wreck leaves `active` (untargetable) and plays `dying()` before release (boss destruction sequences). `prebuild()` creates one of each rig at arena build; `prewarm()` (called each prep from the coming composition) builds pool objects one per frame.
   - Enforcer: frontal energy shield (x0.2 within ~70 deg) unless shocked/frozen/attacking; rear generator weakpoint; slams (telegraphed ring) towers/drone/reactor within reach. Artillery: stops at 30 m from the reactor, charges 2.1 s (laser + ground marker) then lobs a shell at the reactor rim or the nearest active tower (bias 55%); 12% max-HP damage or shock/freeze during the charge interrupts it; retreats along its own lane when the drone closes in. Engineer: holds 6 m behind the leading ally, heals (bosses at a tiny rate), restores shields, empowers (`buffT`: +30% dmg, +25% speed). Courier (HVT): orbits at 24 m / 6.8 m altitude, phase-shield windows, orbs, escapes after 45 s.

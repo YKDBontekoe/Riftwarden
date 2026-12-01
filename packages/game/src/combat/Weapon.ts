@@ -258,6 +258,16 @@ export class Weapon {
     return { heat: this.heat, overheated: this.overheated };
   }
 
+  /** Remove a fraction of the heat at once (kill-chain frenzy); falling below the recovery point ends a lockout. */
+  vent(fraction: number): void {
+    if (!(fraction > 0)) return;
+    this.heat = Math.max(0, this.heat * (1 - Math.min(1, fraction)));
+    if (this.overheated && this.heat <= this.def.overheatRecover) {
+      this.overheated = false;
+      this.anim.impulse(-1.2, 0);
+    }
+  }
+
   restoreHeat(s: HeatState): void {
     this.heat = s.heat;
     this.overheated = s.overheated;

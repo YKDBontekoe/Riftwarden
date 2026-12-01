@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CUES, distanceGain, MAX_VOICES, SFX_CUES, SFX_FILES, VoiceBudget } from '@riftwarden/game/audio/sfxPlan';
+import { CUES, distanceGain, HOSTILE_AUDIO, landVolume, MAX_VOICES, SFX_CUES, SFX_FILES, telegraphWarning, VoiceBudget } from '@riftwarden/game/audio/sfxPlan';
 import { lootCue, toneCue } from '@riftwarden/game/audio/eventCues';
 import { DEFAULT_SETTINGS, sanitizeSettings } from '@riftwarden/game/core/settings';
 
@@ -83,6 +83,30 @@ describe('sound-effect plan', () => {
     const b = new VoiceBudget();
     expect(b.request({ cue: 'uiConfirm', duration: dur }, 0, fixed(0.5))?.gain).toBeCloseTo(CUES.uiConfirm.gain, 6);
     expect(SFX_CUES.length).toBe(Object.keys(CUES).length);
+  });
+
+  it('a cue base rate re-pitches a shared sample', () => {
+    const v = new VoiceBudget().request({ cue: 'hostileBlast', duration: dur }, 0, fixed(0.5));
+    expect(v?.file).toBe('explosion-1');
+    expect(v?.rate).toBeCloseTo(CUES.hostileBlast.rate, 6);
+  });
+});
+
+describe('hostile telegraph audio', () => {
+  it('warns inside and just outside the ring, never far away or for instant attacks', () => {
+    expect(telegraphWarning(1, 4, 1)).toBe(1);
+    expect(telegraphWarning(4 + HOSTILE_AUDIO.warnMargin, 4, 1)).toBeCloseTo(0.4, 6);
+    expect(telegraphWarning(4 + HOSTILE_AUDIO.warnMargin + 0.01, 4, 1)).toBe(0);
+    expect(telegraphWarning(0, 4, 0.1)).toBe(0);
+    expect(telegraphWarning(Number.NaN, 4, 1)).toBe(0);
+    for (let d = 0; d < 12; d += 0.5) expect(telegraphWarning(d, 3, 1)).toBeGreaterThanOrEqual(telegraphWarning(d + 0.5, 3, 1));
+  });
+
+  it('bigger blasts land louder within bounds', () => {
+    expect(landVolume(1)).toBe(0.55);
+    expect(landVolume(3.2)).toBeLessThan(landVolume(6));
+    expect(landVolume(100)).toBe(1);
+    expect(landVolume(Number.NaN)).toBe(0.5);
   });
 });
 

@@ -222,6 +222,14 @@ foundation (pipeline, engine, settings), the **combat hooks** and the **event-dr
   red -> `alert`, orange -> `warning` (waves, bosses, events, milestones; cyan / white stay silent), `loot` drop (rare+,
   louder with rarity), pickup, full (-> `uiDeny`), `hurt` on hull -> `playerHurt`, `econ` (committed HQ transaction) ->
   `uiConfirm`. Enemy bolts: `Effects.spawnProjectile` plays `enemyShot` at the muzzle (range 60 m).
+- **Hostile ground attacks** (`audio/hostileCues.ts`, bound to `Telegraphs.onArm` / `onLand`): every telegraphed ground
+  attack (artillery and boss shells, enforcer slams, sapper charges, volatile deaths, discharges, novas, grid strikes,
+  stomps) arms and lands through a telegraph ring, so the ring drives the sound in solo and on co-op replicas alike.
+  Arming within the ring or 5 m of it plays `incoming` (the warning sample at 1.3x, `telegraphWarning`: full inside,
+  40% at the margin, nothing for attacks shorter than 0.35 s); a ring that runs out, or is cancelled within 0.12 s of
+  its end (owners cancel on the impact frame), plays `hostileBlast` at the ring (the explosion sample at 0.8x, louder
+  with radius, `landVolume`). A ring cancelled earlier (its enemy died) stays silent. Before this, hostile blasts had
+  no sound at all. `CueDef.rate` sets a base playback rate so one sample can serve several cues.
 - **UI sounds** (`apps/client/src/ui/uiSounds.ts`, `installUiSounds()`): two delegated document listeners, so no
   component wiring: click on a button / tab / link ticks (`uiClick`; disabled -> `uiDeny`), hover ticks softly
   (`uiHover`). The first click also unlocks the audio context.
@@ -229,9 +237,10 @@ foundation (pipeline, engine, settings), the **combat hooks** and the **event-dr
   fills older saves, no save bump.
 - **Tests**: `tests/sfx-plan.test.ts` (7: every cue file exists and none is orphaned, injected-random variant and
   pitch, cooldown, per-cue cap and louder-steals, global priority stealing and retirement, range cull and falloff,
-  settings defaults, `shotCue` mapping). e2e-combat B4 (the shoot-off plays shot, hit and part-loss cues), M1 (holding
+  settings defaults, `shotCue` mapping, cue base rate, `telegraphWarning` / `landVolume`). e2e-combat B4 (the shoot-off plays shot, hit and part-loss cues), M1 (holding
   fire plays the shot cue, a dash plays the dash cue) and M2 (button click, red alert, epic drop, enemy bolt each request
-  their cue via `__rift.events` / `__rift.sfx.requested`); `toneCue` / `lootCue` unit tests.
+  their cue via `__rift.events` / `__rift.sfx.requested`) and M3 (a telegraph on the drone warns and lands; a far ring
+  cancelled early stays silent); `toneCue` / `lootCue` unit tests.
 - **Not yet**: slide / grapple / ultimate-specific cues, beam and flamer loops (a short tick cue is used), per-archetype
   enemy cues (charge-ups, slams, boss telegraphs; today bosses and events sound through their banners), deployable
   sounds, ambience, optional captions for warning cues, and a jackpot sting for exotic+ drops.

@@ -21,12 +21,26 @@ Goal: high-tempo play (think VOIDBREAKER): fast enemies, little dead time, momen
   settles instead of snapping the old dip in one frame; peaks are unchanged, pinned by `tests/eye-motion.test.ts`), carried overspeed widens the FOV (`speedFov`) and adds aberration +
   vignette (`PostFx.speed`, `Game.motionFx`, both off with reduced motion); a dash start kicks the lens. Server
   `MAX_SPEED` = `MOVE.dashSpeed + 4`.
+- **Straggler marks** (`rules/waves/stragglers.ts`, `apps/client/src/ui/hud/Stragglers.tsx`): once a wave has held at
+  3 or fewer machines left (alive + queued; `Game.waveLeft`, replicas read the server count) for 2 s, each living one
+  gets a threat-red chevron with its distance, or an edge arrow toward it when off screen (an ellipse inset 90 / 120 px,
+  clear of the compass and the bottom panels). The playtest bot spent ~60% of combat time with enemies alive but out of
+  sight, mostly the last walkers of a wave on the lanes. Browser check: e2e-combat M4.
+- **Kill-chain frenzy** (`rules/combat/frenzy.ts`, `PlayerCombat.kill` -> host `frenzy` -> `applyFrenzy`): every 5th
+  kill in a chain pays out. At 5: vent 50% of the weapon's heat, +6% ultimate, half a dash; from 10 (every 5th): vent all
+  heat (also ends an overheat lockout via `Weapon.vent`), +12% ultimate, a full dash. Cue `frenzy` (the ability sample
+  at 1.25x). The chain HUD tiers follow the payouts (FRENZY from 5, OVERDRIVE from 10; was RAMPAGE 6 / OVERDRIVE 12) and
+  show the payout line. Co-op: the server charges the avatar's ultimate (`ServerGame.frenzy`); the replica vents its own
+  weapon and refunds its dash when its personal `chain` event arrives (heat and dashes are client-side, like the kill
+  dash refund). Tests: `tests/crossfire-frenzy.test.ts`, e2e-combat M6.
 - **Kill feel** (`rules/combat/killFeel.ts` decides, `PlayerCombat.killFeedback` applies; called from `Director.deal`
   via `Game.killFeedback` for every kill with the source kind). Drone weapon kills (`source.kind === 'weapon'`): hitstop
   dilates *hostile* time only, 0.07 s x0.08 (heavy = elite/boss/HVT/def hp >= 150: 0.14 s x0.03), crits +0.02 s and a
   crit stinger, camera trauma 0.08 (heavy 0.3) + 0.02 per chain step from the third kill (cap +0.1), kill flash 0.5
   (heavy 0.8) and kill light 3 (heavy 5.5); caps 0.18 s / 0.4 trauma. Tower and effect kills (arc jumps, hazards,
   statuses): no hitstop or shake, a 0.3 flash, 1.6 light and a 0.45-volume kill cue, only within 30 m of the drone.
+  Heavy kills layer a low blast (`boom`, cue `heavyKill`: the explosion sample at 0.7x rate) under the kill cue, full
+  volume for drone kills and 0.6 for tower / effect kills within 30 m.
   Setting **Kill impact** (`settings.killFeel` 0-1, Settings > Accessibility next to Camera shake) scales hitstop and
   trauma, never the flash. `hitstopEnabled = false` on the co-op server; `ServerGame.killFeedback` passes only weapon
   kills on, so tower kills do not flood clients with flashes. `PlayerCombat.kill` (direct weapon hits) keeps the dash

@@ -14,6 +14,7 @@ import type { Palette } from '../visuals/materials';
 import type { TurretRig } from '../visuals/models';
 import { buildTowerRig } from '../visuals/towers';
 import { recycleRefund, repairCost, towerMaxHp } from '@riftwarden/rules/towers/durability';
+import { painted, towerTargetScore } from '@riftwarden/rules/combat/crossfire';
 
 export interface TurretContext {
   enemies: readonly Enemy[];
@@ -27,6 +28,8 @@ export interface TurretContext {
   /** Performs the tower's archetype attack (damage goes through the shared pipeline). `target` is null for field emitters. */
   attack(t: Turret, target: Enemy | null, mult: number): void;
   panFor(p: Vector3): { pan: number; volume: number };
+  /** Run clock (s): the drone's paint on a target fades with it. */
+  now(): number;
 }
 
 export interface TurretHitboxMeta {
@@ -217,14 +220,17 @@ export class Turret {
   pickTarget(range: number, ctx: TurretContext): Enemy | null {
     let best: Enemy | null = null;
     let bestScore = Infinity;
+    const now = ctx.now();
     for (const e of ctx.enemies) {
       if (!e.alive || e.hidden) continue;
       const c = e.center(TMP);
       const dx = c.x - this.pos.x;
       const dz = c.z - this.pos.z;
       if (dx * dx + dz * dz > range * range) continue;
-      // Priority: closest to the reactor (least remaining path); missile batteries prefer bosses and elites.
-      const score = e.remaining - (this.st.archetype === 'missile' ? (e.def.role === 'boss' ? 1e6 : 0) + (e.elite || e.def.role === 'hvt' ? 1e4 : 0) : 0);
+      // Priority: closest to the reactor (least remaining path), pulled forward for the drone's painted target
+      // (crossfire focus); missile batteries prefer bosses and elites.
+      const bias = this.st.archetype === 'missile' ? (e.def.role === 'boss' ? 1e6 : 0) + (e.elite || e.def.role === 'hvt' ? 1e4 : 0) : 0;
+      const score = towerTargetScore(e.remaining, painted(now, e.droneHitAt), bias);
       if (score >= bestScore) continue;
       if (!ctx.los(this.head, c)) continue;
       best = e;

@@ -12,7 +12,9 @@ export interface SpawnEntry {
   /** M6: elite modifiers. */
   mods?: EliteModId[];
   /** M6: role in the encounter (boss, event target, elite squad, swarm). */
-  tag?: 'boss' | 'hvt' | 'squad' | 'swarm';
+  tag?: 'boss' | 'hvt' | 'squad' | 'swarm' | 'named';
+  /** Named mini-boss title (survival/named.ts). */
+  name?: string;
   /** M6: extra health multiplier for this spawn (swarm, elites, budget overflow). */
   hpMult?: number;
   /** M6: boss encounter index (repeat variations). */

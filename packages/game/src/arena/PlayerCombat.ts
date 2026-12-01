@@ -8,6 +8,7 @@ import type { Director } from '../combat/Director';
 import type { CombatStats } from '@riftwarden/rules/combat/stats';
 import { isBurning, isChilled, isFrozen, speedFactor } from '@riftwarden/rules/combat/status';
 import type { ShotOutcome, ShotRequest, SurfaceImpact, Weapon, WeaponFxHooks } from '../combat/Weapon';
+import { frenzyAt, type FrenzyReward } from '@riftwarden/rules/combat/frenzy';
 import type { WeaponDef, WeaponFamily } from '@riftwarden/rules/data/defs';
 import type { Enemy, EnemyManager } from '../enemies/EnemyManager';
 import type { Turret } from '../defense/Turrets';
@@ -21,6 +22,17 @@ import { UP } from '@riftwarden/rules/roguelite/upgrades';
 import { uiEvents } from '../ui/store';
 import { arenaDeckWetness } from '../visuals/textures';
 import { traceShot } from './shotTrace';
+
+/**
+ * The local drone's share of a kill-chain frenzy (rules/combat/frenzy): vent the weapon in hand, refund dashes and
+ * play the cue. Solo calls it from the combat host; the co-op replica calls it when its own chain event arrives (heat
+ * and dashes are client-side there, like the kill dash refund).
+ */
+export function applyFrenzy(weapon: Weapon, player: Player, r: FrenzyReward): void {
+  weapon.vent(r.vent);
+  player.refundDash(r.dash);
+  sfx.play('frenzy', { volume: r.level === 2 ? 1 : 0.75 });
+}
 
 /** Seconds between kills that keep a kill chain going. */
 export const KILL_CHAIN_WINDOW = 2.5;
@@ -51,6 +63,8 @@ export interface CombatHost {
   uniques(): ReadonlySet<string>;
   /** Add a fraction (0..1) of a full ultimate charge to the drone firing right now. */
   chargeUlt(fraction: number): void;
+  /** Kill-chain frenzy payout on the drone firing right now (heat vent and dash on the local drone; see applyFrenzy). */
+  frenzy(r: FrenzyReward): void;
   /** Take a fraction (0..1) of each ability's full cooldown off the drone firing right now. */
   refundCooldowns(fraction: number): void;
   hitstop(seconds: number, scale: number): void;
@@ -344,6 +358,8 @@ export class PlayerCombat {
     p.chain = this.h.runTime - p.chainAt <= KILL_CHAIN_WINDOW ? p.chain + 1 : 1;
     p.chainAt = this.h.runTime;
     if (p.chain >= 2) uiEvents.emit('chain', p.chain);
+    const fr = frenzyAt(p.chain);
+    if (fr) this.h.frenzy(fr);
     // Unique gear: kill rewards.
     const gear = this.h.uniques();
     if (gear.has('u_mantle')) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.04);
@@ -370,6 +386,7 @@ export class PlayerCombat {
     // Drone kills already play the kill cue in `feedback`; remote kills get a quieter one of their own.
     if (source !== 'drone' && f.volume > 0) sfx.play('kill', { at: c, volume: f.volume });
     if (f.stinger) sfx.play('crit', { at: c, volume: 0.8 });
+    if (f.boom > 0) sfx.play('heavyKill', { at: c, volume: f.boom });
   }
 
   /** Status weight per hit of the weapon in hand (hits per second incl. pellets). */

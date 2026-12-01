@@ -3,6 +3,7 @@ import { getWave } from '@riftwarden/rules/waves/waves';
 import type { WavePhase } from '../ui/store';
 import { NO_SCALING, type WaveScaling } from '@riftwarden/rules/progression/tiers';
 import { PACE } from '@riftwarden/rules/waves/pace';
+import { surgeCalls } from '@riftwarden/rules/waves/surges';
 
 export interface WaveHooks {
   spawn(entry: SpawnEntry, wave: WaveDef): void;
@@ -10,6 +11,8 @@ export interface WaveHooks {
   onWaveStart(wave: WaveDef): void;
   onWaveCleared(wave: WaveDef): void;
   onPrepStart(wave: WaveDef): void;
+  /** A later surge is about to arrive (`index` of `total`, from 2), `SURGE_CALL.lead` s ahead. */
+  onSurge?(index: number, total: number): void;
 }
 
 /** Concurrency cap keeps late waves performant; spawns queue behind it. */
@@ -32,6 +35,10 @@ export class WaveManager {
 
   /** M6: the survival director composes waves when provided (legacy generator otherwise). */
   compose: ((n: number) => WaveDef) | null = null;
+
+  /** Surge callout times of the current wave (hostile s) and how many have fired. */
+  private calls: number[] = [];
+  private callCursor = 0;
 
   constructor(private hooks: WaveHooks, public scaling: WaveScaling = NO_SCALING, compose?: (n: number) => WaveDef) {
     if (compose) {
@@ -93,6 +100,8 @@ export class WaveManager {
           this.phase = 'combat';
           this.elapsed = 0;
           this.cursor = 0;
+          this.calls = surgeCalls(this.wave.spawns.map((s) => s.time));
+          this.callCursor = 0;
           this.hooks.onWaveStart(this.wave);
         }
         break;
@@ -103,6 +112,10 @@ export class WaveManager {
           this.hooks.spawn(spawns[this.cursor], this.wave);
           this.cursor++;
           this.spawnedTotal++;
+        }
+        while (this.callCursor < this.calls.length && this.calls[this.callCursor] <= this.elapsed) {
+          this.callCursor++;
+          this.hooks.onSurge?.(this.callCursor + 1, this.calls.length + 1);
         }
         // Cap held the queue back: let time not run ahead too far.
         if (this.cursor < spawns.length && spawns[this.cursor].time < this.elapsed - 1) this.elapsed = spawns[this.cursor].time + 1;

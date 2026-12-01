@@ -37,6 +37,7 @@ export class PostFx {
   private ssao: SSAO2RenderingPipeline | null = null;
   private ssr: SSRRenderingPipeline | null = null;
   private aberration = 0;
+  private fullSamples = 1;
   private readonly grade = new CameraGrade();
   /** Per-location grade baselines (the HQ uses a calmer, brighter look). */
   baseExposure = 1.02;
@@ -46,7 +47,7 @@ export class PostFx {
   /** Situation mood offsets (see MoodDirector); zero in calm play and in the HQ. */
   mood = { exposure: 0, contrast: 0, vignette: 0 };
 
-  constructor(scene: Scene, engine: Engine, camera: Camera, high: boolean, wetReflections = false) {
+  constructor(private readonly scene: Scene, engine: Engine, private readonly camera: Camera, high: boolean, wetReflections = false) {
     // WebGPU always has multiple render targets; WebGL needs version 2 with draw buffers.
     const supportsGBuffer = engine.isWebGPU || (engine.getCaps().drawBuffersExtension && (engine as { webGLVersion?: number }).webGLVersion! >= 2);
     if (high && supportsGBuffer) {
@@ -101,7 +102,8 @@ export class PostFx {
 
     const p = new DefaultRenderingPipeline('pipe', true, scene, [camera]);
     this.pipeline = p;
-    p.samples = high ? 4 : 1; // crisper geometry edges on High (an FPS camera never rests, so TAA would stay off)
+    this.fullSamples = high ? 4 : 1;
+    p.samples = this.fullSamples; // crisper geometry edges on High (an FPS camera never rests, so TAA would stay off)
     p.fxaaEnabled = true;
     p.bloomEnabled = true;
     p.bloomThreshold = 1.0;
@@ -182,6 +184,32 @@ export class PostFx {
     ip.animate(this.baseExposure + lightning * 0.05 + this.mood.exposure, this.baseContrast + this.mood.contrast);
     ip.vignetteWeight = this.baseVignette + this.mood.vignette + 0.9 * speed;
     p.grain.intensity = this.baseGrain + tactical * 2.5;
+  }
+
+  /**
+   * Adaptive quality: shed the expensive passes in order (1 = MSAA off, 2 = also SSAO, 3 = also SSR); 0 restores what
+   * the preset built. Detaching a pipeline from the camera skips its passes without recompiling any material.
+   */
+  setLoad(level: 0 | 1 | 2 | 3): void {
+    if (level === this.load) return;
+    this.load = level;
+    this.pipeline.samples = level >= 1 ? 1 : this.fullSamples;
+    this.toggle(this.ssao, level < 2);
+    this.toggle(this.ssr, level < 3);
+  }
+
+  private load: 0 | 1 | 2 | 3 = 0;
+
+  /** Pipelines currently detached by `setLoad` (attach/detach only on a real change). */
+  private readonly shed = new Set<string>();
+
+  private toggle(p: SSAO2RenderingPipeline | SSRRenderingPipeline | null, on: boolean): void {
+    if (!p || on === !this.shed.has(p.name)) return;
+    if (on) this.shed.delete(p.name);
+    else this.shed.add(p.name);
+    const mgr = this.scene.postProcessRenderPipelineManager;
+    if (on) mgr.attachCamerasToRenderPipeline(p.name, this.camera);
+    else mgr.detachCamerasFromRenderPipeline(p.name, this.camera);
   }
 
   /** Meshes that should not write into the geometry buffer (the first-person viewmodel). */

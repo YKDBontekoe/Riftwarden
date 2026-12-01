@@ -19,13 +19,21 @@ decision: [ADR 0003](../decisions/0003-frame-pacing-adaptive-quality.md).
 - `core/adaptiveQuality.ts` [pure]: one-second windows judged by their 90th percentile frame time against the target
   (Settings > Display > Adaptive quality: Off / 60 / 120 / 144, default 60). Two overloaded windows step down, six
   windows with headroom step up, two-window cooldown after every change; frames over 250 ms (loading, tab switch) are
-  ignored. Levels: cosmetic effect density first (x0.7), then render resolution (x0.9 / 0.8 / 0.7 with effects down
-  to x0.45).
+  ignored. Levels (2026-12): effect density x0.7 with MSAA off, then SSAO off (x0.6), then SSR off (x0.5), and only
+  then render resolution (x0.85 / x0.7, effects x0.45). Resolution used to go from the second step (x0.9 / 0.8 / 0.7):
+  on a HiDPI laptop on High (2x, SSR + SSAO + 4x MSAA on 4x the pixels) the controller sat at x0.7 and the scene read as
+  pixelated, while the post passes it kept were the real cost. `adaptiveRenderScale` also floors adaptive steps at
+  the CSS resolution (render scale >= min(base, 1)): a 2x screen can fall to 1.4x at most, a 1x screen is never
+  lowered by adaptive quality (a lower base from the Low preset, the render-resolution setting or the pixel budget is
+  kept as set).
 - Applied by `Flow.applyAdaptive` (render scale in `Flow.resize`, `Game.setEffectLoad` -> `Effects.setDensity(level,
-  load)` and the atmosphere's ambient particles). Gameplay visuals (enemies, telegraphs, projectiles, HUD) are never
+  load)` and the atmosphere's ambient particles, `Game.setPostLoad` -> `PostFx.setLoad`: `pipeline.samples` 1 and the
+  SSAO / SSR pipelines detached from the camera, no material recompiles). Gameplay visuals (enemies, telegraphs, projectiles, HUD) are never
   scaled. A new scene keeps the level and measures afresh.
 - Off under `?test` (suites need fixed visuals) unless `flow.adaptiveUnderTest = true`. In headless SwiftShader every
-  frame exceeds the 250 ms cut-off, so the controller never acts there; real-time behaviour is unverified.
+  frame exceeds the 250 ms cut-off, so the controller never acts there; real-time behaviour is unverified. e2e-combat
+  M10 forces each level (High preset at 2x DPR in a scratch run: 2x / 2x / 2x / 2x / 1.7x / 1.4x with MSAA, SSAO and SSR
+  shed at levels 1-3, and everything restored at level 0).
 - F3 shows 1% / 0.1% low FPS and the p99 frame time (`core/frameStats.ts`, last 1200 frames) and `adaptive fx xN`
   when the effect load is below 1.
 

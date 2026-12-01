@@ -32,7 +32,7 @@ import type { RunStart } from '@riftwarden/protocol/protocol';
 import type { RunResult } from '@riftwarden/rules/progression/run';
 import { keyRemap, RETICLE_HEX, type Settings, saveSettings } from '@riftwarden/game/core/settings';
 import { FrameClock } from '@riftwarden/game/core/frameClock';
-import { AdaptiveQuality } from '@riftwarden/game/core/adaptiveQuality';
+import { AdaptiveQuality, adaptiveRenderScale } from '@riftwarden/game/core/adaptiveQuality';
 import { hashRunSeed } from '@riftwarden/rules/roguelite/upgrades';
 import { generateArena } from '@riftwarden/rules/world/arenaGen';
 import { ARENA, type ArenaLayout } from '@riftwarden/rules/world/layout';
@@ -185,7 +185,7 @@ export class Flow {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const ratio = q === 'low' ? 1 : dpr;
     const pixelBudget = q === 'high' ? 3840 * 2160 : q === 'medium' ? 3440 * 1440 : 1920 * 1080;
-    const scale = Math.min(ratio, Math.sqrt(pixelBudget / pixels)) * (this.settings.renderScale ?? 1) * this.adaptive.current.renderScale;
+    const scale = adaptiveRenderScale(Math.min(ratio, Math.sqrt(pixelBudget / pixels)) * (this.settings.renderScale ?? 1), this.adaptive.current.renderScale);
     this.engine.setHardwareScalingLevel(1 / scale);
   }
 
@@ -232,6 +232,7 @@ export class Flow {
   private applyAdaptive(): void {
     this.resize();
     this.arena?.setEffectLoad(this.adaptive.current.effects);
+    this.arena?.setPostLoad(this.adaptive.current.post);
   }
 
   /** Records a settings change for profile sync (core/prefsSync.ts; a no-op until it starts). */
@@ -780,6 +781,7 @@ export class Flow {
       // A new scene starts measuring afresh at the current level (loading frames are not load).
       this.adaptive.reset();
       this.arena?.setEffectLoad(this.adaptive.current.effects);
+      this.arena?.setPostLoad(this.adaptive.current.post);
       if (this.loopStopped) scene.useConstantAnimationDeltaTime = true;
       this.transitions++;
       const t2 = performance.now();

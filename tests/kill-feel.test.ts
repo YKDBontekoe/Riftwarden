@@ -22,6 +22,14 @@ describe('killFeel', () => {
     expect(killFeel(base).stinger).toBe(false);
   });
 
+  it('heavy kills layer a blast; near tower kills of heavies a quieter one, far ones none', () => {
+    expect(killFeel(base).boom).toBe(0);
+    expect(killFeel({ ...base, heavy: true }).boom).toBe(KILL_FEEL.boom.drone);
+    expect(killFeel({ ...base, heavy: true, source: 'tower' }).boom).toBe(KILL_FEEL.boom.remote);
+    expect(killFeel({ ...base, heavy: true, source: 'tower', dist: KILL_FEEL.remote.range + 1 }).boom).toBe(0);
+    expect(killFeel({ ...base, source: 'tower' }).boom).toBe(0);
+  });
+
   it('kill chains grow the shake from the third kill, capped', () => {
     const t = (chain: number) => killFeel({ ...base, chain }).trauma;
     expect(t(2)).toBe(t(1));

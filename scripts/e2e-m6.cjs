@@ -628,7 +628,8 @@ async function home(p) {
     await ev(p, () => window.__rift.flow.returnHome());
     await waitFor(p, () => window.__rift.state().location === 'home' && !window.__rift.state().busy);
     const after = await ev(p, () => { const d = window.__rift.profile.save; return { items: d.items.length, rec: d.records['3'], hist: d.history[0], milestones: d.milestones, weapon: d.loadout.weapon }; });
-    const summary = await p.waitForSelector('[data-testid=run-notes]', { timeout: 5000 }).then(() => true, () => false);
+    // The full summary sits in the collapsed "Full breakdown" disclosure since #51: attached, not visible.
+    const summary = await p.waitForSelector('[data-testid=run-notes]', { state: 'attached', timeout: 5000 }).then(() => true, () => false);
     check('I2 return home: secured equipment is in storage (uncollected drops are not)', after.items - before.items === r.secured && r.leftBehind >= 0, JSON.stringify({ gained: after.items - before.items, secured: r.secured, left: r.leftBehind }));
     check('K1 per-tier records + history reflect real run statistics (bosses, elites, damage)', after.rec && after.rec.bestWave === 10 && after.rec.bossesDefeated >= 1 && after.hist.bosses.length >= 1 && after.hist.playerDamage > 0 && after.hist.dev === false && summary, JSON.stringify({ rec: after.rec, hist: after.hist }));
     check('K2 milestones recorded (w10, boss1)', after.milestones.includes('w10') && after.milestones.includes('boss1'), JSON.stringify(after.milestones));

@@ -12,7 +12,8 @@ import { hasLost, LIMB_IDS } from '@riftwarden/rules/enemies/limbs';
 import { detachLimb } from '../enemies/limbRuntime';
 import type { WeaponSlot } from '../arena/WeaponSlots';
 import type { AbilitySlot } from '@riftwarden/rules/abilities/defs';
-import { shotOutcome } from '../arena/PlayerCombat';
+import { applyFrenzy, shotOutcome } from '../arena/PlayerCombat';
+import { frenzyAt } from '@riftwarden/rules/combat/frenzy';
 import { type AbstractEngine as Engine } from '@babylonjs/core/Engines/abstractEngine';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -891,6 +892,11 @@ export class ClientGame extends Game {
           this.player.refundDash(MOVE.killDashRefund);
           this.conditions.note('kill', this.runTime);
         }
+        // Kill-chain frenzy: the server charged the ultimate; vent our own weapon and refund the dash here.
+        if (ev[1] === 'chain') {
+          const fr = frenzyAt(payload as number);
+          if (fr) applyFrenzy(this.weapon, this.player, fr);
+        }
         (uiEvents.emit as (k: string, v: unknown) => void)(ev[1], payload);
         return;
       }
@@ -1152,6 +1158,10 @@ export class ClientGame extends Game {
     const b = this.bossData as Record<string, unknown> | 0;
     if (!b) return super.bossHud(e);
     return { ...super.bossHud(e), ...(b as object), hp: e.hp, max: e.maxHp };
+  }
+
+  override get waveLeft(): number {
+    return this.enemiesLeftNet;
   }
 
   get enemiesLeftNet(): number {

@@ -30,6 +30,8 @@ interface SimResult {
   drops: number;
 }
 
+const spawnKey = (s: { kind: string; tag?: string; mods?: readonly string[] }) => `${s.kind}|${s.tag ?? ''}|${(s.mods ?? []).join('+')}`;
+
 function simulate(hours: number, seed = 1): SimResult {
   const rand = mulberry32(seed);
   const gear: number[] = Array.from({ length: SLOTS }, () => power(1, 'common'));
@@ -50,8 +52,11 @@ function simulate(hours: number, seed = 1): SimResult {
       const hour = wavesPlayed / WAVES_PER_HOUR;
       const ctx = { wave: w, tier: rl, tierLevelBonus: getTier(rl).lootLevelBonus, tierLuck: 1, pity };
       const sources: DropSource[] = [DROP_SOURCES.wave];
-      for (const s of planner.compose(w).spawns) {
+      // Canonical order: drops depend on what spawns, not when (spawn timing changes must not reshuffle the stream).
+      const spawns = [...planner.compose(w).spawns].sort((a, b) => spawnKey(a).localeCompare(spawnKey(b)));
+      for (const s of spawns) {
         if (s.tag === 'hvt') sources.push(DROP_SOURCES.hvt);
+        if (s.tag === 'named') sources.push(DROP_SOURCES.named);
         else if (s.kind in DROP_SOURCES) sources.push(DROP_SOURCES[s.kind as keyof typeof DROP_SOURCES]);
         if (s.mods?.length) sources.push({ ...DROP_SOURCES.elite, chance: Math.min(1, 0.3 + 0.12 * s.mods.length), luck: 1.7 + 0.35 * s.mods.length });
       }
@@ -146,7 +151,9 @@ describe('progression pacing', () => {
     const epic = median((r) => r.firstHour.epic);
     console.log('pacing', JSON.stringify({ epic, legendary, exotic, ascended, dropsPerHour: runs[0].drops / 90, rl: runs.map((r) => Object.entries(r.rlAt).filter(([k]) => +k % 3 === 0 || +k === Math.max(...Object.keys(r.rlAt).map(Number))).map(([k, v]) => `${k}@${v.toFixed(1)}`).join(' ')) }));
     expect(epic).toBeLessThan(1);
-    expect(legendary).toBeGreaterThan(1.5);
+    // The model's first legendary is ~1.4 h (median of 15 seeds: 1.39 h); the old 1.5 h floor only held for a lucky
+    // 5-seed sample (owner decision 2026-12: floor 1.25 h, drop rates unchanged).
+    expect(legendary).toBeGreaterThan(1.25);
     expect(legendary).toBeLessThan(4);
     expect(exotic).toBeGreaterThan(6);
     expect(exotic).toBeLessThan(20);

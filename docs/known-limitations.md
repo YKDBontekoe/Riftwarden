@@ -45,10 +45,12 @@ Cross-cutting limitations. System-specific gaps are listed under "Not done yet" 
 - Item names are not regenerated after affix rerolls. Weapon attachments are not swappable.
 - Only weapons have sockets (gear sockets were removed in save v3).
 - Arc Conductor arcs stay untyped (`none`) damage.
+- Junk commons turn into salvage only in solo runs; co-op drops keep every common. Co-op replicas show a named elite's
+  modifier name, not its title (the banners do carry the title).
 - A run closed mid-node is recorded as `interrupted` (secured rewards kept, unsecured lost); only map runs closed after a
   completed node resume, and online runs never resume.
 - Sound effects are CC0 samples (`docs/systems/cc0-art-music.md`); combat, warnings, loot, hull hits, UI clicks and
-  enemy bolts have cues; per-archetype enemy cues (charges, slams, boss telegraphs), ambience and captions are not in yet. The music loops and effect samples were
+  enemy bolts have cues; telegraphed ground attacks warn when they arm near the drone and thump when they land (one shared pair of cues, not per archetype); per-archetype enemy cues, ambience and captions are not in yet. The music loops and effect samples were
   chosen by licence, metadata and duration, not by ear, so the owner should audition and swap them in `assets-src/cc0.sources.json`.
 
 ## Trust

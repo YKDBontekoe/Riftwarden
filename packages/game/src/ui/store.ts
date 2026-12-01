@@ -377,6 +377,8 @@ export interface DamageNumberEvent {
   /** Damage element of the hit (number tint) and the target's affinity: +1 weak, -1 resisted. */
   el?: string;
   aff?: -1 | 0 | 1;
+  /** Crossfire hit (drone + tower on the same machine): the number gets the crossfire mark. */
+  cross?: boolean;
 }
 
 export interface BannerEvent {

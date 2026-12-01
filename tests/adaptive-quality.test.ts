@@ -1,6 +1,6 @@
 // Adaptive quality controller: steps down only under sustained load, back up only with clear headroom, never pumps.
 import { describe, expect, it } from 'vitest';
-import { ADAPTIVE, AdaptiveQuality, QUALITY_LEVELS } from '@riftwarden/game/core/adaptiveQuality';
+import { ADAPTIVE, AdaptiveQuality, adaptiveRenderScale, QUALITY_LEVELS } from '@riftwarden/game/core/adaptiveQuality';
 import { FrameStats } from '@riftwarden/game/core/frameStats';
 import { DEFAULT_SETTINGS, sanitizeSettings } from '@riftwarden/game/core/settings';
 
@@ -12,6 +12,27 @@ function run(q: AdaptiveQuality, ms: number, seconds: number, changes: number[] 
 }
 
 describe('adaptive quality', () => {
+  it('sheds post effects before any resolution, and resolution only at the last steps', () => {
+    const firstRes = QUALITY_LEVELS.findIndex((l) => l.renderScale < 1);
+    const allPost = QUALITY_LEVELS.findIndex((l) => l.post === 3);
+    expect(allPost).toBeGreaterThan(0);
+    expect(firstRes).toBeGreaterThan(allPost);
+    for (let i = 1; i < QUALITY_LEVELS.length; i++) {
+      expect(QUALITY_LEVELS[i].post).toBeGreaterThanOrEqual(QUALITY_LEVELS[i - 1].post);
+      expect(QUALITY_LEVELS[i].renderScale).toBeLessThanOrEqual(QUALITY_LEVELS[i - 1].renderScale);
+    }
+  });
+
+  it('adaptive resolution never drops below the CSS resolution', () => {
+    // HiDPI (2x): may lose density down to 1x CSS, never below.
+    expect(adaptiveRenderScale(2, 0.7)).toBeCloseTo(1.4);
+    expect(adaptiveRenderScale(1.2, 0.7)).toBe(1);
+    // 1x screen: adaptive never lowers it; a lower base (Low preset, setting) stays the player's choice.
+    expect(adaptiveRenderScale(1, 0.7)).toBe(1);
+    expect(adaptiveRenderScale(0.75, 0.7)).toBe(0.75);
+    expect(adaptiveRenderScale(2, 1)).toBe(2);
+  });
+
   it('stays at full quality while the target is met', () => {
     const q = new AdaptiveQuality(60);
     expect(run(q, 16.6, 60)).toEqual([]);
@@ -21,7 +42,7 @@ describe('adaptive quality', () => {
   it('steps down under sustained overload, one level per cooldown, and stops at the floor', () => {
     const q = new AdaptiveQuality(60);
     const changes = run(q, 30, 60);
-    expect(changes).toEqual([1, 2, 3, 4]);
+    expect(changes).toEqual(QUALITY_LEVELS.slice(1).map((_, i) => i + 1));
     expect(q.current).toBe(QUALITY_LEVELS[QUALITY_LEVELS.length - 1]);
     // First step only after two overloaded windows.
     const q2 = new AdaptiveQuality(60);

@@ -6,6 +6,7 @@ import { DAMAGE_PACE } from '@riftwarden/rules/combat/heat';
 import { RunBuild, UP, upgradeDef } from '@riftwarden/rules/roguelite/upgrades';
 import { MAX_TOWER_LEVEL, type TowerRunInput } from '@riftwarden/rules/towers/components';
 import type { Game } from '../core/Game';
+import { crossfireMult, type HitSide } from '@riftwarden/rules/combat/crossfire';
 import type { Turret } from '../defense/Turrets';
 import type { DamageType } from '@riftwarden/rules/combat/damage';
 import { type ChainInfo, type Effect, EffectBus, type Element, type SourceKind, type SourceRef } from '@riftwarden/rules/combat/events';
@@ -315,6 +316,14 @@ export class Director {
     amount *= aff;
     // M6: boss loot amplifies damage against elites, bosses and high-value targets.
     if (e.mods.length || e.def.role === 'boss' || e.def.role === 'hvt') amount *= this.g.stats.eliteDamageMult;
+    // Crossfire: drone and tower hits on the same machine within the window land harder (rules/combat/crossfire).
+    const towerHit = r.source.towerId !== undefined || r.source.kind === 'tower';
+    const side: HitSide = towerHit ? 'tower' : r.source.kind === 'weapon' ? 'drone' : 'other';
+    const now = this.g.combatClock;
+    const cross = !r.dot && crossfireMult(side, now, e.droneHitAt, e.towerHitAt);
+    if (cross && cross > 1) amount *= cross;
+    if (!r.dot && side === 'drone') e.droneHitAt = now;
+    else if (!r.dot && side === 'tower') e.towerHitAt = now;
     // Snapshot the target's state before damage (reactions/kill events need it).
     const st = e.status;
     const burning = isBurning(st);
@@ -368,7 +377,7 @@ export class Director {
       this.g.onEnemyKilled(e);
     }
     const sign = affinitySign(aff);
-    if (!r.quiet && !r.dot) this.g.showNumber(r.point, amount, kind, !towerSource && r.source.id !== 'hazard', this.numbers++ < NUMBERS_PER_FRAME, e.id * 4096 + (e.gen & 4095), r.element, sign);
+    if (!r.quiet && !r.dot) this.g.showNumber(r.point, amount, kind, !towerSource && r.source.id !== 'hazard', this.numbers++ < NUMBERS_PER_FRAME, e.id * 4096 + (e.gen & 4095), r.element, sign, cross !== false && cross > 1);
     return { dealt, killed: res.killed, kind, aff: sign };
   }
 

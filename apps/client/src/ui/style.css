@@ -202,9 +202,16 @@ b.v { color: var(--violet); }
 .kill-chain.hot span { color: var(--amber); }
 .kill-chain.max b { color: var(--red); font-size: 30px; text-shadow: 0 0 14px rgba(255, 60, 30, 0.9), 0 1px 0 #000; }
 .kill-chain.max span { color: var(--red); }
+.kill-chain em { font-style: normal; font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; color: #fff; background: rgba(255, 138, 61, 0.28); padding: 1px 5px; animation: chainpop 0.22s ease-out; }
 @keyframes chainpop { from { transform: scale(1.7) translateY(-4px); } to { transform: scale(1); } }
 @keyframes chainfade { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
 
+/* Last machines of a wave (hud/Stragglers.tsx): threat red, chevron over the target or an edge arrow toward it. */
+.straggler-ping { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; visibility: hidden; will-change: transform; font-family: var(--display); font-size: 11px; letter-spacing: 0.06em; color: #ffd0c9; text-shadow: 0 1px 2px #080d13; }
+.straggler-ping i { width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-bottom: 12px solid var(--red); transform: rotate(var(--arrow, 180deg)); filter: drop-shadow(0 0 4px #b1251d); animation: straggler-pulse 0.9s ease-in-out infinite; }
+.straggler-ping.edge i { border-bottom-width: 15px; border-left-width: 10px; border-right-width: 10px; }
+@keyframes straggler-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .straggler-ping i { animation: none; } }
 .dmg-dir { position: fixed; left: 50%; top: 50%; width: 0; height: 0; }
 .dmg-dir .arc { position: absolute; left: -130px; top: -130px; width: 260px; height: 260px; }
 .dmg-dir .arc i { position: absolute; left: 50%; top: 0; width: 84px; height: 23px; margin-left: -42px; border-top: 4px solid #ff6454; border-radius: 50% 50% 0 0 / 100% 100% 0 0; filter: drop-shadow(0 1px 1px #080d13) drop-shadow(0 0 5px #b1251d); }
@@ -212,11 +219,11 @@ b.v { color: var(--violet); }
 .damage-tint { position: fixed; inset: 0; }
 .damage-tint.hull { opacity: var(--hull-hit, 0); background: radial-gradient(ellipse at center, transparent 48%, #ff2a1640 78%, #ff211a80 100%); }
 .damage-tint.shield { opacity: var(--shield-hit, 0); background: radial-gradient(ellipse at center, transparent 60%, #3ea8e135 83%, #58ceff65 100%); }
-[data-motion='reduced'] :is(.hitmarker, .hitmarker .limb-label, .kill-ring, .kill-chain b, .heat-arc .fg.over, .charge-arc .ready) { animation: none; }
+[data-motion='reduced'] :is(.hitmarker, .hitmarker .limb-label, .kill-ring, .kill-chain b, .kill-chain em, .heat-arc .fg.over, .charge-arc .ready) { animation: none; }
 [data-motion='reduced'] .crosshair .ch { transition: none; }
 [data-motion='reduced'] .damage-tint { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.hitmarker, .hitmarker .limb-label, .kill-ring, .kill-chain b, .heat-arc .fg.over, .charge-arc .ready) { animation: none; }
+  :is(.hitmarker, .hitmarker .limb-label, .kill-ring, .kill-chain b, .kill-chain em, .heat-arc .fg.over, .charge-arc .ready) { animation: none; }
   .crosshair .ch { transition: none; }
   .damage-tint { display: none; }
 }
@@ -1513,6 +1520,8 @@ button.inv-slot { position: relative; }
 .dmg.el-corrosive:not(.crit):not(.kill) { color: #b4f06a; }
 .dmg.el-void:not(.crit):not(.kill) { color: #d79bff; }
 .dmg.aff-weak::after { content: ' ▲'; font-size: 0.6em; color: #7dff8a; }
+/* Crossfire: drone and tower on the same machine (rules/combat/crossfire). */
+.dmg.cross::before { content: '✕ '; font-size: 0.62em; vertical-align: 0.18em; color: #ff9a3d; }
 .dmg.aff-resist { opacity: 0.8; }
 .dmg.aff-resist::after { content: ' ▼'; font-size: 0.6em; color: #ff8a6a; }
 .aff-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; font-size: 11px; letter-spacing: 0.06em; }

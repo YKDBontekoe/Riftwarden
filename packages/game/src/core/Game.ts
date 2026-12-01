@@ -25,6 +25,7 @@ import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin';
 import { Scene } from '@babylonjs/core/scene';
 import { treeModifiers, treeRules } from '@riftwarden/rules/progression/skilltree';
 import { listenFromCamera, sfx } from '../audio/Sfx';
+import { bindHostileCues } from '../audio/hostileCues';
 import { mulberry32 } from '@riftwarden/rules/combat/damage';
 import type { SourceKind } from '@riftwarden/rules/combat/events';
 import { Director } from '../combat/Director';
@@ -36,7 +37,8 @@ import type { WeaponFamily } from '@riftwarden/rules/data/defs';
 import { WeaponFx } from '../fx/WeaponFx';
 import { ECONOMY } from '@riftwarden/rules/data/defs';
 import { DevTools } from '../arena/DevTools';
-import { type CombatHost, PlayerCombat } from '../arena/PlayerCombat';
+import { applyFrenzy, type CombatHost, PlayerCombat } from '../arena/PlayerCombat';
+import type { FrenzyReward } from '@riftwarden/rules/combat/frenzy';
 import { type WeaponSlot, WeaponSlots, type WeaponSlotsHost } from '../arena/WeaponSlots';
 import { Abilities, type AbilityHost } from '../arena/Abilities';
 import { Movement, type MovementHost } from '../arena/Movement';
@@ -61,6 +63,7 @@ import { equipmentModifiers, weaponDefFor } from '@riftwarden/rules/loot/equipme
 import { flatScale, generateItem, hashSeed } from '@riftwarden/rules/loot/generate';
 import { convertsToSalvage, LootField, type Pickup } from '../loot/LootField';
 import { rarity } from '@riftwarden/rules/loot/rarity';
+import { isJunkDrop } from '@riftwarden/rules/loot/lifetime';
 import { scrapValue } from '@riftwarden/rules/loot/economy';
 import { RUN_INCOME } from '@riftwarden/rules/economy/config';
 import { RunInventory } from '@riftwarden/rules/loot/runInventory';
@@ -419,6 +422,7 @@ export class Game {
     this.wear = this.setupMazing();
     for (const [kind, b] of Object.entries({ ...CORE_BEHAVIORS, ...M6_BEHAVIORS, ...JAMMER_CRAWLER_BEHAVIORS, ...FACTION_BEHAVIORS, ...BOSS_BEHAVIORS })) if (b) this.enemies.register(kind as EnemyKind, b as Behavior);
     this.tele = new Telegraphs(scene);
+    bindHostileCues(this.tele, () => this.player.position);
     this.ordnance = new Ordnance(scene, this.tele);
     this.dynamics = new ArenaDynamics(scene, this.pal, this.layout, {
       playerPos: () => this.player.position,
@@ -501,6 +505,7 @@ export class Game {
       input: (t) => this.director.towerInput(t),
       attack: (t, e, mult) => this.director.towerFire(t, e, mult),
       panFor: (p) => this.panFor(p),
+      now: () => this.runTime,
     };
 
     this.waves = new WaveManager({
@@ -509,6 +514,7 @@ export class Game {
       onWaveStart: (w) => this.waveStarted(w),
       onWaveCleared: (w) => this.waveCleared(w),
       onPrepStart: (w) => this.prepStarted(w),
+      onSurge: (i, n) => uiEvents.emit('alert', { text: `SURGE ${i}/${n} INBOUND`, tone: 'orange' }),
     }, cfg.tier, (n) => this.planner.compose(n));
     this.arenaVisuals.setSealed('south', true);
     this.atmosphere.setGateOpen(3, false);
@@ -561,7 +567,8 @@ export class Game {
       dmg *= b.damage;
     }
     // The gate (or the forward rift the enemy came out of) flares.
-    this.arenaVisuals.gateSpawned(s.gate, this.enemies.spawn(s.kind, s.gate, this.layout, hp, dmg, w.speedMult, { mods: s.mods, tag: s.tag, encounter: s.encounter, ctx: this.enemyCtx }).path[0]);
+    this.arenaVisuals.gateSpawned(s.gate, this.enemies.spawn(s.kind, s.gate, this.layout, hp, dmg, w.speedMult, { mods: s.mods, tag: s.tag, encounter: s.encounter, name: s.name, ctx: this.enemyCtx }).path[0]);
+    if (s.tag === 'named') uiEvents.emit('banner', { title: (s.name ?? 'NAMED ELITE').toUpperCase(), sub: 'Named elite inbound · guaranteed cache', tone: 'red' });
   }
 
   /** Sustained weapon DPS of the current run loadout (gear only; node intel on the run map). */
@@ -819,6 +826,11 @@ export class Game {
     this.atmosphere.setDensity((s.particles === 'low' ? 0.45 : s.particles === 'medium' ? 0.75 : 1) * k, s.reduceMotion);
   }
 
+  /** Adaptive quality (client): shed MSAA, SSAO and SSR before the client lowers resolution (core/adaptiveQuality). */
+  setPostLoad(level: 0 | 1 | 2 | 3): void {
+    this.post.setLoad(level);
+  }
+
   /** Enemy level scale for armor (same growth as flat item stats at this wave/tier). */
   get attackerScale(): number {
     return flatScale(lootLevel(this.cfg.tier, this.waves.number));
@@ -919,10 +931,22 @@ export class Game {
   dropLoot(source: DropSourceId, at: Vector3, wave = this.waves.number): Pickup[] {
     const out: Pickup[] = [];
     for (const item of this.rollItems(source, wave)) {
+      if (this.salvageJunk(item, wave)) continue;
       const p = this.spawnPickup(item, at, wave);
       if (p) out.push(p);
     }
     return out;
+  }
+
+  /** A junk common (rules/loot/lifetime `isJunkDrop`) goes straight into the run's salvage instead of the world. */
+  private salvageJunk(item: ItemInstance, wave: number): boolean {
+    const v = this.verdicts.of(item, wave);
+    if (!isJunkDrop(rarity(item.rarity).index, { upgrade: v.verdict === 'upgrade', newBest: v.newBest, unique: !!item.uniqueId })) return false;
+    const value = scrapValue(item);
+    this.cfg.run.collect({ salvage: value });
+    uiEvents.emit('salvageGained', value);
+    this.dropsConverted++;
+    return true;
   }
 
   /** Place one generated item in the world (or convert it under the saturation rule). */
@@ -1184,10 +1208,10 @@ export class Game {
   }
 
   /** Floating damage number with a per-frame budget (kills always show). */
-  showNumber(p: Vector3, amount: number, kind: HitKind, player: boolean, allowed: boolean, target?: number, el?: string, aff?: -1 | 0 | 1): void {
+  showNumber(p: Vector3, amount: number, kind: HitKind, player: boolean, allowed: boolean, target?: number, el?: string, aff?: -1 | 0 | 1, cross = false): void {
     if (!allowed && kind !== 'kill') return;
     if (player || kind === 'kill' || Vector3.DistanceSquared(p, this.player.position) < 25 * 25) {
-      uiEvents.emit('damageNumber', { x: p.x, y: p.y, z: p.z, amount: Math.round(amount), kind, player, target, el, aff });
+      uiEvents.emit('damageNumber', { x: p.x, y: p.y, z: p.z, amount: Math.round(amount), kind, player, target, el, aff, ...(cross ? { cross } : {}) });
     }
   }
 
@@ -1649,6 +1673,7 @@ export class Game {
       chargeUlt: (f) => {
         this.abilities.ult = Math.min(1, this.abilities.ult + f);
       },
+      frenzy: (r) => this.frenzy(r),
       refundCooldowns: (f) => this.abilities.refundCooldowns(f),
       hitstop: (s, k) => this.hitstop(s, k),
       panFor: (p) => this.panFor(p),
@@ -1793,6 +1818,12 @@ export class Game {
   protected weaponSignature(): string | null {
     return this.weaponSlots.item()?.signature ?? null;
   }
+  /** Kill-chain frenzy (rules/combat/frenzy): the ultimate charges here; heat and dash belong to the local drone. */
+  protected frenzy(r: FrenzyReward): void {
+    this.abilities.ult = Math.min(1, this.abilities.ult + r.ult);
+    applyFrenzy(this.weapon, this.player, r);
+  }
+
   protected weaponHeat(): number {
     return this.weapon.heat / 100;
   }
@@ -1832,6 +1863,11 @@ export class Game {
     if (boss) at.y = Math.min(at.y, 6);
     if (e.kind in DROP_SOURCES && e.def.role !== 'hvt' && e.tag !== 'summon') this.dropLoot(e.kind as DropSourceId, at);
     if (e.elite) this.dropFrom(this.survival.eliteSource(e), at);
+    // Named mini-boss (rules/survival/named): a guaranteed rare+ cache on top of the elite table.
+    if (e.tag === 'named') {
+      this.dropLoot('named', at);
+      uiEvents.emit('banner', { title: `${e.displayName.toUpperCase()} DESTROYED`, sub: 'Named elite cache dropped', tone: 'orange' });
+    }
     if (boss && this.cfg.pinnacle) this.dropLoot('pinnacle', at);
     // Pinnacle keys: elites on RL 8+ (own stream, like shards, so loot rolls never shift).
     if (e.elite && this.cfg.tier.id >= PINNACLE.minRl && this.shardRand() < PINNACLE.keyChance(e.mods.length) * (this.cfg.seasonRule === 'keyRush' ? 2 : 1) && this.cfg.run.collect({ keys: 1 })) uiEvents.emit('alert', { text: 'PINNACLE KEY · bank it to summon a pinnacle boss', tone: 'orange' });
@@ -2254,6 +2290,16 @@ export class Game {
     const dist = Math.hypot(dx, dz);
     const ang = Math.atan2(dx, dz) - this.player.yaw;
     return { pan: dist < 1 ? 0 : Math.sin(ang) * 0.8, volume: Math.max(0.12, Math.min(1, 1.15 - dist / 60)) };
+  }
+
+  /** Run clock (s) for combat timestamps (crossfire, tower focus). */
+  get combatClock(): number {
+    return this.runTime;
+  }
+
+  /** Machines left in the current wave (alive + queued); replicas read the server's count. */
+  get waveLeft(): number {
+    return this.waves.enemiesLeft;
   }
 
   /** World -> screen pixels (CSS) for UI overlays. Returns null if behind the camera. */

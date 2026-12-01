@@ -74,6 +74,10 @@ packages/game/src/visuals/riftAnchors.ts M9: forward rift anchors (scorch pad, r
 apps/client/src/ui/LoadingScreen.tsx   M9: scene-swap loading screen (sector briefing + SVG map, stages, tips; HQ recovery art); apps/client/src/ui/loadingTips.ts [pure]
 scripts/e2e-arenas.cjs     M9: browser suite (A loading screen, B generated arena, C rifts + re-planning, D breach/wreck/repair, E HQ screen + determinism, V screenshots)
 packages/rules/src/waves/pace.ts          Run tempo: prep / clear timings, spawn schedule compression, early-call core bonus      [pure]
+packages/rules/src/waves/surges.ts        Wave surges: spawn window per wave, packets grouped into surges with breathers, callouts [pure]
+packages/rules/src/combat/crossfire.ts    Crossfire: drone paint -> tower focus, +15% when drone and towers hit the same machine   [pure]
+packages/rules/src/combat/frenzy.ts       Kill-chain frenzy: payouts every 5th chained kill (heat vent, ultimate, dash), HUD tiers [pure]
+packages/rules/src/waves/stragglers.ts    Straggler marks: when the last machines of a wave are marked, edge-arrow placement     [pure]
 packages/rules/src/combat/elements.ts     ELEMENTS (kinetic/thermal/electric/cryo/corrosive/void): info + colours, FACTION_AFFINITY / BOSS_AFFINITY + overrides (affinity, sectorAffinity), rollElement, procWeight, elementPayload, elementEnergy [pure]
 packages/rules/src/loot/sets.ts           M11: SETS (bastion / deadeye / conflux / architect, 2 + 4 piece bonuses), setFor (seed-decided, rare+ gear, 20%), setCounts, activeSetBonuses, setBonusModifiers (in equipmentModifiers) [pure]
 packages/rules/src/combat/conditions.ts   M11: conditional affixes: CONDITIONS (airborne / dash 2 s / swap 3 s / lowhull < 40% / kill 3 s, uptimes), ConditionTracker (per drone, change detection), expectedModifiers (scoring), hasConditional [pure]
@@ -146,7 +150,7 @@ packages/rules/src/towers/refit.ts        planRefit / planBuildConfig: tower ref
 packages/rules/src/combat/blast.ts        planBlast(): hostile area-blast rules (falloff, cover via injected clearShot, tower suppression)              [pure]
 packages/rules/src/combat/killFeel.ts     killFeel(): hitstop / shake / flash / kill cue per kill source (drone, tower, effect), chain and setting scale [pure]
 packages/game/src/ui/hudModel.ts         hintFor / lootTargetInfo / runHud: HUD view-model pieces from plain data                                       [pure]
-apps/client/src/ui/hud/                Hud.tsx parts: widgets (SegBar, Key, Num, fmtClock), Radar, Feedback (crosshair, hitmarker, numbers, bars), Panels
+apps/client/src/ui/hud/                Hud.tsx parts: widgets (SegBar, Key, Num, fmtClock), Radar, Feedback (crosshair, hitmarker, numbers, bars), Stragglers (last-machine marks), Panels
 packages/protocol/src/events.ts          ReplicatedEvent union + parseEvent (structural validation); ClientGame.applyEvent switches on it exhaustively (moved to packages/protocol in v2)
 packages/rules/src/loot/signatures.ts     M7: legendary/exotic signature effects                                          [pure]
 packages/game/src/visuals/droneModel.ts  M7: warden drone rig for teammates (slot colours)
@@ -197,6 +201,7 @@ packages/rules/src/roguelite/upgrades.ts  M5: 36 run upgrades (UP numbers shared
 packages/rules/src/towers/components.ts   M5: tower bases/weapons/cores/modifiers, compatibility, composeTower, costs, tech list      [pure]
 packages/game/src/visuals/towers.ts      M5: procedural modular tower models (one builder, instanced kit)
 apps/client/src/ui/Roguelite.tsx       M5: UpgradePanel, BuildOverview (U), TowerPanel (T), RunBadges;  apps/client/src/ui/TowerTech.tsx: HQ research tab
+packages/rules/src/survival/named.ts      Named mini-bosses: which waves, which spawn, title, modifiers, durability                [pure]
 packages/rules/src/survival/plan.ts       M6: SurvivalPlanner (seeded per run+tier): encounter budgets, themes, events, boss + evolution scheduling, composeSpawns [pure]
 packages/rules/src/survival/elites.ts     M6: elite modifier defs (overcharged/armored/accelerated/volatile), compatibility, rolls  [pure]
 packages/rules/src/survival/events.ts     M6: dynamic event defs (swarm, eliteAssault, instability, hvt) + tuning                  [pure]
@@ -281,6 +286,7 @@ packages/game/src/fx/Effects.ts          pooled tracers, debris, enemy projectil
 packages/game/src/audio/Sfx.ts           audio output: AudioContext, master/mute/background, tactical lowpass, music/sfx/ui buses, `play`, listener
 packages/game/src/audio/sfxPlan.ts       effect cues + voice budget (cooldown, caps, priority stealing, falloff) [pure]
 packages/game/src/audio/eventCues.ts     uiEvents (banner, alert, loot, hurt, econ) -> sound cues
+packages/game/src/audio/hostileCues.ts   telegraph rings -> incoming warning near the drone, landing thump
 packages/game/src/audio/SfxBank.ts       decoded CC0 effect samples (`assets/cc0/sfx`)
 apps/client/src/ui/uiSounds.ts                menu click / hover sounds via delegated document listeners
 packages/game/src/audio/musicPlan.ts     score decisions: track weights, intensity [pure]

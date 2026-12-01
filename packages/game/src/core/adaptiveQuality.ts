@@ -1,7 +1,9 @@
 /**
- * Adaptive quality: when frames miss the target frame rate during a heavy fight, step down purely cosmetic cost
- * (particle density first, then render resolution) and step back up once there is clear headroom. Pure: fed frame
- * times, returns the level; the client applies it (render scale) and the arena (effect density).
+ * Adaptive quality: when frames miss the target frame rate during a heavy fight, step down purely cosmetic cost and
+ * step back up once there is clear headroom. Order: particle density, then the screen-space post effects (4x MSAA,
+ * SSAO, SSR: the expensive passes on a HiDPI screen, where every one runs on 4x the pixels), and only then render
+ * resolution, which is the cut players see most (it read as "pixelated" on Retina laptops when it came first). Pure:
+ * fed frame times, returns the level; the client applies resolution (`adaptiveRenderScale`), the arena effects/post.
  *
  * Stability over reactivity (no visible pumping): decisions use the 90th percentile frame time of one-second
  * windows, a step down needs two overloaded windows in a row, a step up needs six windows with headroom, and every
@@ -13,15 +15,27 @@ export interface QualityLevel {
   renderScale: number;
   /** Multiplier on the particle-density setting (cosmetic bursts, ambient particles, debris). */
   effects: number;
+  /** Post effects shed: 0 = all on, 1 = no MSAA, 2 = also no SSAO, 3 = also no SSR (only what the preset has). */
+  post: 0 | 1 | 2 | 3;
 }
 
 export const QUALITY_LEVELS: readonly QualityLevel[] = [
-  { renderScale: 1, effects: 1 },
-  { renderScale: 1, effects: 0.7 },
-  { renderScale: 0.9, effects: 0.6 },
-  { renderScale: 0.8, effects: 0.5 },
-  { renderScale: 0.7, effects: 0.45 },
+  { renderScale: 1, effects: 1, post: 0 },
+  { renderScale: 1, effects: 0.7, post: 1 },
+  { renderScale: 1, effects: 0.6, post: 2 },
+  { renderScale: 1, effects: 0.5, post: 3 },
+  { renderScale: 0.85, effects: 0.5, post: 3 },
+  { renderScale: 0.7, effects: 0.45, post: 3 },
 ];
+
+/**
+ * Final render scale (render pixels per CSS pixel) with the adaptive multiplier applied. Adaptive steps never push
+ * the render below the screen's CSS resolution: a HiDPI screen may lose its extra density, never more. A base already
+ * below 1 (Low preset, the render-resolution setting, the pixel budget) is the player's choice and is kept as is.
+ */
+export function adaptiveRenderScale(base: number, adaptive: number): number {
+  return Math.max(Math.min(base, 1), base * adaptive);
+}
 
 export const ADAPTIVE = {
   /** Window length (ms of frame time). */
