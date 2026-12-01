@@ -826,6 +826,11 @@ export class Game {
     this.atmosphere.setDensity((s.particles === 'low' ? 0.45 : s.particles === 'medium' ? 0.75 : 1) * k, s.reduceMotion);
   }
 
+  /** Adaptive quality (client): shed MSAA, SSAO and SSR before the client lowers resolution (core/adaptiveQuality). */
+  setPostLoad(level: 0 | 1 | 2 | 3): void {
+    this.post.setLoad(level);
+  }
+
   /** Enemy level scale for armor (same growth as flat item stats at this wave/tier). */
   get attackerScale(): number {
     return flatScale(lootLevel(this.cfg.tier, this.waves.number));

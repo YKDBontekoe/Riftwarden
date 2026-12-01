@@ -1287,6 +1287,26 @@ async function deploy(p) {
         return { junkConverted: a, epicConverted: b, upgradeConverted: c, gained };
       });
       check('M9 a junk common turns into salvage at once; an epic or an upgrade still drops', m9.junkConverted && !m9.epicConverted && !m9.upgradeConverted && m9.gained > 0, JSON.stringify(m9));
+      // Adaptive quality: post effects go first (MSAA, SSAO, SSR), resolution last and never below CSS resolution.
+      const m10 = await ev(p, () => {
+        const R = window.__rift;
+        const f = R.flow;
+        const g = R.game;
+        const post = g.post;
+        const mgr = g.scene.postProcessRenderPipelineManager;
+        const on = (name) => mgr.supportedPipelines.some((pl) => pl.name === name && pl.cameras?.includes?.(g.player.camera));
+        const read = () => ({ scale: +(1 / f.engine.getHardwareScalingLevel()).toFixed(3), samples: post.pipeline.samples, ssao: on('ssao'), ssr: on('ssr') });
+        const out = [];
+        for (const lvl of [0, 1, 2, 3, 5, 0]) { f.adaptive.reset(lvl); f.applyAdaptive(); out.push(read()); }
+        f.adaptive.reset(0); f.applyAdaptive();
+        return { dpr: window.devicePixelRatio, out, hasSsao: mgr.supportedPipelines.some((pl) => pl.name === 'ssao'), hasSsr: mgr.supportedPipelines.some((pl) => pl.name === 'ssr') };
+      });
+      {
+        const [l0, l1, l2, l3, l5, back] = m10.out;
+        const ok = l0.scale === l1.scale && l1.scale === l3.scale && l1.samples === 1 && (!m10.hasSsao || (l0.ssao && !l2.ssao)) && (!m10.hasSsr || (l2.ssr && !l3.ssr))
+          && l5.scale >= Math.min(l0.scale, 1) && JSON.stringify(back) === JSON.stringify(l0);
+        check('M10 adaptive quality sheds MSAA, SSAO and SSR before resolution, never below CSS resolution, and restores', ok, JSON.stringify(m10));
+      }
     }
     if (want('N')) {
       // New unique gear: Impact Standard (a ground pound charges the ultimate and tops up the shield).
