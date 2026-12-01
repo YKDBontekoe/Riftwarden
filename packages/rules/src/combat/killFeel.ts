@@ -34,6 +34,8 @@ export interface KillFeel {
   /** Kill sound volume (0 = silent) and whether the crit-kill stinger plays. */
   volume: number;
   stinger: boolean;
+  /** Volume of the low blast layered on heavy kills (0 = none), so an elite or boss going down sounds like one. */
+  boom: number;
 }
 
 export const KILL_FEEL = {
@@ -46,9 +48,11 @@ export const KILL_FEEL = {
   maxHitstop: 0.18,
   maxTrauma: 0.4,
   remote: { flash: 0.3, light: 1.6, volume: 0.45, range: 30 },
+  /** Heavy-kill blast layer: drone kills, and tower / effect kills within the remote range. */
+  boom: { drone: 1, remote: 0.6 },
 } as const;
 
-const NONE: KillFeel = { hitstop: 0, scale: 1, trauma: 0, flash: 0, light: 0, volume: 0, stinger: false };
+const NONE: KillFeel = { hitstop: 0, scale: 1, trauma: 0, flash: 0, light: 0, volume: 0, stinger: false, boom: 0 };
 
 export function killFeel(i: KillFeelInput): KillFeel {
   const k = Math.min(1, Math.max(0, Number.isFinite(i.intensity) ? i.intensity : 1));
@@ -56,11 +60,11 @@ export function killFeel(i: KillFeelInput): KillFeel {
     const r = KILL_FEEL.remote;
     if (!(i.dist <= r.range)) return NONE;
     const near = i.heavy ? 1.4 : 1;
-    return { ...NONE, flash: r.flash * near, light: r.light * near, volume: r.volume };
+    return { ...NONE, flash: r.flash * near, light: r.light * near, volume: r.volume, boom: i.heavy ? KILL_FEEL.boom.remote : 0 };
   }
   const base = i.heavy ? KILL_FEEL.heavy : KILL_FEEL.drone;
   const chainExtra = Math.min(KILL_FEEL.chainTraumaMax, Math.max(0, i.chain - 2) * KILL_FEEL.chainTrauma);
   const hitstop = Math.min(KILL_FEEL.maxHitstop, base.hitstop + (i.crit ? KILL_FEEL.critHitstop : 0)) * k;
   const trauma = Math.min(KILL_FEEL.maxTrauma, base.trauma + chainExtra) * k;
-  return { hitstop, scale: base.scale, trauma, flash: base.flash, light: base.light, volume: 1, stinger: i.crit };
+  return { hitstop, scale: base.scale, trauma, flash: base.flash, light: base.light, volume: 1, stinger: i.crit, boom: i.heavy ? KILL_FEEL.boom.drone : 0 };
 }

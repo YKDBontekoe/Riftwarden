@@ -25,6 +25,7 @@ import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin';
 import { Scene } from '@babylonjs/core/scene';
 import { treeModifiers, treeRules } from '@riftwarden/rules/progression/skilltree';
 import { listenFromCamera, sfx } from '../audio/Sfx';
+import { bindHostileCues } from '../audio/hostileCues';
 import { mulberry32 } from '@riftwarden/rules/combat/damage';
 import type { SourceKind } from '@riftwarden/rules/combat/events';
 import { Director } from '../combat/Director';
@@ -419,6 +420,7 @@ export class Game {
     this.wear = this.setupMazing();
     for (const [kind, b] of Object.entries({ ...CORE_BEHAVIORS, ...M6_BEHAVIORS, ...JAMMER_CRAWLER_BEHAVIORS, ...FACTION_BEHAVIORS, ...BOSS_BEHAVIORS })) if (b) this.enemies.register(kind as EnemyKind, b as Behavior);
     this.tele = new Telegraphs(scene);
+    bindHostileCues(this.tele, () => this.player.position);
     this.ordnance = new Ordnance(scene, this.tele);
     this.dynamics = new ArenaDynamics(scene, this.pal, this.layout, {
       playerPos: () => this.player.position,
@@ -2254,6 +2256,11 @@ export class Game {
     const dist = Math.hypot(dx, dz);
     const ang = Math.atan2(dx, dz) - this.player.yaw;
     return { pan: dist < 1 ? 0 : Math.sin(ang) * 0.8, volume: Math.max(0.12, Math.min(1, 1.15 - dist / 60)) };
+  }
+
+  /** Machines left in the current wave (alive + queued); replicas read the server's count. */
+  get waveLeft(): number {
+    return this.waves.enemiesLeft;
   }
 
   /** World -> screen pixels (CSS) for UI overlays. Returns null if behind the camera. */

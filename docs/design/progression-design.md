@@ -227,7 +227,9 @@ player who climbs once their gear matches the next level) drove these changes fr
   RL 19). Luck is `luck^(0.5 x rarity index)`, capped at x3. Bosses and caches open epics one level early (never
   legendary/exotic). Boss floors are rare (not epic). Bad-luck protection: +1% of the legendary/exotic weight per dry
   drop (cap x3), journaled per roll and replayed by the server.
-- **Measured pacing** (median of 5 simulated players): first epic ~0.4 h, first legendary ~1.5 h, first exotic ~11 h,
+- **Measured pacing** (median of 5 simulated players): first epic ~0.3 h, first legendary ~1.3-1.4 h (1.39 h over 15
+  seeds; the test floor is 1.25 h since 2026-12, owner decision; the sim rolls a wave's spawns in a timing-independent
+  order so spawn pacing cannot reshuffle its drops), first exotic ~8-11 h,
   first Ascended ~70 h; RL 9 at ~2 h, RL 12 at ~5.5 h, RL 15 at ~23 h, RL 18 at ~55 h, RL 21 at ~85 h (no plateau).
 - **Uniques** respect the gates (legendary uniques from RL 7, exotic ones from RL 12) and the family locks.
 - **Rift Surge**: after 2 cleared map nodes, then every 3; travel to a combat/elite sector at +1 RL for the rest of the

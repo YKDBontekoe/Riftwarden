@@ -1154,6 +1154,10 @@ export class ClientGame extends Game {
     return { ...super.bossHud(e), ...(b as object), hp: e.hp, max: e.maxHp };
   }
 
+  override get waveLeft(): number {
+    return this.enemiesLeftNet;
+  }
+
   get enemiesLeftNet(): number {
     return (this as unknown as { netEnemiesLeft?: number }).netEnemiesLeft ?? this.enemies.count;
   }

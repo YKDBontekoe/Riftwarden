@@ -1145,6 +1145,41 @@ async function deploy(p) {
         return { click: n('uiClick') - before.click, alert: n('alert') - before.alert, drop: n('lootDrop') - before.drop, enemy: n('enemyShot') - before.enemy };
       });
       check('M2 a button click, a red alert, an epic drop and an enemy bolt each request their cue', m2.click === 1 && m2.alert === 1 && m2.drop === 1 && m2.enemy === 1, JSON.stringify(m2));
+      // Hostile ground attacks: a ring arming on the drone warns, a far one does not; a ring that runs out lands with a
+      // thump, one cancelled early (its enemy died) stays silent.
+      const m3 = await ev(p, () => {
+        const R = window.__rift;
+        const g = R.game;
+        const q = R.sfx.requested;
+        const n = (k) => q[k] ?? 0;
+        const b = { warn: n('incoming'), land: n('hostileBlast') };
+        const here = g.player.position.clone();
+        g.tele.marker(here, 3, 0.6, 'red');
+        R.advance(0.45);
+        const far = here.add(new R.V3(40, 0, 0));
+        const id = g.tele.marker(far, 3, 2, 'orange');
+        R.advance(0.1);
+        g.tele.cancel(id);
+        R.advance(0.3);
+        return { warn: n('incoming') - b.warn, land: n('hostileBlast') - b.land };
+      });
+      check('M3 a telegraph on the drone warns and lands with a thump; a far, cancelled one is silent', m3.warn === 1 && m3.land === 1, JSON.stringify(m3));
+      // Stragglers: with two machines left and nothing queued, both get a marker after the hold.
+      const m4 = await ev(p, async () => {
+        const R = window.__rift;
+        const g = R.game;
+        R.advance(25);
+        const w = g.waves;
+        const alive = () => g.enemies.active.filter((e) => e.alive);
+        for (let i = 0; i < 600 && (w.phase !== 'combat' || w.remainingToSpawn > 0 || alive().length < 2); i++) R.advance(0.1);
+        for (const e of alive().slice(2)) g.director.deal({ target: e, amount: 1e9, element: 'none', source: { kind: 'effect', id: 'test' }, chain: g.director.bus.newChain(), point: e.center(), quiet: true });
+        R.advance(0.2);
+        const before = document.querySelectorAll('.straggler-ping[style*="visible"]').length;
+        const t0 = performance.now();
+        await new Promise((res) => { const f = () => (performance.now() - t0 > 2600 ? res() : requestAnimationFrame(f)); f(); });
+        return { left: g.waveLeft, alive: alive().length, before, after: document.querySelectorAll('.straggler-ping[style*="visible"]').length, phase: w.phase };
+      });
+      check('M4 the last machines of a wave get straggler markers after a short hold', m4.before === 0 && m4.after === m4.alive && m4.alive >= 1 && m4.left <= 3, JSON.stringify(m4));
     }
     if (want('N')) {
       // New unique gear: Impact Standard (a ground pound charges the ultimate and tops up the shield).

@@ -54,6 +54,12 @@ export class Telegraphs {
   private lineT: Mesh;
   private nextId = 1;
   static readonly MAX = 64;
+  /**
+   * Audio hooks (presentation only): a ground marker armed, and one that ran to the end (the attack landed). A marker
+   * cancelled well before its end (its enemy died) does not land. Replicas create markers too, so co-op hears both.
+   */
+  onArm: ((pos: Vector3, radius: number, duration: number) => void) | null = null;
+  onLand: ((pos: Vector3, radius: number) => void) | null = null;
 
   constructor(scene: Scene) {
     this.ringT = MeshBuilder.CreateGround('teleRing', { width: 2.14, height: 2.14 }, scene);
@@ -121,6 +127,7 @@ export class Telegraphs {
     m.ring.setEnabled(true);
     m.fill.setEnabled(true);
     this.layoutMarker(m);
+    this.onArm?.(m.ring.position, radius, m.dur);
     return m.id;
   }
 
@@ -167,6 +174,8 @@ export class Telegraphs {
 
   cancel(id: number): void {
     for (const m of this.markers) if (m.id === id) {
+      // Owners often cancel on the impact frame itself (ordnance, slams): that still counts as landing.
+      if (m.t < m.dur && m.t >= m.dur - 0.12) this.onLand?.(m.ring.position, m.r);
       m.t = m.dur;
       m.follow = null;
       m.ring.setEnabled(false);
@@ -207,6 +216,7 @@ export class Telegraphs {
       if (m.t >= m.dur) {
         m.ring.setEnabled(false);
         m.fill.setEnabled(false);
+        this.onLand?.(m.ring.position, m.r);
       } else this.layoutMarker(m);
     }
     for (const l of this.lines) {

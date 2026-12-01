@@ -370,6 +370,7 @@ export class PlayerCombat {
     // Drone kills already play the kill cue in `feedback`; remote kills get a quieter one of their own.
     if (source !== 'drone' && f.volume > 0) sfx.play('kill', { at: c, volume: f.volume });
     if (f.stinger) sfx.play('crit', { at: c, volume: 0.8 });
+    if (f.boom > 0) sfx.play('heavyKill', { at: c, volume: f.boom });
   }
 
   /** Status weight per hit of the weapon in hand (hits per second incl. pellets). */

@@ -5,6 +5,7 @@ import { TeamHud, TeamTags } from './TeamHud';
 import { RunBadges } from './Roguelite';
 import type { Game } from '@riftwarden/game/core/Game';
 import { LootFeed, LootLabels, LootPrompt } from './LootHud';
+import { StragglerPings } from './hud/Stragglers';
 import { SurvivalHud } from './SurvivalHud';
 import { Banner, CenterPanel, CondRow, Hint, MoveRow, Overlays, Perf, Respawn } from './hud/Panels';
 import { Compass, CriticalHull, Objective, PhaseCores, PrepClock, Vitals, WeaponBlock } from './hud/Combat';
@@ -32,6 +33,7 @@ export function Hud({ game }: { game: Game }) {
       <DamageNumbers game={game} />
       <LootLabels game={game} />
       <DamageDirection game={game} />
+      <StragglerPings game={game} />
       <TeamTags />
       <Crosshair />
       <Hitmarker />
