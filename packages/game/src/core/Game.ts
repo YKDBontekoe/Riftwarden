@@ -37,7 +37,8 @@ import type { WeaponFamily } from '@riftwarden/rules/data/defs';
 import { WeaponFx } from '../fx/WeaponFx';
 import { ECONOMY } from '@riftwarden/rules/data/defs';
 import { DevTools } from '../arena/DevTools';
-import { type CombatHost, PlayerCombat } from '../arena/PlayerCombat';
+import { applyFrenzy, type CombatHost, PlayerCombat } from '../arena/PlayerCombat';
+import type { FrenzyReward } from '@riftwarden/rules/combat/frenzy';
 import { type WeaponSlot, WeaponSlots, type WeaponSlotsHost } from '../arena/WeaponSlots';
 import { Abilities, type AbilityHost } from '../arena/Abilities';
 import { Movement, type MovementHost } from '../arena/Movement';
@@ -503,6 +504,7 @@ export class Game {
       input: (t) => this.director.towerInput(t),
       attack: (t, e, mult) => this.director.towerFire(t, e, mult),
       panFor: (p) => this.panFor(p),
+      now: () => this.runTime,
     };
 
     this.waves = new WaveManager({
@@ -511,6 +513,7 @@ export class Game {
       onWaveStart: (w) => this.waveStarted(w),
       onWaveCleared: (w) => this.waveCleared(w),
       onPrepStart: (w) => this.prepStarted(w),
+      onSurge: (i, n) => uiEvents.emit('alert', { text: `SURGE ${i}/${n} INBOUND`, tone: 'orange' }),
     }, cfg.tier, (n) => this.planner.compose(n));
     this.arenaVisuals.setSealed('south', true);
     this.atmosphere.setGateOpen(3, false);
@@ -1186,10 +1189,10 @@ export class Game {
   }
 
   /** Floating damage number with a per-frame budget (kills always show). */
-  showNumber(p: Vector3, amount: number, kind: HitKind, player: boolean, allowed: boolean, target?: number, el?: string, aff?: -1 | 0 | 1): void {
+  showNumber(p: Vector3, amount: number, kind: HitKind, player: boolean, allowed: boolean, target?: number, el?: string, aff?: -1 | 0 | 1, cross = false): void {
     if (!allowed && kind !== 'kill') return;
     if (player || kind === 'kill' || Vector3.DistanceSquared(p, this.player.position) < 25 * 25) {
-      uiEvents.emit('damageNumber', { x: p.x, y: p.y, z: p.z, amount: Math.round(amount), kind, player, target, el, aff });
+      uiEvents.emit('damageNumber', { x: p.x, y: p.y, z: p.z, amount: Math.round(amount), kind, player, target, el, aff, ...(cross ? { cross } : {}) });
     }
   }
 
@@ -1651,6 +1654,7 @@ export class Game {
       chargeUlt: (f) => {
         this.abilities.ult = Math.min(1, this.abilities.ult + f);
       },
+      frenzy: (r) => this.frenzy(r),
       refundCooldowns: (f) => this.abilities.refundCooldowns(f),
       hitstop: (s, k) => this.hitstop(s, k),
       panFor: (p) => this.panFor(p),
@@ -1795,6 +1799,12 @@ export class Game {
   protected weaponSignature(): string | null {
     return this.weaponSlots.item()?.signature ?? null;
   }
+  /** Kill-chain frenzy (rules/combat/frenzy): the ultimate charges here; heat and dash belong to the local drone. */
+  protected frenzy(r: FrenzyReward): void {
+    this.abilities.ult = Math.min(1, this.abilities.ult + r.ult);
+    applyFrenzy(this.weapon, this.player, r);
+  }
+
   protected weaponHeat(): number {
     return this.weapon.heat / 100;
   }
@@ -2256,6 +2266,11 @@ export class Game {
     const dist = Math.hypot(dx, dz);
     const ang = Math.atan2(dx, dz) - this.player.yaw;
     return { pan: dist < 1 ? 0 : Math.sin(ang) * 0.8, volume: Math.max(0.12, Math.min(1, 1.15 - dist / 60)) };
+  }
+
+  /** Run clock (s) for combat timestamps (crossfire, tower focus). */
+  get combatClock(): number {
+    return this.runTime;
   }
 
   /** Machines left in the current wave (alive + queued); replicas read the server's count. */

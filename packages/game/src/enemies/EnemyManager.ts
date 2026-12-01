@@ -160,6 +160,9 @@ export class Enemy implements Health {
   speedMult = 1;
   /** Remaining path length to the reactor: lower = more dangerous (turret priority). */
   remaining = 0;
+  /** Run clock of the last drone weapon hit and the last tower hit (crossfire and tower focus; rules/combat/crossfire). */
+  droneHitAt = -Infinity;
+  towerHitAt = -Infinity;
   shieldFlash = 0;
   /** Additive hit flash 0..1 (decays quickly) and its tint; written to the per-instance flash buffer. */
   hitFlash = 0;
@@ -408,6 +411,7 @@ export class EnemyManager {
     e.speedMult = speedMult;
     e.alive = true;
     e.gen++;
+    e.droneHitAt = e.towerHitAt = -Infinity;
     resetStatus(e.status);
     e.mark?.setEnabled(false);
     e.markKind = '';

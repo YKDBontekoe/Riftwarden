@@ -1,4 +1,5 @@
 import { ConditionTracker, hasConditional } from '@riftwarden/rules/combat/conditions';
+import type { FrenzyReward } from '@riftwarden/rules/combat/frenzy';
 import { baseDef } from '@riftwarden/rules/loot/bases';
 import { masteryModifiers, type MasteryState, rankOf, squadMasteryMult, teamMasteryBonus } from '@riftwarden/rules/progression/mastery';
 import { treeModifiers, treeRules } from '@riftwarden/rules/progression/skilltree';
@@ -323,6 +324,11 @@ export class ServerGame extends Game {
     const a = this.rec.owner ? this.avatar(this.rec.owner) : undefined;
     return a ? a.uniques : new Set();
   }
+  /** Kill-chain frenzy: the avatar's ultimate (swapped in by `as`); heat and dash are the client's (ClientGame 'chain'). */
+  protected override frenzy(r: FrenzyReward): void {
+    this.abilities.ult = Math.min(1, this.abilities.ult + r.ult);
+  }
+
   protected override weaponHeat(): number {
     const a = this.rec.owner ? this.avatar(this.rec.owner) : undefined;
     return a ? a.heat : 0;

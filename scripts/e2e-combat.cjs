@@ -1180,6 +1180,78 @@ async function deploy(p) {
         return { left: g.waveLeft, alive: alive().length, before, after: document.querySelectorAll('.straggler-ping[style*="visible"]').length, phase: w.phase };
       });
       check('M4 the last machines of a wave get straggler markers after a short hold', m4.before === 0 && m4.after === m4.alive && m4.alive >= 1 && m4.left <= 3, JSON.stringify(m4));
+      // Crossfire: a drone hit right after a tower hit lands +15% and carries the crossfire mark; towers focus the
+      // drone's painted target over one slightly closer to the reactor.
+      const m5 = await ev(p, () => {
+        const R = window.__rift;
+        const g = R.game;
+        R.advance(0.5);
+        let e = g.enemies.active.find((x) => x.alive);
+        for (let i = 0; i < 400 && !e; i++) { R.advance(0.1); e = g.enemies.active.find((x) => x.alive); }
+        if (!e) return { none: true };
+        e.maxHp = e.hp = 1e7;
+        e.maxShield = e.shield = 0;
+        const nums = [];
+        const off = R.events.on('damageNumber', (n) => nums.push(n));
+        const deal = (kind) => g.director.deal({ target: e, amount: 100, element: 'none', source: kind === 'tower' ? { kind: 'tower', id: 'sentinel' } : { kind: 'weapon', id: 'plasma' }, chain: g.director.bus.newChain(), point: e.center() });
+        e.droneHitAt = e.towerHitAt = -Infinity;
+        const plain = deal('drone').dealt;
+        e.droneHitAt = e.towerHitAt = -Infinity;
+        deal('tower');
+        const crossed = deal('drone').dealt;
+        off();
+        // Focus: two candidates for one tower, the painted one further from the reactor.
+        const others = g.enemies.active.filter((x) => x.alive && x !== e);
+        let focus = null;
+        if (others.length && g.turrets.turrets.length === 0) {
+          const t = g.turrets.add(e.pos.clone().add(new R.V3(2, 0, 0)), 0, g.turretCtx, g.buildConfig);
+          const o = others[0];
+          o.pos.copyFrom(e.pos); o.root.position.copyFrom(e.pos);
+          e.remaining = 50; o.remaining = 40;
+          e.droneHitAt = -Infinity;
+          const before = t.pickTarget(99, g.turretCtx) === o;
+          e.droneHitAt = g.combatClock;
+          const after = t.pickTarget(99, g.turretCtx) === e;
+          focus = { before, after };
+          g.turrets.remove?.(t);
+        }
+        return { plain, crossed, marked: nums.some((n) => n.cross), focus };
+      });
+      check('M5 crossfire: a drone hit after a tower hit lands +15% with the mark; towers focus the painted target', !m5.none && Math.abs(m5.crossed / m5.plain - 1.15) < 0.01 && m5.marked && (!m5.focus || (m5.focus.before && m5.focus.after)), JSON.stringify(m5));
+      // Kill-chain frenzy: the 5th kill in a chain vents half the heat and charges the ultimate; the HUD shows the payout.
+      const m6 = await ev(p, async () => {
+        const R = window.__rift;
+        const g = R.game;
+        const p = g.player;
+        g.weapon.heat = 80;
+        g.abilities.ult = 0;
+        p.chain = 4;
+        p.chainAt = g.combatClock;
+        const before = R.sfx.requested.frenzy ?? 0;
+        let e = g.enemies.active.find((x) => x.alive);
+        for (let i = 0; i < 400 && !e; i++) { R.advance(0.1); e = g.enemies.active.find((x) => x.alive); }
+        g.combat.kill(e);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        return { heat: g.weapon.heat, ult: g.abilities.ult, chain: p.chain, cue: (R.sfx.requested.frenzy ?? 0) - before, hud: document.querySelector('[data-testid="frenzy-payout"]')?.textContent ?? null };
+      });
+      check('M6 the 5th kill in a chain vents heat, charges the ultimate and shows the payout', m6.chain === 5 && Math.abs(m6.heat - 40) < 1e-6 && m6.ult >= 0.06 && m6.cue === 1 && !!m6.hud, JSON.stringify(m6));
+      // Surge callouts: a wave with a gap in its schedule announces the second surge ahead of it.
+      const m7 = await ev(p, () => {
+        const R = window.__rift;
+        const g = R.game;
+        const alerts = [];
+        const off = R.events.on('alert', (a) => alerts.push(a.text));
+        const w = g.waves;
+        w.wave = { ...w.wave, spawns: [0, 0.5, 9, 9.5].map((time) => ({ time, kind: 'rusher', gate: 'north' })) };
+        w.phase = 'prep';
+        w.timer = 0.01;
+        w.hold = false;
+        R.advance(0.2);
+        for (let i = 0; i < 100 && !alerts.some((t) => t.startsWith('SURGE')); i++) R.advance(0.1);
+        off();
+        return { alerts: alerts.filter((t) => t.startsWith('SURGE')), phase: w.phase };
+      });
+      check('M7 a later surge is announced before it arrives', m7.alerts[0] === 'SURGE 2/2 INBOUND', JSON.stringify(m7));
     }
     if (want('N')) {
       // New unique gear: Impact Standard (a ground pound charges the ultimate and tops up the shield).

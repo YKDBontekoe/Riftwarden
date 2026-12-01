@@ -26,6 +26,13 @@ Goal: high-tempo play (think VOIDBREAKER): fast enemies, little dead time, momen
   gets a threat-red chevron with its distance, or an edge arrow toward it when off screen (an ellipse inset 90 / 120 px,
   clear of the compass and the bottom panels). The playtest bot spent ~60% of combat time with enemies alive but out of
   sight, mostly the last walkers of a wave on the lanes. Browser check: e2e-combat M4.
+- **Kill-chain frenzy** (`rules/combat/frenzy.ts`, `PlayerCombat.kill` -> host `frenzy` -> `applyFrenzy`): every 5th
+  kill in a chain pays out. At 5: vent 50% of the weapon's heat, +6% ultimate, half a dash; from 10 (every 5th): vent all
+  heat (also ends an overheat lockout via `Weapon.vent`), +12% ultimate, a full dash. Cue `frenzy` (the ability sample
+  at 1.25x). The chain HUD tiers follow the payouts (FRENZY from 5, OVERDRIVE from 10; was RAMPAGE 6 / OVERDRIVE 12) and
+  show the payout line. Co-op: the server charges the avatar's ultimate (`ServerGame.frenzy`); the replica vents its own
+  weapon and refunds its dash when its personal `chain` event arrives (heat and dashes are client-side, like the kill
+  dash refund). Tests: `tests/crossfire-frenzy.test.ts`, e2e-combat M6.
 - **Kill feel** (`rules/combat/killFeel.ts` decides, `PlayerCombat.killFeedback` applies; called from `Director.deal`
   via `Game.killFeedback` for every kill with the source kind). Drone weapon kills (`source.kind === 'weapon'`): hitstop
   dilates *hostile* time only, 0.07 s x0.08 (heavy = elite/boss/HVT/def hp >= 150: 0.14 s x0.03), crits +0.02 s and a

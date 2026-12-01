@@ -38,7 +38,7 @@ collectErrors); do not copy helpers.
 | Suite | Covers |
 | --- | --- |
 | `e2e-m1` .. `e2e-m6`, `e2e-m10` | Milestone acceptance (sessions/persistence, loot, weapons, economy, towers/upgrades, survival director, biomes) |
-| `e2e-combat` | Combat kit, elements, loot depth, sound hooks (sections A-N; M = sound requests incl. hostile telegraph cues (M3) and straggler marks (M4), N = new unique gear and Cascade Warhead) |
+| `e2e-combat` | Combat kit, elements, loot depth, sound hooks (sections A-N; M = sound requests incl. hostile telegraph cues (M3), straggler marks (M4), crossfire (M5), kill-chain frenzy (M6) and surge callouts (M7), N = new unique gear and Cascade Warhead) |
 | `e2e-arenas` | Procedural arenas, loading screen, rifts, breaching |
 | `e2e-runmap` | Run map, hubs, resume, Rift War, survival mode (`?test&map`) |
 | `e2e-riftlevels`, `e2e-progression` | Rift Levels, unlock track, mastery, spikes, seasons; Warden XP and the lattice |

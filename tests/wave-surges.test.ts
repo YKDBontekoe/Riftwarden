@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SURGE, surgeCount, surgeTime, surgeWindow } from '@riftwarden/rules/waves/surges';
+import { SURGE, SURGE_CALL, surgeCalls, surgeCount, surgeTime, surgeWindow } from '@riftwarden/rules/waves/surges';
+import { WaveManager } from '@riftwarden/game/waves/WaveManager';
 import { SurvivalPlanner } from '@riftwarden/rules/survival/plan';
 import { PACE } from '@riftwarden/rules/waves/pace';
 
@@ -45,5 +46,24 @@ describe('wave surges', () => {
       expect(times[times.length - 1]).toBeLessThan(60);
     }
     expect(clustered).toBeGreaterThan(10);
+  });
+});
+
+describe('surge callouts', () => {
+  it('announces each later surge ahead of its first spawn, never before the previous spawn', () => {
+    expect(surgeCalls([0, 1, 2, 10, 11, 20])).toEqual([10 - SURGE_CALL.lead, 20 - SURGE_CALL.lead]);
+    expect(surgeCalls([0, 1, 1 + SURGE_CALL.minGap])).toEqual([Math.max(1, 1 + SURGE_CALL.minGap - SURGE_CALL.lead)]);
+    expect(surgeCalls([0, 1, 2, 3])).toEqual([]);
+    expect(surgeCalls([])).toEqual([]);
+  });
+
+  it('the wave manager fires the callouts in order with the surge count', () => {
+    const calls: [number, number][] = [];
+    const wave = { number: 9, spawns: [0, 0.5, 9, 9.5, 18].map((time) => ({ time, kind: 'walker' as const, gate: 'north' as const })), hpMult: 1, damageMult: 1 };
+    let alive = 0;
+    const w = new WaveManager({ spawn: () => { alive++; }, aliveCount: () => alive, onWaveStart: () => {}, onWaveCleared: () => {}, onPrepStart: () => {}, onSurge: (i, n) => calls.push([i, n]) }, undefined, () => wave as never);
+    w.update(60, 0);
+    for (let t = 0; t < 20; t += 0.1) w.update(0.1, 0.1);
+    expect(calls).toEqual([[2, 3], [3, 3]]);
   });
 });

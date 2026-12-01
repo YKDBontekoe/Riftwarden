@@ -35,6 +35,8 @@ export const CUES = {
   overheat: { files: ['overheat-1'], bus: 'sfx', gain: 0.6, pitchSpread: 0.03, priority: 4, maxVoices: 1, cooldown: 0.5, range: 40 },
   weaponSwitch: { files: ['weapon-switch-1'], bus: 'sfx', gain: 0.5, pitchSpread: 0.04, priority: 2, maxVoices: 1, cooldown: 0.08, range: 40 },
   abilityUse: { files: ['ability-use-1'], bus: 'sfx', gain: 0.7, pitchSpread: 0.05, priority: 4, maxVoices: 2, cooldown: 0.1, range: 70 },
+  // Kill-chain frenzy payout (heat vented, ult and dash): the ability sample pitched up.
+  frenzy: { files: ['ability-use-1'], bus: 'sfx', gain: 0.65, pitchSpread: 0.02, priority: 5, maxVoices: 1, cooldown: 0.3, range: Infinity, rate: 1.25 },
   dash: { files: ['dash-1'], bus: 'sfx', gain: 0.5, pitchSpread: 0.08, priority: 2, maxVoices: 2, cooldown: 0.1, range: 40 },
   partOff: { files: ['part-off-1', 'part-off-2'], bus: 'sfx', gain: 0.6, pitchSpread: 0.08, priority: 3, maxVoices: 2, cooldown: 0.08, range: 50 },
   lootDrop: { files: ['loot-drop-1'], bus: 'sfx', gain: 0.6, pitchSpread: 0.05, priority: 3, maxVoices: 2, cooldown: 0.12, range: Infinity },

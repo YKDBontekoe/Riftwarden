@@ -74,7 +74,9 @@ packages/game/src/visuals/riftAnchors.ts M9: forward rift anchors (scorch pad, r
 apps/client/src/ui/LoadingScreen.tsx   M9: scene-swap loading screen (sector briefing + SVG map, stages, tips; HQ recovery art); apps/client/src/ui/loadingTips.ts [pure]
 scripts/e2e-arenas.cjs     M9: browser suite (A loading screen, B generated arena, C rifts + re-planning, D breach/wreck/repair, E HQ screen + determinism, V screenshots)
 packages/rules/src/waves/pace.ts          Run tempo: prep / clear timings, spawn schedule compression, early-call core bonus      [pure]
-packages/rules/src/waves/surges.ts        Wave surges: spawn window per wave, packets grouped into surges with breathers           [pure]
+packages/rules/src/waves/surges.ts        Wave surges: spawn window per wave, packets grouped into surges with breathers, callouts [pure]
+packages/rules/src/combat/crossfire.ts    Crossfire: drone paint -> tower focus, +15% when drone and towers hit the same machine   [pure]
+packages/rules/src/combat/frenzy.ts       Kill-chain frenzy: payouts every 5th chained kill (heat vent, ultimate, dash), HUD tiers [pure]
 packages/rules/src/waves/stragglers.ts    Straggler marks: when the last machines of a wave are marked, edge-arrow placement     [pure]
 packages/rules/src/combat/elements.ts     ELEMENTS (kinetic/thermal/electric/cryo/corrosive/void): info + colours, FACTION_AFFINITY / BOSS_AFFINITY + overrides (affinity, sectorAffinity), rollElement, procWeight, elementPayload, elementEnergy [pure]
 packages/rules/src/loot/sets.ts           M11: SETS (bastion / deadeye / conflux / architect, 2 + 4 piece bonuses), setFor (seed-decided, rare+ gear, 20%), setCounts, activeSetBonuses, setBonusModifiers (in equipmentModifiers) [pure]

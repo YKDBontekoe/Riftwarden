@@ -43,3 +43,22 @@ export function surgeTime(u: number, window: number, count: number): number {
   const s = Math.floor(x * count);
   return s * (active + gap) + (x * count - s) * active;
 }
+
+/** Surge callouts: a later surge is announced `lead` s before it starts, so the player sees pressure coming. */
+export const SURGE_CALL = {
+  /** A pause between spawns at least this long (hostile s) starts a new surge. */
+  minGap: 3,
+  lead: 2,
+} as const;
+
+/**
+ * Callout times (hostile s after the wave starts) for every surge after the first, from a wave's sorted spawn times.
+ * A callout never comes before the spawn that precedes its gap.
+ */
+export function surgeCalls(times: readonly number[]): number[] {
+  const out: number[] = [];
+  for (let i = 1; i < times.length; i++) {
+    if (times[i] - times[i - 1] >= SURGE_CALL.minGap) out.push(Math.max(times[i - 1], times[i] - SURGE_CALL.lead));
+  }
+  return out;
+}
