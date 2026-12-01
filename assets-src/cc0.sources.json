@@ -150,6 +150,41 @@
       "id": "roller-shutter",
       "polyhaven": "rollershutter_door",
       "tex": 1024
+    },
+    {
+      "id": "security-camera",
+      "polyhaven": "security_camera_01",
+      "tex": 512
+    },
+    {
+      "id": "ammo-box",
+      "polyhaven": "ammo_box",
+      "tex": 512
+    },
+    {
+      "id": "medical-box",
+      "polyhaven": "medical_box",
+      "tex": 512
+    },
+    {
+      "id": "lab-cart",
+      "polyhaven": "industrial_storage_cart",
+      "tex": 512
+    },
+    {
+      "id": "office-desk",
+      "polyhaven": "metal_office_desk",
+      "tex": 512
+    },
+    {
+      "id": "hand-truck",
+      "polyhaven": "hand_truck",
+      "tex": 512
+    },
+    {
+      "id": "power-box",
+      "polyhaven": "power_box_01",
+      "tex": 512
     }
   ],
   "textures": [
@@ -295,6 +330,11 @@
       "id": "foundry-patch",
       "polyhaven": "metal_plate",
       "res": "1k"
+    },
+    {
+      "id": "facility-frame",
+      "ambientcg": "MetalPlates004",
+      "res": "1K"
     }
   ],
   "hdris": [

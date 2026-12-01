@@ -88,6 +88,50 @@ export const VIGNETTES: Record<string, Vignette> = {
     { species: 'crate-plastic', u: 0.75, v: 0.3, yaw: 0.4 },
     { species: 'crate-plastic', u: 0.72, v: 0.32, y: H('crate-plastic'), yaw: 0.1 },
   ] },
+  // ---- facility sectors (chosen per wall side by `propPlan`, from the facility plan's sector roles)
+  /** Security: a checkpoint that was held, then abandoned: barriers, an ammo store, a camera over it. */
+  checkpoint: { name: 'checkpoint', items: [
+    { species: 'road-barrier', u: 0, v: 1.1, yaw: 0.12 },
+    { species: 'crate-military', u: 1.9, v: 0.55, yaw: 0.04 },
+    { species: 'ammo-box', u: 1.55, v: 0.5, y: H('crate-military'), yaw: 1.4 },
+    { species: 'ammo-box', u: 1.8, v: 0.52, y: H('crate-military'), yaw: 1.62 },
+    { species: 'ammo-box', u: 2.35, v: 0.95, yaw: 0.7, tilt: Math.PI / 2 },
+    { species: 'security-camera', u: 0.9, v: 0.16, y: 3.4, yaw: Math.PI / 2 },
+  ] },
+  ammoStore: { name: 'ammo', items: [
+    { species: 'crate-military', u: 0, v: 0.55 },
+    { species: 'crate-military', u: 0.03, v: 0.56, y: H('crate-military'), yaw: 0.05 },
+    { species: 'ammo-box', u: -0.4, v: 0.5, y: H('crate-military') * 2, yaw: 1.5 },
+    { species: 'ammo-box', u: 0.1, v: 0.48, y: H('crate-military') * 2, yaw: 1.7 },
+    { species: 'ammo-box', u: 1.35, v: 0.25, yaw: 1.4 },
+    { species: 'ammo-box', u: 1.4, v: 0.6, yaw: 0.3, tilt: Math.PI / 2 },
+    { species: 'extinguisher', u: -1.25, v: 0.24, yaw: 0.3 },
+  ] },
+  /** Labs: a field workstation pushed against the wall, a sample cart, a medical case left open on the desk. */
+  workstation: { name: 'workstation', items: [
+    { species: 'office-desk', u: 0, v: 0.55, yaw: 0.04 },
+    { species: 'medical-box', u: -0.4, v: 0.5, y: H('office-desk'), yaw: 0.25 },
+    { species: 'crate-plastic', u: 0.55, v: 0.45, y: H('office-desk'), yaw: -0.2 },
+    { species: 'lab-cart', u: 2.1, v: 0.75, yaw: 0.3 },
+    { species: 'cardboard-box', u: -1.45, v: 0.35, yaw: 0.5 },
+  ] },
+  /** Containment side: what was dropped in the evacuation. */
+  evacuation: { name: 'evacuation', items: [
+    { species: 'lab-cart', u: 0, v: 1.05, yaw: 0.55, tilt: 0.12 },
+    { species: 'medical-box', u: 1.25, v: 0.35, yaw: 0.9 },
+    { species: 'medical-box', u: 1.7, v: 0.95, yaw: 2.3 },
+    { species: 'crate-plastic', u: -1.35, v: 0.8, yaw: 1.2, tilt: Math.PI / 2 },
+    { species: 'cardboard-box', u: -1.0, v: 0.3, yaw: 0.2 },
+    { species: 'extinguisher', u: 2.25, v: 0.3, yaw: 1.6, tilt: Math.PI / 2 },
+  ] },
+  /** Industry: a maintenance bay: power cabinets, a hand truck, a generator on standby. */
+  maintenance: { name: 'maintenance', items: [
+    { species: 'power-box', u: 0, v: 0.25 },
+    { species: 'power-box', u: 0.45, v: 0.25, yaw: 0.04 },
+    { species: 'hand-truck', u: 1.25, v: 0.45, yaw: 0.35, tilt: 0.1 },
+    { species: 'generator', u: -1.1, v: 0.5, yaw: 0.2 },
+    { species: 'jerrycan', u: -1.75, v: 0.25, yaw: 0.4 },
+  ] },
 };
 
 /** Half-extent along the wall (u) and depth out from it (v) of a vignette, for spacing and clearance. */

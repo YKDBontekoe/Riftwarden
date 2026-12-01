@@ -202,5 +202,44 @@ export function buildTowerRig(kit: Kit, P: Palette, cfg: TowerConfig, level = 1,
       break;
     default:
   }
+  upgradeHardware(part, P, root, yaw, base.radius, level, accent, weapon.archetype === 'support' || weapon.archetype === 'cryo');
   return { root, yaw, pitch, muzzles, coreGlow };
+}
+
+/**
+ * Level hardware (docs/systems/roguelite-towers.md): every level bolts on something you can see from across the yard,
+ * not just a rim pip. 2: armour skirt around the pedestal; 3: radiator fin packs either side of the head; 4: a
+ * capacitor bank on the back of the head with charge rings; 5+: a targeting mast with a sensor head. Field towers
+ * (mast/dome heads) carry the fins and capacitors low on the pedestal instead of on the head.
+ */
+function upgradeHardware(
+  part: (shape: Parameters<Kit['part']>[0], mat: Material, parent: TransformNode, o: Parameters<Kit['part']>[3]) => unknown,
+  P: Palette, root: TransformNode, yaw: TransformNode, radius: number, level: number, accent: Material, field: boolean,
+): void {
+  if (level >= 2) {
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+      part('box', i % 2 ? P.graphite : P.white, root, { pos: [Math.sin(a) * radius * 0.9, 0.36, Math.cos(a) * radius * 0.9], rot: [-0.32, a, 0], scale: [radius * 0.78, 0.34, 0.05] });
+    }
+  }
+  const host = field ? root : yaw;
+  const hy = field ? 0.75 : 0.1;
+  if (level >= 3) {
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 4; k++) part('box', P.metal, host, { pos: [side * (0.66 + k * 0.055), hy, -0.22], scale: [0.025, 0.3, 0.46] });
+      part('box', P.graphite, host, { pos: [side * 0.74, hy - 0.18, -0.22], scale: [0.24, 0.05, 0.5] });
+    }
+  }
+  if (level >= 4) {
+    for (const side of [-1, 1]) {
+      const z = field ? -radius * 0.55 : -0.86;
+      part('cyl', P.graphite, host, { pos: [side * 0.2, hy + 0.02, z], rot: [Math.PI / 2, 0, 0], scale: [0.18, 0.34, 0.18] });
+      part('torusThin', accent, host, { pos: [side * 0.2, hy + 0.02, z - 0.08], rot: [Math.PI / 2, 0, 0], scale: [0.2, 0.2, 0.2], shadow: false });
+    }
+  }
+  if (level >= 5) {
+    part('cyl', P.metal, yaw, { pos: [0.34, 0.75, -0.42], scale: [0.045, 0.9, 0.045] });
+    part('box', P.graphite, yaw, { pos: [0.34, 1.24, -0.42], scale: [0.2, 0.12, 0.26] });
+    part('box', accent, yaw, { pos: [0.34, 1.24, -0.28], scale: [0.12, 0.05, 0.02], shadow: false });
+  }
 }

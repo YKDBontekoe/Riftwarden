@@ -9,7 +9,8 @@ export type PropSpecies =
   | 'utility-box' | 'utility-box-tall' | 'aircon-unit' | 'generator' | 'tyre' | 'shelves' | 'tool-chest' | 'toolbox'
   | 'welding-cart' | 'cardboard-box' | 'extinguisher' | 'oil-tin'
   | 'airduct' | 'pipes' | 'street-lamp' | 'security-light' | 'road-barrier' | 'covered-car' | 'fire-barrel' | 'wheel-rim'
-  | 'searchlight' | 'trash-can' | 'roller-shutter';
+  | 'searchlight' | 'trash-can' | 'roller-shutter'
+  | 'security-camera' | 'ammo-box' | 'medical-box' | 'lab-cart' | 'office-desk' | 'hand-truck' | 'power-box';
 
 /**
  * Where a species reads right: `floor` = yard clutter at a wall foot, `deck` = larger pieces against a solid out on
@@ -57,6 +58,14 @@ export const PROP_SPECIES: Record<PropSpecies, PropDef> = {
   searchlight: { size: [0.17, 0.19, 0.25], roles: ['roof'], small: true },
   'trash-can': { size: [1.85, 0.91, 0.56], roles: ['deck', 'floor'] },
   'roller-shutter': { size: [3.08, 2.4, 0.3], roles: ['wall'] },
+  // Facility sectors (rules/world/facilityPlan.ts): security checkpoints, labs, maintenance, evacuation.
+  'security-camera': { size: [0.17, 0.29, 0.55], roles: ['wall'], small: true },
+  'ammo-box': { size: [0.09, 0.18, 0.26], roles: ['floor'], small: true },
+  'medical-box': { size: [0.53, 0.1, 0.35], roles: ['floor', 'hq'], small: true },
+  'lab-cart': { size: [1.6, 1.38, 1.1], roles: ['floor', 'deck'] },
+  'office-desk': { size: [2.0, 0.79, 0.95], roles: ['floor', 'deck'] },
+  'hand-truck': { size: [0.59, 1.4, 0.69], roles: ['floor'] },
+  'power-box': { size: [0.38, 0.5, 0.42], roles: ['floor', 'roof'] },
 };
 
 /** One placed prop: position of its footprint centre on the ground (y = standing height), yaw in radians. */
