@@ -1518,7 +1518,7 @@ export class Game {
   protected updateArenaVisuals(dt: number, hostileDt: number): void {
     const phase = this.waves.phase;
     const warning = this.screen === 'defeat' || phase === 'cleared' ? 0 : phase === 'combat' ? 1 : 0.5;
-    this.arenaVisuals.update(dt, hostileDt, warning, this.settings.reduceMotion);
+    this.arenaVisuals.update(dt, hostileDt, warning, this.settings.reduceMotion, this.waves.number);
   }
 
   gateActivity(gate: GateId): number {

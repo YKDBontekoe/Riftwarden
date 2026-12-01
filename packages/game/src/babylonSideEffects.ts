@@ -3,6 +3,7 @@
 // worker, tests) imports this module once before building a scene.
 import '@babylonjs/core/Culling/ray'; // scene.pick / multiPickWithRay / createPickingRay
 import '@babylonjs/core/Meshes/instancedMesh'; // Mesh.createInstance
+import '@babylonjs/core/Meshes/thinInstanceMesh'; // Mesh.thinInstanceSetBuffer (breach crystals, drifting debris)
 import '@babylonjs/core/Physics/joinedPhysicsEngineComponent'; // scene.enablePhysics / getPhysicsEngine
 import '@babylonjs/core/Physics/v2/physicsEngineComponent'; // physics bodies on transform nodes
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';

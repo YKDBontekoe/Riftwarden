@@ -74,6 +74,24 @@
       "sha256": "18cc192dc1cca398e48a2fbc6ba7e5ce92bcd9c7da05ecdeabe2e46b1fa6f9af"
     },
     {
+      "id": "ammo-box",
+      "kind": "model",
+      "title": "Ammo Box",
+      "author": "DanKit",
+      "source": "https://polyhaven.com/a/ammo_box",
+      "triangles": 4382,
+      "dimensionsMm": [
+        87,
+        258,
+        177
+      ],
+      "file": "models/ammo-box.glb",
+      "license": "CC0-1.0",
+      "retrieved": "2026-12-01",
+      "bytes": 203416,
+      "sha256": "264af88585d427c6612fcce9f4ca5be34fa485d0239e547138342b48a2799e6f"
+    },
+    {
       "id": "barrel-red",
       "kind": "model",
       "title": "Barrel_01",
@@ -236,6 +254,24 @@
       "sha256": "21ec4986f1629fd3c4e0ed8eac1b44f9a2a42d723b39ed46a6b9981f40bfe815"
     },
     {
+      "id": "hand-truck",
+      "kind": "model",
+      "title": "Hand Truck",
+      "author": "Mutanzom3D",
+      "source": "https://polyhaven.com/a/hand_truck",
+      "triangles": 13220,
+      "dimensionsMm": [
+        593,
+        693,
+        1403
+      ],
+      "file": "models/hand-truck.glb",
+      "license": "CC0-1.0",
+      "retrieved": "2026-12-01",
+      "bytes": 695516,
+      "sha256": "fbcbdfbe66fabd8b1bac64f212e61232d33f0f05d48e9bff56907bb251d44432"
+    },
+    {
       "id": "jerrycan",
       "kind": "model",
       "title": "Metal Jerrycan Green",
@@ -254,6 +290,24 @@
       "sha256": "563d9464bd822f0a3daf14e5a675d1ac90137cd099de5fa25ffcdae843009a0a"
     },
     {
+      "id": "lab-cart",
+      "kind": "model",
+      "title": "Industrial Storage Cart",
+      "author": "Jule Bielitz",
+      "source": "https://polyhaven.com/a/industrial_storage_cart",
+      "triangles": 18902,
+      "dimensionsMm": [
+        1603,
+        1103,
+        1377
+      ],
+      "file": "models/lab-cart.glb",
+      "license": "CC0-1.0",
+      "retrieved": "2026-12-01",
+      "bytes": 739676,
+      "sha256": "17f8f1680a7b0f72556d35e77ffb4d62045ecebe3ef60ce6bcaba8ec3aebeb7d"
+    },
+    {
       "id": "lpg-tank",
       "kind": "model",
       "title": "Small Lpg Tank",
@@ -270,6 +324,42 @@
       "retrieved": "2026-11-27",
       "bytes": 533580,
       "sha256": "f2033030f7196ac3237fe03dab77b4b8a02037b155b833ff62874cfec57d5931"
+    },
+    {
+      "id": "medical-box",
+      "kind": "model",
+      "title": "Medical Box",
+      "author": "Ulan Cabanilla",
+      "source": "https://polyhaven.com/a/medical_box",
+      "triangles": 3718,
+      "dimensionsMm": [
+        525,
+        350,
+        98
+      ],
+      "file": "models/medical-box.glb",
+      "license": "CC0-1.0",
+      "retrieved": "2026-12-01",
+      "bytes": 230048,
+      "sha256": "f1b85ad90573eb7f39c566a7c54752721531f044d9b7697283b5227419e314f8"
+    },
+    {
+      "id": "office-desk",
+      "kind": "model",
+      "title": "Metal Office Desk",
+      "author": "Ulan Cabanilla",
+      "source": "https://polyhaven.com/a/metal_office_desk",
+      "triangles": 6898,
+      "dimensionsMm": [
+        2000,
+        947,
+        788
+      ],
+      "file": "models/office-desk.glb",
+      "license": "CC0-1.0",
+      "retrieved": "2026-12-01",
+      "bytes": 292872,
+      "sha256": "c32ac2522cb9cee63173706eab8cad3c0a8e575ab6f5529cf9340d3f8412a957"
     },
     {
       "id": "oil-tin",
@@ -306,6 +396,24 @@
       "retrieved": "2026-11-27",
       "bytes": 1363700,
       "sha256": "22c291eed33b1ff3f7c22591b17a0c76ad53e60ad4e1b1a4249cac041014dacd"
+    },
+    {
+      "id": "power-box",
+      "kind": "model",
+      "title": "Power Box 01",
+      "author": "Rico Cilliers, Yann Kervran",
+      "source": "https://polyhaven.com/a/power_box_01",
+      "triangles": 21272,
+      "dimensionsMm": [
+        377,
+        418,
+        503
+      ],
+      "file": "models/power-box.glb",
+      "license": "CC0-1.0",
+      "retrieved": "2026-12-01",
+      "bytes": 872200,
+      "sha256": "dca5dfd3358fdd84dfe48b183aca3ddf3c259450c82c083d09dfbc07be932ac7"
     },
     {
       "id": "propane-tank",
@@ -378,6 +486,24 @@
       "retrieved": "2026-11-27",
       "bytes": 574208,
       "sha256": "173a9e93f011cbbd18ad8e06fcca729de6b8a34d504878d9039c350e65314c13"
+    },
+    {
+      "id": "security-camera",
+      "kind": "model",
+      "title": "Security Camera 01",
+      "author": "Alexander Otterbeck, Yann Kervran",
+      "source": "https://polyhaven.com/a/security_camera_01",
+      "triangles": 13571,
+      "dimensionsMm": [
+        170,
+        554,
+        286
+      ],
+      "file": "models/security-camera.glb",
+      "license": "CC0-1.0",
+      "retrieved": "2026-12-01",
+      "bytes": 477096,
+      "sha256": "094e0f61f06a80643f229dd70887801cdc28c8cc11b2f663d2217e3326b95c12"
     },
     {
       "id": "security-light",
@@ -1301,6 +1427,42 @@
       "retrieved": "2026-11-27",
       "bytes": 361828,
       "sha256": "f692c3e48de49bb693f2a956f847b184e16e24f06b584633502d6a7524ac21dc"
+    },
+    {
+      "id": "facility-frame-albedo",
+      "kind": "texture",
+      "title": "Metal Plates 004 (albedo, 1K)",
+      "author": "ambientCG (Lennart Demes)",
+      "source": "https://ambientcg.com/a/MetalPlates004",
+      "file": "sets/facility-frame-albedo.webp",
+      "license": "CC0-1.0",
+      "retrieved": "2026-12-01",
+      "bytes": 6832,
+      "sha256": "10e5ba1e7a61674ae45346a0d812ccdbd12a17c85906061d841449d13a8c6c37"
+    },
+    {
+      "id": "facility-frame-arm",
+      "kind": "texture",
+      "title": "Metal Plates 004 (arm, 1K)",
+      "author": "ambientCG (Lennart Demes)",
+      "source": "https://ambientcg.com/a/MetalPlates004",
+      "file": "sets/facility-frame-arm.webp",
+      "license": "CC0-1.0",
+      "retrieved": "2026-12-01",
+      "bytes": 15402,
+      "sha256": "794eea26709cace07de3a7434edaa0601bc41c29a6ca1138ab240f15e6811268"
+    },
+    {
+      "id": "facility-frame-normal",
+      "kind": "texture",
+      "title": "Metal Plates 004 (normal, 1K)",
+      "author": "ambientCG (Lennart Demes)",
+      "source": "https://ambientcg.com/a/MetalPlates004",
+      "file": "sets/facility-frame-normal.webp",
+      "license": "CC0-1.0",
+      "retrieved": "2026-12-01",
+      "bytes": 12878,
+      "sha256": "77ed674db23c64b701c52ababed8c966f363d8a441a040c58481cdf3d21a66e9"
     },
     {
       "id": "foundry-casing-albedo",

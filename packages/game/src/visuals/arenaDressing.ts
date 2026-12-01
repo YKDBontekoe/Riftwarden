@@ -13,6 +13,8 @@ import { biomeWeathering } from './biomeWeathering';
 import { buildSubstation } from './substationModel';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { Facility } from './facility';
 
 /** Brown glazed porcelain (insulator bushings): glossy dielectric. */
 function porcelainMaterial(scene: Scene): PBRMaterial {
@@ -30,6 +32,8 @@ export interface DressingHost {
   readonly scene: Scene;
   box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, mat: Material, surface: string | null): void;
   add(mesh: Mesh, mat: Material, surface: string | null): void;
+  /** The research complex: clads the perimeter bays and replaces the old refinery skyline when present. */
+  readonly facility?: Facility | null;
 }
 
 type Axis = 'x' | 'y' | 'z';
@@ -134,7 +138,13 @@ export class ArenaDressing {
         deposit.rotation.y = alongX ? 0 : Math.PI / 2;
         this.h.add(deposit, this.frost, null);
       }
-      if (bay % 3 !== 1) {
+      if (this.h.facility) {
+        const side = alongX ? (cz < 0 ? 'south' : 'north') : cx < 0 ? 'west' : 'east';
+        const world = (along: number, y: number, out: number) =>
+          alongX ? new Vector3(along, y, face + s * out) : new Vector3(face + s * out, y, along);
+        const yawIn = alongX ? (s > 0 ? 0 : Math.PI) : s > 0 ? Math.PI / 2 : -Math.PI / 2;
+        this.h.facility.facade(side, mid, (along, y, out, ha, hy, ho, mat, surface = null) => at(along, y, out, ha, hy, ho, mat, surface), world, yawIn, bay % 3 === 1);
+      } else if (bay % 3 !== 1) {
         at(mid, 2.87, 0.02, 2.55, 1.76, 0.10, P.graphite, 'wall');
         at(mid, 2.88, 0.13, 2.24, 1.51, 0.045, P.panel, 'wall');
         at(mid, 4.44, 0.16, 2.35, 0.082, 0.06, P.metal, 'wall');
@@ -341,6 +351,8 @@ export class ArenaDressing {
 
   /** Mid-ground industry outside the facility: stacks, gantry cranes, pipelines, lattice masts. */
   private outside(): void {
+    // The research complex (visuals/facility*.ts) stands outside the walls instead of the refinery.
+    if (this.h.facility) return;
     const P = this.P;
     const H = this.L.half;
     // Larger (procedural) arenas push the far industry out with the walls.

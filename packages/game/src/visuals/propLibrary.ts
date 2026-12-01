@@ -46,6 +46,13 @@ const URLS: Record<PropSpecies, string> = {
   searchlight: new URL('../assets/cc0/models/searchlight.glb', import.meta.url).href,
   'trash-can': new URL('../assets/cc0/models/trash-can.glb', import.meta.url).href,
   'roller-shutter': new URL('../assets/cc0/models/roller-shutter.glb', import.meta.url).href,
+  'security-camera': new URL('../assets/cc0/models/security-camera.glb', import.meta.url).href,
+  'ammo-box': new URL('../assets/cc0/models/ammo-box.glb', import.meta.url).href,
+  'medical-box': new URL('../assets/cc0/models/medical-box.glb', import.meta.url).href,
+  'lab-cart': new URL('../assets/cc0/models/lab-cart.glb', import.meta.url).href,
+  'office-desk': new URL('../assets/cc0/models/office-desk.glb', import.meta.url).href,
+  'hand-truck': new URL('../assets/cc0/models/hand-truck.glb', import.meta.url).href,
+  'power-box': new URL('../assets/cc0/models/power-box.glb', import.meta.url).href,
 };
 
 /** How a scene lights its props (set once by the arena / HQ before placing any). */

@@ -43,6 +43,7 @@ import { buildContainerStack, containerLiveries } from './containerModel';
 import { buildMachineBank, machineRoofSlots } from './machineModel';
 import { buildRailings } from './railing';
 import { arenaGrimeFaces, buildContactGrime, buildStains, GRIME } from './contactGrime';
+import { Facility } from './facility';
 
 interface GateVisual {
   lane: ReturnType<typeof createPathLight>;
@@ -72,6 +73,8 @@ export class ArenaBuilder {
   readonly shadowCasters: Mesh[] = [];
   /** Every static render mesh (for environment capture). */
   readonly meshes: Mesh[] = [];
+  /** Facility exterior batches (visuals/facility.ts): outside the walls, no yard lights. */
+  exteriorMeshes: Mesh[] = [];
 
   constructor(private scene: Scene, private pal: Palette, private layout: ArenaLayout, private high = true) {
     this.physicsShape = new PhysicsShapeContainer(scene);
@@ -120,6 +123,8 @@ export class ArenaBuilder {
   private riftT = 0;
   private landmark: ArenaLandmark | null = null;
   private landmarkTime = 0;
+  /** The research complex around the yard and the breach growing through it (visuals/facility.ts). */
+  facility: Facility | null = null;
 
   build(): void {
     if (this.layout.rifts?.length) this.rifts = new RiftAnchors(this.scene, this.layout.rifts);
@@ -182,10 +187,14 @@ export class ArenaBuilder {
     }
     this.buildSkyline(decals);
     decals.finish();
+    this.facility = new Facility(this.scene, P, L, BIOME_LIGHT[L.biome ?? 'outpost'].env);
     const dressing: DressingHost = {
-      scene: this.scene, box: (...a) => this.box(...a), add: (m, mat, s) => this.add(m, mat, s),
+      scene: this.scene, box: (...a) => this.box(...a), add: (m, mat, s) => this.add(m, mat, s), facility: this.facility,
     };
     new ArenaDressing(dressing, P, L).build();
+    // Exterior megastructures, breach crystals, drifting debris (visual only; own batches per sector side). Kept out
+    // of `meshes`: the gantry floodlights light `meshes` only, and the exterior stands far outside their range.
+    this.exteriorMeshes = this.facility.build();
     if (!(this.scene.getEngine() instanceof NullEngine)) {
       this.landmark = new ArenaLandmark(dressing, P, L);
       this.landmark.build();
@@ -516,8 +525,9 @@ export class ArenaBuilder {
     v.lane.setColor(sealed ? new Color3(0.32, 0.36, 0.4) : new Color3(2.7, 0.65, 0.11));
   }
 
-  update(dt: number, hostileDt: number, warning: number, reduceMotion = false): void {
+  update(dt: number, hostileDt: number, warning: number, reduceMotion = false, wave = 0): void {
     this.riftT += dt;
+    this.facility?.update(dt, wave, reduceMotion);
     this.rifts?.update(dt, this.riftT);
     if (this.landmark && !reduceMotion) {
       this.landmarkTime += dt;
@@ -732,6 +742,7 @@ export class ArenaBuilder {
       // World-scale texturing: panels tile every 4 m, worn metal every 2 m.
       const masonry = g.mat === this.pal.concrete;
       if (masonry || g.mat === this.pal.panel) boxProjectUVs(merged, masonry ? 3 : 4);
+      else if (g.mat.name.startsWith('facility')) boxProjectUVs(merged, 3); // wall cladding (visuals/facilityWalls.ts)
       else if (g.mat === this.pal.white || g.mat === this.pal.graphite || g.mat === this.pal.deck || g.mat === this.pal.metal || g.mat === this.pal.enamel || g.mat === this.pal.steel) boxProjectUVs(merged, 2.5);
       this.meshes.push(merged);
       merged.isPickable = g.surface !== null;

@@ -25,6 +25,9 @@ Cross-cutting limitations. System-specific gaps are listed under "Not done yet" 
 - A rare+ weapon drop still builds its own rolled model on that frame (40-60 ms of CPU plus its glow materials, shared
   per energy colour, which is a continuous hue roll); every base template and finish is prebuilt
   (`LootField.prebuild`, `docs/systems/performance.md`).
+- The facility exterior (`docs/systems/facility.md`) adds ~50 draw calls and ~10% to SwiftShader render p50 in the
+  `early`/`late` benches; its real-GPU cost is unmeasured. A rare multi-second SwiftShader stall in the `late` bench
+  (no new shader, no JS hotspot: native GPU-process time) is present on the base commit too.
 - No real-device check of mobile (iOS Safari fullscreen/orientation, Android install banner, phone frame rates).
 
 ## Engine and browser behaviour

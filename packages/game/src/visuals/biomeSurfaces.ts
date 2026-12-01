@@ -110,6 +110,12 @@ const SETS = {
     normal: new URL('../assets/cc0/sets/foundry-patch-normal.webp', import.meta.url).href,
     arm: new URL('../assets/cc0/sets/foundry-patch-arm.webp', import.meta.url).href,
   },
+  // Facility frame (ambientCG MetalPlates004): the dark plated gunmetal behind the ceramic cladding.
+  'facility-frame': {
+    albedo: new URL('../assets/cc0/sets/facility-frame-albedo.webp', import.meta.url).href,
+    normal: new URL('../assets/cc0/sets/facility-frame-normal.webp', import.meta.url).href,
+    arm: new URL('../assets/cc0/sets/facility-frame-arm.webp', import.meta.url).href,
+  },
 } satisfies Record<string, ReturnType<typeof set>>;
 export type SurfaceSetId = keyof typeof SETS;
 
@@ -134,6 +140,7 @@ const SET_PBR: Partial<Record<SurfaceSetId, { metal: number; rough: number }>> =
   'foundry-patch': { metal: 0.4, rough: 1.3 },
   // Bare plate scan used as walkable deck: keep some sheen, not a mirror of the dusk sky.
   'shared-steel': { metal: 0.45, rough: 1.25 },
+  'facility-frame': { metal: 0.5, rough: 1.1 },
 };
 export const BIOME_SURFACES: Record<BiomeId, { ground: SurfaceLook & { tile: number }; masonry: SurfaceLook; cladding: SurfaceLook; casing: SurfaceLook; rust: SurfaceLook; deck: SurfaceLook }> = {
   outpost: {

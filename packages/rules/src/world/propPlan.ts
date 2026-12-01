@@ -4,12 +4,24 @@ import type { ArenaLayout, Box } from './layout';
 import { PROP_SPECIES, type PropPlacement, propRadius, type PropSpecies } from './propCatalog';
 import { planPads, type RubbleSpot, spotBlocked } from './rubblePlan';
 import { placeVignette, VIGNETTES, vignetteExtent } from './propVignettes';
+import { FACILITY_SEED, planSectors, type SectorRole } from './facilityPlan';
 
 /** Vignettes per biome (wall-foot story clusters). */
 const BIOME_VIGNETTES: Record<NonNullable<ArenaLayout['biome']>, (keyof typeof VIGNETTES)[]> = {
   outpost: ['drumHuddle', 'palletStack', 'tyrePile', 'generatorBay', 'dumpster', 'parkedCar', 'barrierRun', 'pipeStore'],
   foundry: ['drumHuddle', 'gasBottles', 'fireCorner', 'generatorBay', 'pipeStore', 'dumpster', 'barrierRun'],
   cryo: ['palletStack', 'generatorBay', 'parkedCar', 'tyrePile', 'pipeStore', 'barrierRun', 'gasBottles'],
+};
+
+/**
+ * Sector story clusters (facility plan), weighted ahead of the biome recipes: each wall side reads as part of the
+ * complex sector behind it. The pick still costs one roll, so the stream keeps its shape.
+ */
+const SECTOR_VIGNETTES: Record<SectorRole, (keyof typeof VIGNETTES)[]> = {
+  containment: ['evacuation', 'evacuation', 'workstation'],
+  labs: ['workstation', 'workstation', 'evacuation'],
+  industry: ['maintenance', 'maintenance', 'generatorBay'],
+  security: ['checkpoint', 'ammoStore', 'checkpoint'],
 };
 
 /** A dark ground stain under a vignette (oil, rust run-off, soot), for the arena to draw. */
@@ -176,8 +188,12 @@ export function planPropsDetailed(L: ArenaLayout, rubble: readonly RubbleSpot[] 
 
   // Wall-foot vignettes: story clusters, densest at the inside corners of each face and then at irregular gaps,
   // each group rotated a little off the wall line. Mounted lamps above every other brace bay.
-  const names = BIOME_VIGNETTES[L.biome ?? 'outpost'];
+  const biomeNames = BIOME_VIGNETTES[L.biome ?? 'outpost'];
+  // Own stream for the sector roles: the facility plan's seed, so props and the facility agree on every side.
+  const sectors = planSectors(L, mulberry32(((L.seed ?? 0) ^ FACILITY_SEED) >>> 0));
   for (const w of wallFaces(L)) {
+    const side = w.alongX ? (w.s > 0 ? 'south' : 'north') : w.s > 0 ? 'west' : 'east';
+    const names = [...SECTOR_VIGNETTES[sectors.find((s) => s.side === side)!.role], ...biomeNames];
     const along: [number, number] = w.alongX ? [1, 0] : [0, 1];
     const outward: [number, number] = w.alongX ? [0, w.s] : [w.s, 0];
     const wallYaw = (w.alongX ? 0 : Math.PI / 2) + (w.s > 0 ? 0 : Math.PI);
@@ -308,7 +324,7 @@ export function planPropsDetailed(L: ArenaLayout, rubble: readonly RubbleSpot[] 
       continue;
     }
     if (roll > 0.72) continue;
-    const v = VIGNETTES[names[Math.floor(rand() * names.length)]];
+    const v = VIGNETTES[biomeNames[Math.floor(rand() * biomeNames.length)]];
     const ext = vignetteExtent(v);
     const r = Math.max((ext.u1 - ext.u0) / 2, ext.depth / 2) + 0.4;
     const cx = x, cz = z;

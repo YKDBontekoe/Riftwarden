@@ -13,6 +13,12 @@ score. Pipeline and licence rules: [ADR 0004](../decisions/0004-cc0-asset-pipeli
   (full surface sets; ground and masonry normals carry the height map in alpha), `textures/<id>-detail.webp` (high-passed
   scans in Babylon's detail map layout), `music/*.mp3` (-18 LUFS, 96 kbit/s).
 
+- ambientCG materials (`"ambientcg": "<AssetId>"` in a set entry) come as a zip of maps; the script checks the site's
+  CC0 statement once per run and packs AO / roughness / metalness into the same ARM layout. Used for `facility-frame`
+  (MetalPlates004, the facility's plated gunmetal: [facility.md](facility.md)). Facility props (security camera, ammo
+  can, medical case, lab cart, office desk, hand truck, power cabinet) are Poly Haven models at 512 px.
+- Budget (`tests/asset-manifest.test.ts`): 44 MB (raised from 40 MB for the facility sets and props; ~41 MB used).
+
 ## Arena surfaces (`visuals/biomeSurfaces.ts`)
 
 - `applyBiomeSurfaces` replaces the procedural maps of the palette's `floor`, `concrete`, `panel` and `rust` with the

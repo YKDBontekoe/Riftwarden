@@ -104,6 +104,7 @@ apps/client/src/ui/DroneStats.tsx      drone configuration stat panel (score car
 packages/game/src/visuals/hqTextures.ts  HQ-only surface sets with emissive maps: deck plates (LED seam, grates), wall panels (lit recess band, hatch, stencils), ceiling tiles (light slots)
 packages/game/src/home/roomStyle.ts      accent colour + light tint per HQ room (room identity)                             [pure]
 packages/rules/src/world/propCatalog.ts   scanned CC0 prop species: footprint, roles (floor/deck/roof/wall/hq), orientation [pure]
+packages/rules/src/world/facilityPlan.ts  the research complex around the yard: sector per side, exterior structures, wall-bay conditions, breach crystal/debris sites and their growth by wave, own seed stream [pure]
 packages/rules/src/world/propPlan.ts      where arena props go per biome (wall-foot clusters, wall lamps, deck clusters, rooftop plant), own seed stream [pure]
 packages/rules/src/world/propVignettes.ts hand-authored wall-foot prop vignettes (stacks, tipped items) and their placement [pure]
 packages/rules/src/world/rubblePlan.ts    where arena rubble/wreckage goes (piles at wall bases + block corners, wall wrecks, deck scatter), kept off lanes/reactor/spawn/reserved/vents/ramps [pure]
@@ -245,7 +246,13 @@ packages/game/src/visuals/contactGrime.ts contact shadow + grime / snow / soot s
 packages/game/src/visuals/fixtureGlow.ts  fake light splashes, lenses and pools for wall-mounted prop fixtures
 packages/game/src/visuals/scanDetail.ts   scanned micro detail maps (Babylon detail map layout) for procedural sets
 packages/game/src/home/hqClutter.ts       HQ clutter candidates per room + picker (occupancy test injected) [pure]
-packages/game/src/visuals/arenaDressing.ts arena set dressing (wall services, partition detail, tunnel ribs, drains, industrial skyline): visual only, no collision, merged per material
+packages/game/src/visuals/arenaDressing.ts arena set dressing (wall services, facility bay facades, partition detail, tunnel ribs, drains; the old industrial skyline only without a facility): visual only, no collision, merged per material
+packages/game/src/visuals/facility.ts    Facility: owns the facility plan, clads wall bays for ArenaDressing, builds exterior + breach (docs/systems/facility.md)
+packages/game/src/visuals/facilityExterior.ts  exterior megastructures (research wing, containment spire, turbine hall, watchtower, bunker, pylon, skybridge, horizon towers, accelerator ring)
+packages/game/src/visuals/facilityWalls.ts perimeter bay facades per condition (pristine/damaged/collapsed/corrupted)
+packages/game/src/visuals/facilityKit.ts  local-frame vertex-data batching per (material, side) for the facility
+packages/game/src/visuals/facilityMaterials.ts  facility surfaces (ceramic, panel, frame scan, glass, sector strips, breach energy, crystal)
+packages/game/src/visuals/riftCorruption.ts  thin-instanced breach crystals (grow per wave), drifting debris, emergency beacons, breach pulse
 packages/game/src/visuals/arena.ts       builds arena meshes (merged per material, box-projected world UVs) + one static compound Havok body
 packages/game/src/visuals/kit.ts         unit-primitive model kit; one hidden source mesh per (shape, material), GPU instances everywhere
 packages/game/src/visuals/models.ts      walker/bulwark, rush drone, Sentinel turret, reactor rigs (animated plasma core, glass shell, beam)
