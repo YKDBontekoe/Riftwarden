@@ -4,7 +4,8 @@ import {
   createPbrMaterial, createSceneContext, registerScene, startEngine, onEngineDeviceLost,
 } from '@babylonjs/lite';
 
-const step = (s: string) => { (globalThis as { steps?: string[] }).steps ??= []; (globalThis as { steps: string[] }).steps.push(`${performance.now().toFixed(0)} ${s}`); };
+const trace = globalThis as unknown as { steps?: string[] };
+const step = (s: string) => { (trace.steps ??= []).push(`${performance.now().toFixed(0)} ${s}`); };
 async function main(): Promise<unknown> {
   const canvas = document.createElement('canvas');
   canvas.width = 256; canvas.height = 256;

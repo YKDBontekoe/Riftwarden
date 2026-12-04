@@ -20,7 +20,7 @@ const pct = (a: number[], p: number) => [...a].sort((x, y) => x - y)[Math.min(a.
 
 const req = createRequire(import.meta.url);
 const wasm = readFileSync(req.resolve('@babylonjs/havok').replace(/HavokPhysics_umd\.js$|[^/]+$/, '') + 'HavokPhysics.wasm');
-const hk = await HavokPhysics({ wasmBinary: wasm });
+const hk = await HavokPhysics({ wasmBinary: new Uint8Array(wasm).buffer });
 const engine = new NullEngine();
 const scene = new Scene(engine);
 const plugin = new HavokPlugin(false, hk);
