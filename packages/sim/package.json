@@ -1,0 +1,10 @@
+{
+  "name": "@riftwarden/sim",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Riftwarden 2.0 simulation: renderer-free, fixed-timestep, deterministic gameplay shared by solo play, the server and client prediction. No DOM, no renderer; Rapier is the only physics engine.",
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

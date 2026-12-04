@@ -4,6 +4,7 @@ One file per system or milestone: how it works, the rules that are easy to break
 
 | File | Covers |
 | --- | --- |
+| [simulation.md](simulation.md) | Riftwarden 2.0 simulation (renderer-free, fixed-step, deterministic): handles, fixed-step clock, input buffering |
 | [facility.md](facility.md) | Facility overhaul: research-complex exterior, sector wall facades, breach corruption growing with the waves |
 | [render-stability.md](render-stability.md) | Render stability (z-fighting, coplanar trim faces, blended ground layer order, HQ shaft fade) |
 | [cc0-art-music.md](cc0-art-music.md) | CC0 art and music pass (scanned biome surfaces, props, contact grime, HQ clutter, adaptive score) |

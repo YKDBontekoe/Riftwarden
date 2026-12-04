@@ -170,3 +170,24 @@ describe('architecture boundaries', () => {
     expect(bad).toEqual([]);
   });
 });
+
+// Riftwarden 2.0: the simulation is renderer-free and deterministic (docs/systems/simulation.md).
+describe('2.0 sim boundary', () => {
+  const SIM = resolve(__dirname, '../packages/sim/src');
+  const files = walk(SIM);
+  it('imports only @riftwarden packages, relative modules and Rapier (Rapier only under physics/)', () => {
+    const bad: string[] = [];
+    for (const f of files) {
+      for (const { spec } of imports(f)) {
+        if (spec.startsWith('.') || /^@riftwarden\/(rules|protocol|sim)\//.test(spec)) continue;
+        if (spec.startsWith('@dimforge/rapier3d-deterministic') && relative(SIM, f).startsWith('physics/')) continue;
+        bad.push(`${relative(SIM, f)} -> ${spec}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+  it('uses no wall clock or unseeded randomness', () => {
+    const bad = files.filter((f) => /\b(Math\.random|Date\.now|performance\.now)\s*\(/.test(readFileSync(f, 'utf8'))).map((f) => relative(SIM, f));
+    expect(bad).toEqual([]);
+  });
+});

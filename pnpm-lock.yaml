@@ -119,6 +119,9 @@ importers:
       '@riftwarden/rules':
         specifier: workspace:*
         version: link:packages/rules
+      '@riftwarden/sim':
+        specifier: workspace:*
+        version: link:packages/sim
       '@riftwarden/worker':
         specifier: workspace:*
         version: link:apps/worker
@@ -313,6 +316,8 @@ importers:
         version: link:../rules
 
   packages/rules: {}
+
+  packages/sim: {}
 
 packages:
 
