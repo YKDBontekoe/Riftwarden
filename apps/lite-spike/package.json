@@ -1,0 +1,17 @@
+{
+  "name": "@riftwarden/lite-spike",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Throwaway C1 capability-gate spike for the 2.0 migration. Deleted at C8.",
+  "dependencies": {
+    "@babylonjs/lite": "1.43.1",
+    "@dimforge/rapier3d-deterministic": "0.21.0",
+    "@dimforge/rapier3d-deterministic-compat": "0.21.0"
+  },
+  "devDependencies": {
+    "@babylonjs/core": "8.56.2",
+    "@babylonjs/havok": "1.3.14",
+    "@dimforge/rapier3d-simd-compat": "0.21.0"
+  }
+}

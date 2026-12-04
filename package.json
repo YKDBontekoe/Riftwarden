@@ -26,6 +26,7 @@
     "@riftwarden/game": "workspace:*",
     "@riftwarden/protocol": "workspace:*",
     "@riftwarden/rules": "workspace:*",
+    "@riftwarden/sim": "workspace:*",
     "@riftwarden/worker": "workspace:*",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
